@@ -77,7 +77,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - En F3 la consulta es automática y programada, y el dueño confirma antes de aplicar.
 - **Autocálculo en el dominio:**
   - precio de cada ley = referencia × pureza × (1 − margen de compra),
-  - redondeo configurable,
+  - siempre se muestra y guarda el **precio exacto**; el redondeo es opcional: sin redondeo, hacia abajo o hacia arriba, a un múltiplo configurable ($50, $100, $1.000…), por separado para la tarifa y para el total; cada compra guarda exacto, redondeado y diferencia,
   - un margen de 0% es válido.
 - **Tarifa vieja:** se fija una antigüedad máxima. Pasado ese tiempo, la caja avisa y pide autorización para comprar.
 - **Permiso:** solo el dueño fija tarifas.

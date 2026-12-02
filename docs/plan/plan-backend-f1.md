@@ -88,7 +88,11 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
   - **Autocálculo desde 24K** con un margen configurable. Un 0% es válido.
 - **Referencias del día:** precio internacional en USD por onza y TRM, para calcular el precio por gramo fino. Al inicio se escriben a mano; la consulta automática queda para la fase 3.
 - **Configuración:**
-  - redondeo,
+  - **redondeo** (decisión del usuario, 2026-12-01): siempre se calcula, guarda y muestra el **precio exacto**. Aparte, se configura cómo redondear para cobrar:
+    - **modo:** sin redondeo, hacia abajo o hacia arriba;
+    - **múltiplo:** por ejemplo $50, $100 o $1.000;
+    - por separado para la **tarifa por gramo** y para el **total de la compra**.
+    - Cada compra guarda el valor exacto, el redondeado y la diferencia, para el cuadre de caja.
   - merma tolerada de fundición,
   - antigüedad máxima de la tarifa sin conexión,
   - plazos y tasas de retroventa ⚖️,
