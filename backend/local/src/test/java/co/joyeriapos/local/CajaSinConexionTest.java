@@ -16,6 +16,14 @@ import co.joyeriapos.aplicacion.sync.OrganizacionCaja;
 import co.joyeriapos.dominio.seguridad.Rol;
 import co.joyeriapos.dominio.seguridad.Sede;
 import co.joyeriapos.dominio.seguridad.Usuario;
+import co.joyeriapos.aplicacion.oro.PuertosOro;
+import co.joyeriapos.aplicacion.oro.ServicioTarifas;
+import co.joyeriapos.aplicacion.sync.TarifasCaja;
+import co.joyeriapos.dominio.comun.Gramos;
+import co.joyeriapos.dominio.oro.Configuracion;
+import co.joyeriapos.dominio.oro.Ley;
+import co.joyeriapos.dominio.oro.Redondeo;
+import co.joyeriapos.dominio.oro.TarifaCompra;
 import co.joyeriapos.local.sync.Sincronizador;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +67,29 @@ class CajaSinConexionTest {
     @Autowired AplicarOrganizacion aplicarOrganizacion;
     @Autowired ServicioSesiones sesiones;
     @Autowired Puertos.CifradorContrasenas cifrador;
+
+    @Autowired TarifasCaja.Aplicar aplicarTarifas;
+    @Autowired ServicioTarifas servicioTarifas;
+    @Autowired PuertosOro.LeyRepositorio leyes;
+
+    @Test
+    void cotizaSinConexionConLaTarifaQueBajoDeLaNube() {
+        Ley ley18 = leyes.porCodigo("18K").orElseThrow();
+        TarifaCompra tarifa = TarifaCompra.manual(ley18.id(), Dinero.cop("263720.82"), Redondeo.NINGUNO, "Nube",
+                Instant.now(), null);
+        Configuracion conf = Configuracion.porDefecto(Instant.now());
+        transaccion.executeWithoutResult(s -> aplicarTarifas.ejecutar(
+                new TarifasCaja(List.of(ley18), List.of(tarifa), conf)));
+        // Repetir la sincronización no duplica la tarifa.
+        transaccion.executeWithoutResult(s -> aplicarTarifas.ejecutar(
+                new TarifasCaja(List.of(ley18), List.of(tarifa), conf)));
+
+        ServicioTarifas.Cotizacion c = transaccion.execute(s -> servicioTarifas.cotizar(ley18.id(), Gramos.de("4.37")));
+        assertThat(c.total().exacto()).isEqualTo(Dinero.cop("1152459.98"));
+        assertThat(c.total().redondeado()).isEqualTo(Dinero.cop("1152400"));
+        assertThat(c.tarifaVencida()).isFalse();
+        assertThat(servicioTarifas.historial(ley18.id(), 10)).hasSize(1);
+    }
 
     @Test
     void dejaEntrarSinConexionConLosUsuariosQueBajoDeLaNube() {

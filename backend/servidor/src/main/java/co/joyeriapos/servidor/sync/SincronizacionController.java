@@ -7,6 +7,10 @@ import co.joyeriapos.aplicacion.sync.ResultadoSincronizacion;
 import co.joyeriapos.aplicacion.sync.VentaSincronizable;
 import co.joyeriapos.aplicacion.seguridad.ServicioOrganizacion;
 import co.joyeriapos.aplicacion.sync.OrganizacionCaja;
+import co.joyeriapos.aplicacion.sync.TarifasCaja;
+import co.joyeriapos.aplicacion.oro.ServicioConfiguracion;
+import co.joyeriapos.aplicacion.oro.ServicioTarifas;
+import java.util.Objects;
 import co.joyeriapos.dominio.seguridad.Dispositivo;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,9 +30,14 @@ class SincronizacionController {
     private final RecibirVentasRemotas recibirVentas;
     private final ObtenerCatalogo obtenerCatalogo;
     private final ServicioOrganizacion organizacion;
+    private final ServicioTarifas tarifas;
+    private final ServicioConfiguracion configuracion;
 
     SincronizacionController(RecibirVentasRemotas recibirVentas, ObtenerCatalogo obtenerCatalogo,
-                             ServicioOrganizacion organizacion) {
+                             ServicioOrganizacion organizacion, ServicioTarifas tarifas,
+                             ServicioConfiguracion configuracion) {
+        this.tarifas = tarifas;
+        this.configuracion = configuracion;
         this.recibirVentas = recibirVentas;
         this.obtenerCatalogo = obtenerCatalogo;
         this.organizacion = organizacion;
@@ -54,5 +63,14 @@ class SincronizacionController {
     @Transactional(readOnly = true)
     OrganizacionCaja organizacion(@RequestAttribute(SeguridadCajasConfig.ATRIBUTO_CAJA) Dispositivo caja) {
         return OrganizacionCaja.de(caja, organizacion.sedeDeCaja(caja), organizacion.usuariosParaCaja(caja));
+    }
+
+    /** Leyes, tarifa vigente de cada una y configuración: lo que la caja necesita para comprar sin conexión. */
+    @GetMapping("/tarifas")
+    @Transactional(readOnly = true)
+    TarifasCaja tarifas() {
+        return new TarifasCaja(tarifas.leyes(),
+                tarifas.vigentes().stream().map(ServicioTarifas.TarifaVigente::tarifa).filter(Objects::nonNull).toList(),
+                configuracion.obtener());
     }
 }

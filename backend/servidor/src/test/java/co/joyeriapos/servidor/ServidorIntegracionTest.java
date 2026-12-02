@@ -164,6 +164,82 @@ class ServidorIntegracionTest {
                 .andExpect(jsonPath("$[0].hashSecreto").doesNotExist());
     }
 
+    // ---------- Tarifas del oro (hito 2) ----------
+
+    @Test
+    void tarifasDesdeElMercadoConPrecioExactoYRedondeado() throws Exception {
+        String dueno = ingresar("dueno", "clave-del-dueno");
+        String sede = nuevaSede(dueno, "Tarifas");
+        crear(dueno, "/api/usuarios", "{\"usuario\": \"beto\", \"nombre\": \"Beto\", \"contrasena\": \"clave-de-beto\","
+                + " \"rol\": \"ADMINISTRADOR\", \"sedeId\": \"" + sede + "\"}");
+        String beto = ingresar("beto", "clave-de-beto");
+
+        // Las 7 leyes vienen de la migración, sin tarifa: todas vencidas.
+        mvc.perform(conToken(get("/api/oro/tarifas"), beto))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(7))
+                .andExpect(jsonPath("$[0].codigo").value("24K"))
+                .andExpect(jsonPath("$[0].vencida").value(true));
+
+        // Redondeo de tarifa hacia arriba a $100 y del total hacia abajo a $50.
+        mvc.perform(conToken(put("/api/configuracion"), dueno).content("""
+                        {"redondeoTarifa": {"modo": "ARRIBA", "multiplo": 100},
+                         "redondeoTotal": {"modo": "ABAJO", "multiplo": 50},
+                         "margenCompra": 12, "antiguedadMaximaHoras": 24, "ajusteMaximo": 3,
+                         "mermaToleradaFundicion": 1.5,
+                         "empresa": {"nombre": "Compraventa Gómez", "nit": "900123456", "direccion": "", "telefono": ""}}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.redondeoTarifa.modo").value("ARRIBA"));
+
+        String cotizacion = crear(dueno, "/api/oro/cotizaciones",
+                "{\"usdOnza\": 3615.5, \"trm\": 3437.49, \"fuente\": \"Mercado\"}");
+        String cotizacionId = JsonPath.read(cotizacion, "$.id");
+
+        // El administrador no fija tarifas.
+        mvc.perform(conToken(post("/api/oro/tarifas/autocalcular"), beto)
+                        .content("{\"cotizacionId\": \"" + cotizacionId + "\"}"))
+                .andExpect(status().isForbidden());
+
+        // Vista previa: no guarda nada.
+        mvc.perform(conToken(post("/api/oro/tarifas/previsualizar"), dueno)
+                        .content("{\"cotizacionId\": \"" + cotizacionId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[3].precioGramo.exacto").value(263721.06))
+                .andExpect(jsonPath("$[3].precioGramo.redondeado").value(263800.00));
+        mvc.perform(conToken(get("/api/oro/tarifas"), dueno)).andExpect(jsonPath("$[3].tarifa").doesNotExist());
+
+        mvc.perform(conToken(post("/api/oro/tarifas/autocalcular"), dueno)
+                        .content("{\"cotizacionId\": \"" + cotizacionId + "\"}"))
+                .andExpect(status().isOk());
+        String tarifas = mvc.perform(conToken(get("/api/oro/tarifas"), beto))
+                .andExpect(jsonPath("$[3].codigo").value("18K"))
+                .andExpect(jsonPath("$[3].tarifa.precioGramo.exacto").value(263721.06))
+                .andExpect(jsonPath("$[3].tarifa.precioGramo.redondeado").value(263800.00))
+                .andExpect(jsonPath("$[3].vencida").value(false))
+                .andReturn().getResponse().getContentAsString();
+        String ley18 = JsonPath.read(tarifas, "$[3].leyId");
+
+        // 4,37 g × 263.800 = 1.152.806 exacto → 1.152.800 hacia abajo a $50.
+        mvc.perform(conToken(get("/api/oro/cotizar?leyId=" + ley18 + "&gramos=4.37"), beto))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total.exacto").value(1152806.00))
+                .andExpect(jsonPath("$.total.redondeado").value(1152800.00))
+                .andExpect(jsonPath("$.total.diferencia").value(-6.00));
+
+        // Tarifa manual: queda en el historial encima de la autocalculada.
+        mvc.perform(conToken(put("/api/oro/tarifas/" + ley18), dueno).content("{\"precioGramo\": 260000.5}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.precioGramo.exacto").value(260000.50))
+                .andExpect(jsonPath("$.precioGramo.redondeado").value(260100.00));
+        mvc.perform(conToken(get("/api/oro/tarifas/" + ley18 + "/historial"), beto))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].fuente").value("Manual"));
+
+        mvc.perform(conToken(get("/api/auditoria"), dueno))
+                .andExpect(jsonPath("$[?(@.accion == 'FIJAR_TARIFA')]").exists())
+                .andExpect(jsonPath("$[?(@.accion == 'ACTUALIZAR_CONFIGURACION')]").exists());
+    }
+
     // ---------- Flujo de venta de la fase 0 (se reemplaza por la compra en el hito 4) ----------
 
     @Test

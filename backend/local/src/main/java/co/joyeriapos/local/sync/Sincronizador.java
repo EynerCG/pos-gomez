@@ -4,6 +4,7 @@ import co.joyeriapos.aplicacion.puertos.VentaRepositorio;
 import co.joyeriapos.aplicacion.sync.AplicarCatalogo;
 import co.joyeriapos.aplicacion.sync.AplicarOrganizacion;
 import co.joyeriapos.aplicacion.sync.OrganizacionCaja;
+import co.joyeriapos.aplicacion.sync.TarifasCaja;
 import co.joyeriapos.aplicacion.sync.Catalogo;
 import co.joyeriapos.aplicacion.sync.ResultadoSincronizacion;
 import co.joyeriapos.aplicacion.sync.VentaSincronizable;
@@ -36,11 +37,14 @@ public class Sincronizador {
     private final VentaRepositorio ventas;
     private final AplicarCatalogo aplicarCatalogo;
     private final AplicarOrganizacion aplicarOrganizacion;
+    private final TarifasCaja.Aplicar aplicarTarifas;
     private final ClienteNube nube;
     private final EstadoSincronizacion estado;
 
     Sincronizador(SalidaJpa salida, VentaRepositorio ventas, AplicarCatalogo aplicarCatalogo,
-                  AplicarOrganizacion aplicarOrganizacion, ClienteNube nube, EstadoSincronizacion estado) {
+                  AplicarOrganizacion aplicarOrganizacion, TarifasCaja.Aplicar aplicarTarifas, ClienteNube nube,
+                  EstadoSincronizacion estado) {
+        this.aplicarTarifas = aplicarTarifas;
         this.salida = salida;
         this.ventas = ventas;
         this.aplicarCatalogo = aplicarCatalogo;
@@ -53,6 +57,7 @@ public class Sincronizador {
     public void sincronizar() {
         try {
             bajarOrganizacion();
+            bajarTarifas();
             subirVentas();
             bajarCatalogo();
             estado.exito();
@@ -100,6 +105,10 @@ public class Sincronizador {
     /** Primero: si la caja fue revocada, la nube responde 401 aquí y no se sube ni se baja nada. */
     private void bajarOrganizacion() {
         aplicarOrganizacion.ejecutar(nube.get("/api/sync/organizacion", OrganizacionCaja.class));
+    }
+
+    private void bajarTarifas() {
+        aplicarTarifas.ejecutar(nube.get("/api/sync/tarifas", TarifasCaja.class));
     }
 
     private void bajarCatalogo() {

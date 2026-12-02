@@ -70,3 +70,9 @@ Toda la API exige iniciar sesión (`POST /api/auth/ingresar`), salvo salud y Swa
 | `POS_CAJA_ID`, `POS_CAJA_SECRETO` | caja | Identidad de la caja; se obtienen al registrarla con `POST /api/cajas`. |
 
 La caja deja entrar sin conexión con los usuarios que bajó de la nube en la última sincronización.
+
+## Tarifas del oro (hito 2)
+
+- Consultas (nube y caja): `GET /api/oro/leyes`, `GET /api/oro/tarifas`, `GET /api/oro/tarifas/{leyId}/historial`, `GET /api/oro/cotizar?leyId=…&gramos=…`, `GET /api/configuracion`.
+- Solo el dueño, solo en la nube: `POST /api/oro/cotizaciones` (USD/oz + TRM, o gramo fino), `POST /api/oro/tarifas/previsualizar`, `POST /api/oro/tarifas/autocalcular`, `PUT /api/oro/tarifas/{leyId}`, `POST|PUT /api/oro/leyes`, `PUT /api/configuracion`.
+- Todo precio trae `exacto`, `redondeado` y `diferencia`. El redondeo (ninguno, hacia abajo o hacia arriba, a un múltiplo) se configura por separado para la tarifa y para el total.
