@@ -14,12 +14,20 @@ class ClienteNube {
 
     private final RestClient cliente;
 
-    ClienteNube(@Value("${pos.nube.url}") String urlNube) {
+    /**
+     * @param cajaId      identificador que dio la nube al registrar esta caja (POS_CAJA_ID)
+     * @param cajaSecreto secreto que dio la nube al registrarla (POS_CAJA_SECRETO); sin él la nube responde 401
+     */
+    ClienteNube(@Value("${pos.nube.url}") String urlNube, @Value("${pos.caja.id:}") String cajaId,
+                @Value("${pos.caja.secreto:}") String cajaSecreto) {
         SimpleClientHttpRequestFactory fabrica = new SimpleClientHttpRequestFactory();
         fabrica.setConnectTimeout(Duration.ofSeconds(5));
         // La nube en Render Free puede tardar hasta un minuto en despertar.
         fabrica.setReadTimeout(Duration.ofSeconds(70));
-        this.cliente = RestClient.builder().baseUrl(urlNube).requestFactory(fabrica).build();
+        this.cliente = RestClient.builder().baseUrl(urlNube).requestFactory(fabrica)
+                .defaultHeader("X-Caja-Id", cajaId)
+                .defaultHeader("X-Caja-Secreto", cajaSecreto)
+                .build();
     }
 
     <T> T post(String ruta, Object cuerpo, ParameterizedTypeReference<T> tipo) {

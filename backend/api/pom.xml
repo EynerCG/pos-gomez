@@ -31,6 +31,15 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-tx</artifactId>
         </dependency>
+        <!-- Seguridad: JWT (servidor de recursos OAuth2 con clave simétrica) y Argon2 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+        </dependency>
         <!-- Documentación OpenAPI y Swagger UI en /swagger-ui.html -->
         <dependency>
             <groupId>org.springdoc</groupId>

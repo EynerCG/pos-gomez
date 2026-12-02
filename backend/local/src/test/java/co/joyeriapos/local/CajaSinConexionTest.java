@@ -8,6 +8,14 @@ import co.joyeriapos.aplicacion.ventas.SolicitudVenta;
 import co.joyeriapos.dominio.comun.Dinero;
 import co.joyeriapos.dominio.metales.MetalBase;
 import co.joyeriapos.dominio.ventas.Venta;
+import co.joyeriapos.aplicacion.seguridad.AutenticacionFallidaException;
+import co.joyeriapos.aplicacion.seguridad.Puertos;
+import co.joyeriapos.aplicacion.seguridad.ServicioSesiones;
+import co.joyeriapos.aplicacion.sync.AplicarOrganizacion;
+import co.joyeriapos.aplicacion.sync.OrganizacionCaja;
+import co.joyeriapos.dominio.seguridad.Rol;
+import co.joyeriapos.dominio.seguridad.Sede;
+import co.joyeriapos.dominio.seguridad.Usuario;
 import co.joyeriapos.local.sync.Sincronizador;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,9 +27,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * La caja vende sin conexión: la venta queda en SQLite y en la cola de salida.
@@ -45,6 +56,30 @@ class CajaSinConexionTest {
     @Autowired RegistrarVenta registrarVenta;
     @Autowired Sincronizador sincronizador;
     @Autowired TransactionTemplate transaccion;
+    @Autowired AplicarOrganizacion aplicarOrganizacion;
+    @Autowired ServicioSesiones sesiones;
+    @Autowired Puertos.CifradorContrasenas cifrador;
+
+    @Test
+    void dejaEntrarSinConexionConLosUsuariosQueBajoDeLaNube() {
+        Sede sede = Sede.nueva("Centro", "");
+        Usuario ana = Usuario.nuevo("ana", "Ana", cifrador.cifrar("clave-de-ana"), Rol.ADMINISTRADOR, sede.id(),
+                Instant.now());
+        OrganizacionCaja deLaNube = new OrganizacionCaja(UUID.randomUUID(), "C1", sede,
+                List.of(OrganizacionCaja.UsuarioCaja.de(ana)));
+        transaccion.executeWithoutResult(s -> aplicarOrganizacion.ejecutar(deLaNube));
+
+        // La caja no tiene internet en esta prueba: el ingreso se valida con lo guardado.
+        ServicioSesiones.Ingreso ingreso = transaccion.execute(s -> sesiones.ingresar("ana", "clave-de-ana"));
+        assertThat(ingreso.usuario().rol()).isEqualTo(Rol.ADMINISTRADOR);
+        assertThat(ingreso.acceso().valor()).isNotBlank();
+
+        // Si la nube deja de enviarla (desactivada), la caja ya no la deja entrar.
+        transaccion.executeWithoutResult(s -> aplicarOrganizacion.ejecutar(
+                new OrganizacionCaja(deLaNube.cajaId(), "C1", sede, List.of())));
+        assertThatThrownBy(() -> sesiones.ingresar("ana", "clave-de-ana"))
+                .isInstanceOf(AutenticacionFallidaException.class);
+    }
 
     @Test
     void vendeSinInternetYDejaLaVentaEnLaColaDeSalida() {

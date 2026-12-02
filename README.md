@@ -58,3 +58,15 @@ mvn -f backend/pom.xml package -DskipTests
 ```
 
 Extrae el jar y genera la caché AOT de Java 26: la caja pasa de ~17,7 s a ~6,5 s.
+
+## Usuarios y cajas (hito 1, ADR-008)
+
+Toda la API exige iniciar sesión (`POST /api/auth/ingresar`), salvo salud y Swagger.
+
+| Variable | Dónde | Para qué |
+|---|---|---|
+| `POS_DUENO_USUARIO`, `POS_DUENO_CONTRASENA` | nube | Crea el primer dueño si no hay usuarios. Quítala después. |
+| `POS_JWT_SECRETO` | nube y caja | Firma de los tokens (mínimo 32 caracteres). |
+| `POS_CAJA_ID`, `POS_CAJA_SECRETO` | caja | Identidad de la caja; se obtienen al registrarla con `POST /api/cajas`. |
+
+La caja deja entrar sin conexión con los usuarios que bajó de la nube en la última sincronización.

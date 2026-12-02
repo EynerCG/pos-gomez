@@ -1,6 +1,9 @@
 package co.joyeriapos.api;
 
 import co.joyeriapos.aplicacion.NoEncontradoException;
+import co.joyeriapos.aplicacion.seguridad.AutenticacionFallidaException;
+import co.joyeriapos.dominio.seguridad.AccesoDenegadoException;
+import co.joyeriapos.dominio.seguridad.FueraDeAlcanceException;
 import co.joyeriapos.dominio.comun.ReglaNegocioException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -14,6 +17,22 @@ class ManejadorErrores {
     @ExceptionHandler(NoEncontradoException.class)
     ProblemDetail noEncontrado(NoEncontradoException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(AutenticacionFallidaException.class)
+    ProblemDetail autenticacion(AutenticacionFallidaException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
+    @ExceptionHandler(AccesoDenegadoException.class)
+    ProblemDetail accesoDenegado(AccesoDenegadoException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    /** Recurso de otra sede: 404 para no revelar que existe. */
+    @ExceptionHandler(FueraDeAlcanceException.class)
+    ProblemDetail fueraDeAlcance(FueraDeAlcanceException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No encontrado");
     }
 
     @ExceptionHandler(ReglaNegocioException.class)

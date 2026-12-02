@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hito 0 terminado (2026-12-01).
+**Estado:** en ejecución. Hitos 0 y 1 terminados (2026-12-01).
 
 ## El negocio
 

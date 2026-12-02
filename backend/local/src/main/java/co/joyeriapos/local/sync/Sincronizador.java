@@ -2,6 +2,8 @@ package co.joyeriapos.local.sync;
 
 import co.joyeriapos.aplicacion.puertos.VentaRepositorio;
 import co.joyeriapos.aplicacion.sync.AplicarCatalogo;
+import co.joyeriapos.aplicacion.sync.AplicarOrganizacion;
+import co.joyeriapos.aplicacion.sync.OrganizacionCaja;
 import co.joyeriapos.aplicacion.sync.Catalogo;
 import co.joyeriapos.aplicacion.sync.ResultadoSincronizacion;
 import co.joyeriapos.aplicacion.sync.VentaSincronizable;
@@ -33,14 +35,16 @@ public class Sincronizador {
     private final SalidaJpa salida;
     private final VentaRepositorio ventas;
     private final AplicarCatalogo aplicarCatalogo;
+    private final AplicarOrganizacion aplicarOrganizacion;
     private final ClienteNube nube;
     private final EstadoSincronizacion estado;
 
-    Sincronizador(SalidaJpa salida, VentaRepositorio ventas, AplicarCatalogo aplicarCatalogo, ClienteNube nube,
-                  EstadoSincronizacion estado) {
+    Sincronizador(SalidaJpa salida, VentaRepositorio ventas, AplicarCatalogo aplicarCatalogo,
+                  AplicarOrganizacion aplicarOrganizacion, ClienteNube nube, EstadoSincronizacion estado) {
         this.salida = salida;
         this.ventas = ventas;
         this.aplicarCatalogo = aplicarCatalogo;
+        this.aplicarOrganizacion = aplicarOrganizacion;
         this.nube = nube;
         this.estado = estado;
     }
@@ -48,6 +52,7 @@ public class Sincronizador {
     @Transactional
     public void sincronizar() {
         try {
+            bajarOrganizacion();
             subirVentas();
             bajarCatalogo();
             estado.exito();
@@ -90,6 +95,11 @@ public class Sincronizador {
                 fila.ultimoError = r == null ? "Sin respuesta de la nube" : r.detalle();
             }
         }
+    }
+
+    /** Primero: si la caja fue revocada, la nube responde 401 aquí y no se sube ni se baja nada. */
+    private void bajarOrganizacion() {
+        aplicarOrganizacion.ejecutar(nube.get("/api/sync/organizacion", OrganizacionCaja.class));
     }
 
     private void bajarCatalogo() {

@@ -2,11 +2,15 @@ package co.joyeriapos.local.sync;
 
 import co.joyeriapos.aplicacion.puertos.PiezaRepositorio;
 import co.joyeriapos.aplicacion.puertos.TarifaRepositorio;
+import co.joyeriapos.aplicacion.seguridad.Puertos;
 import co.joyeriapos.aplicacion.sync.AplicarCatalogo;
+import co.joyeriapos.aplicacion.sync.AplicarOrganizacion;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
+
+import java.time.Clock;
 
 @Configuration
 class SincronizacionLocalConfig {
@@ -14,6 +18,12 @@ class SincronizacionLocalConfig {
     @Bean
     AplicarCatalogo aplicarCatalogo(TarifaRepositorio tarifas, PiezaRepositorio piezas) {
         return new AplicarCatalogo(tarifas, piezas);
+    }
+
+    @Bean
+    AplicarOrganizacion aplicarOrganizacion(Puertos.SedeRepositorio sedes, Puertos.UsuarioRepositorio usuarios,
+                                            Clock reloj) {
+        return new AplicarOrganizacion(sedes, usuarios, reloj);
     }
 
     /** Ciclo automático. Se desactiva en pruebas con pos.sync.habilitado=false. */
