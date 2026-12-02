@@ -76,19 +76,22 @@ public final class GoldViews {
                                @NotNull @PositiveOrZero BigDecimal maxAdjustment,
                                @NotNull @PositiveOrZero BigDecimal smeltingLossTolerance,
                                @NotNull CompanyView company,
+                               Settings.ReceiptFormat receiptFormat,
+                               Integer weightDecimals,
                                Instant updatedAt) {
 
         public static SettingsView of(Settings s) {
             return new SettingsView(RoundingView.of(s.rateRounding()), RoundingView.of(s.totalRounding()), s.buyMargin(),
                     Math.toIntExact(s.maxRateAge().toHours()), s.maxAdjustment(), s.smeltingLossTolerance(),
                     new CompanyView(s.company().name(), s.company().taxId(), s.company().address(), s.company().phone()),
-                    s.updatedAt());
+                    s.receiptFormat(), s.weightDecimals(), s.updatedAt());
         }
 
         public Settings toDomain(Instant now) {
             return new Settings(rateRounding.toDomain(), totalRounding.toDomain(), buyMargin,
                     Duration.ofHours(maxRateAgeHours), maxAdjustment, smeltingLossTolerance,
-                    new Settings.CompanyInfo(company.name(), company.taxId(), company.address(), company.phone()), now);
+                    new Settings.CompanyInfo(company.name(), company.taxId(), company.address(), company.phone()),
+                    receiptFormat, weightDecimals == null ? 3 : weightDecimals, now);
         }
     }
 }

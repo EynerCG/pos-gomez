@@ -5,11 +5,13 @@ import co.posgomez.application.OperatingPoint;
 import co.posgomez.application.cash.ShiftService;
 import co.posgomez.application.gold.GoldPorts;
 import co.posgomez.application.gold.SettingsService;
+import co.posgomez.application.purchase.NumberingService;
 import co.posgomez.application.purchase.PurchasePorts;
 import co.posgomez.application.purchase.PurchaseService;
 import co.posgomez.application.security.AuditLog;
 import co.posgomez.domain.cash.CashMovement;
 import co.posgomez.domain.common.Money;
+import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.Scope;
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -47,13 +50,30 @@ class PurchaseController {
 
     private final PurchaseService purchases;
     private final ShiftService shifts;
+    private final NumberingService numbering;
 
-    PurchaseController(PurchaseService purchases, ShiftService shifts) {
+    PurchaseController(PurchaseService purchases, ShiftService shifts, NumberingService numbering) {
         this.purchases = purchases;
         this.shifts = shifts;
+        this.numbering = numbering;
     }
 
     // ---------- Sellers ----------
+
+    /** By name or document (at least 2 characters). */
+    @GetMapping("/sellers/search")
+    @Transactional(readOnly = true)
+    List<PurchaseViews.SellerView> searchSellers(Scope who, @RequestParam String q,
+                                                 @RequestParam(defaultValue = "20") int limit) {
+        return purchases.searchSellers(who, q, limit).stream().map(PurchaseViews.SellerView::of).toList();
+    }
+
+    /** Corrects the name or phone; the document does not change. */
+    @PutMapping("/sellers/{id}")
+    @Transactional
+    PurchaseViews.SellerView updateSeller(Scope who, @PathVariable UUID id, @Valid @RequestBody SellerUpdateBody body) {
+        return PurchaseViews.SellerView.of(purchases.updateSeller(who, id, body.name(), body.phone()));
+    }
 
     @GetMapping("/sellers")
     @Transactional(readOnly = true)
@@ -73,7 +93,7 @@ class PurchaseController {
                 Boolean.TRUE.equals(body.seller().dataConsent()));
         List<PurchaseService.LineData> lines = body.lines().stream()
                 .map(l -> new PurchaseService.LineData(l.description(), l.karatId(), l.grossGrams(), l.deductionGrams(),
-                        l.pricePerGram()))
+                        l.pricePerGram(), l.goldType(), l.pieces()))
                 .toList();
         return PurchaseViews.PurchaseView.of(purchases.register(who,
                 new PurchaseService.Request(body.idempotencyKey(), body.branchId(), seller, lines)));
@@ -113,6 +133,20 @@ class PurchaseController {
         return PurchaseViews.ShiftView.of(shifts.open(who, body.branchId(), Money.cop(body.openingCash())));
     }
 
+    /** History of open and closed shifts with their cash count. */
+    @GetMapping("/shifts")
+    @Transactional(readOnly = true)
+    List<PurchaseViews.ShiftView> shiftHistory(Scope who, @RequestParam(required = false) UUID branchId,
+                                               @RequestParam(defaultValue = "30") int limit) {
+        return shifts.history(who, branchId, limit).stream().map(PurchaseViews.ShiftView::of).toList();
+    }
+
+    @GetMapping("/shifts/{id}")
+    @Transactional(readOnly = true)
+    PurchaseViews.ShiftView shift(Scope who, @PathVariable UUID id) {
+        return PurchaseViews.ShiftView.of(shifts.get(who, id));
+    }
+
     @GetMapping("/shifts/current")
     @Transactional(readOnly = true)
     PurchaseViews.ShiftView current(Scope who, @RequestParam(required = false) UUID branchId) {
@@ -133,6 +167,28 @@ class PurchaseController {
         return PurchaseViews.ShiftView.of(shifts.close(who, body.branchId(), Money.cop(body.countedCash())));
     }
 
+    // ---------- Receipt numbering (owner) ----------
+
+    @GetMapping("/receipt-numbers")
+    @Transactional(readOnly = true)
+    NumberingService.Status numbering(Scope who, @RequestParam(required = false) UUID branchId) {
+        return numbering.status(who, branchId);
+    }
+
+    /** To continue from paper receipt books; it only moves forward. */
+    @PutMapping("/receipt-numbers/next")
+    @Transactional
+    NumberingService.Status setNext(Scope who, @Valid @RequestBody NextNumberBody body) {
+        return numbering.setNextPurchaseNumber(who, body.branchId(), body.nextNumber());
+    }
+
+    /** Raises the counters to the highest number stored (for example after restoring an old backup). */
+    @PostMapping("/receipt-numbers/repair")
+    @Transactional
+    NumberingService.Status repair(Scope who, @RequestParam(required = false) UUID branchId) {
+        return numbering.repair(who, branchId);
+    }
+
     // ---------- Vault ----------
 
     /** Gold in the vault per branch and karat (ledger balance). */
@@ -149,9 +205,20 @@ class PurchaseController {
                       Boolean dataConsent) {
     }
 
-    /** @param pricePerGram agreed price; empty to use the current rate */
+    /**
+     * @param pricePerGram agreed price; empty to use the current rate
+     * @param goldType     empty for loose gold (the usual case); JEWELRY or MINE otherwise
+     * @param pieces       only for jewelry, for example 3 rings
+     */
     record LineBody(String description, @NotNull UUID karatId, @NotNull @Positive BigDecimal grossGrams,
-                    @PositiveOrZero BigDecimal deductionGrams, @Positive BigDecimal pricePerGram) {
+                    @PositiveOrZero BigDecimal deductionGrams, @Positive BigDecimal pricePerGram,
+                    PurchaseLine.GoldType goldType, @Positive Integer pieces) {
+    }
+
+    record SellerUpdateBody(@NotBlank String name, String phone) {
+    }
+
+    record NextNumberBody(UUID branchId, @Positive long nextNumber) {
     }
 
     record PurchaseBody(@NotNull UUID idempotencyKey, UUID branchId, @NotNull SellerBody seller,
@@ -174,6 +241,13 @@ class PurchaseController {
     /** Purchase use cases (cloud and station). OperatingPoint and ChangeLog come from each app. */
     @Configuration
     static class PurchaseUseCases {
+
+        @Bean
+        NumberingService numberingService(PurchasePorts.ReceiptNumbers numbers, PurchasePorts.PurchaseRepository purchases,
+                                          co.posgomez.application.smelting.SmeltingService.SmeltingRepository lots,
+                                          OperatingPoint operatingPoint, AuditLog audit) {
+            return new NumberingService(numbers, purchases, lots, operatingPoint, audit);
+        }
 
         @Bean
         ShiftService shiftService(PurchasePorts.ShiftRepository shifts, PurchasePorts.CashMovementRepository cash,

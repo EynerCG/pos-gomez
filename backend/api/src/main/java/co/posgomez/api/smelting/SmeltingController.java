@@ -76,6 +76,13 @@ class SmeltingController {
         return LotView.of(smelting.get(who, id));
     }
 
+    /** Only before smelting: the items go back to the vault. */
+    @PostMapping("/lots/{id}/cancel")
+    @Transactional
+    LotView cancel(Scope who, @PathVariable UUID id, @Valid @RequestBody CancelBody body) {
+        return LotView.of(smelting.cancel(who, id, body.reason()));
+    }
+
     @PostMapping("/lots/{id}/smelt")
     @Transactional
     LotView smelt(Scope who, @PathVariable UUID id, @Valid @RequestBody SmeltBody body) {
@@ -103,6 +110,9 @@ class SmeltingController {
     record SmeltBody(@NotNull @Positive BigDecimal grainGrams) {
     }
 
+    record CancelBody(@NotBlank String reason) {
+    }
+
     record AssayBody(@Min(1) @Max(1000) int purityThousandths, String source) {
     }
 
@@ -128,7 +138,8 @@ class SmeltingController {
     record LotView(UUID id, String number, UUID branchId, SmeltingLot.Status status, List<InputView> inputs,
                    BigDecimal inputGrams, BigDecimal estimatedFineGrams, BigDecimal cost, BigDecimal grainGrams,
                    BigDecimal lossGrams, BigDecimal lossPercent, boolean lossAboveTolerance, Integer assayedThousandths,
-                   BigDecimal fineGrams, SaleView sale, BigDecimal profit, String notes, Instant createdAt) {
+                   BigDecimal fineGrams, SaleView sale, BigDecimal profit, String notes, Instant createdAt,
+                   SmeltingLot.Cancellation cancellation) {
         static LotView of(SmeltingService.LotView v) {
             SmeltingLot l = v.lot();
             SmeltingLot.Sale s = l.sale();
@@ -142,7 +153,7 @@ class SmeltingController {
                     l.fineGrams().value(),
                     s == null ? null : new SaleView(s.buyer(), s.buyerTaxId(), s.fineGramsSettled().value(),
                             s.pricePerFineGram().amount(), s.deductions().amount(), s.amountReceived().amount(), s.soldAt()),
-                    l.profit(), l.notes(), l.createdAt());
+                    l.profit(), l.notes(), l.createdAt(), l.cancellation());
         }
     }
 

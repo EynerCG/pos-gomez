@@ -17,14 +17,16 @@ import java.util.UUID;
 /**
  * Crucible lot (lote de crisol): purchased items are smelted together, the resulting grain is weighed,
  * optionally assayed, and sold to a refinery or trading company (fundidora o C.I.).
- * Flow: IN_CRUCIBLE → SMELTED → (ASSAYED) → SOLD.
+ * Flow: IN_CRUCIBLE → SMELTED → (ASSAYED) → SOLD. A lot still in the crucible can be cancelled (CANCELLED):
+ * its items go back to the vault.
  *
  * @param grainGrams    weight of the grain or bar obtained; null until smelted
  * @param assayedPurity purity reported by the laboratory or the refinery; null until assayed
+ * @param cancellation  who cancelled it, when and why; null unless CANCELLED
  */
 public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId, List<Input> inputs, Status status,
                           UUID createdBy, Instant createdAt, Grams grainGrams, Instant smeltedAt, Purity assayedPurity,
-                          String assaySource, Sale sale, String notes) {
+                          String assaySource, Sale sale, String notes, Cancellation cancellation) {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -32,7 +34,18 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
         IN_CRUCIBLE,
         SMELTED,
         ASSAYED,
-        SOLD
+        SOLD,
+        CANCELLED
+    }
+
+    public record Cancellation(String reason, Instant at, UUID by) {
+        public Cancellation {
+            if (reason == null || reason.isBlank()) {
+                throw new BusinessRuleException("Anular un lote exige un motivo");
+            }
+            reason = reason.strip();
+            Objects.requireNonNull(at, "at");
+        }
     }
 
     /** One purchased item that goes into the crucible, with what it weighed and what it cost. */
@@ -98,7 +111,7 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
     public static SmeltingLot create(String number, UUID branchId, UUID stationId, List<Input> inputs, String notes,
                                      UUID by, Instant now) {
         return new SmeltingLot(Ids.next(), number, branchId, stationId, inputs, Status.IN_CRUCIBLE, by, now, null, null,
-                null, null, null, notes);
+                null, null, null, notes, null);
     }
 
     // ---------- Totals ----------
@@ -155,7 +168,7 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
             throw new BusinessRuleException("La granalla no puede pesar más de lo que entró al crisol");
         }
         return new SmeltingLot(id, number, branchId, stationId, inputs, Status.SMELTED, createdBy, createdAt, grain, at,
-                null, null, null, notes);
+                null, null, null, notes, null);
     }
 
     public SmeltingLot assayed(Purity purity, String source) {
@@ -163,7 +176,7 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
             throw new BusinessRuleException("Solo se ensaya un lote fundido y sin vender");
         }
         return new SmeltingLot(id, number, branchId, stationId, inputs, Status.ASSAYED, createdBy, createdAt, grainGrams,
-                smeltedAt, purity, source == null ? "" : source.strip(), null, notes);
+                smeltedAt, purity, source == null ? "" : source.strip(), null, notes, null);
     }
 
     public SmeltingLot sold(Sale settlement) {
@@ -171,6 +184,15 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
             throw new BusinessRuleException("Solo se vende un lote fundido y sin vender");
         }
         return new SmeltingLot(id, number, branchId, stationId, inputs, Status.SOLD, createdBy, createdAt, grainGrams,
-                smeltedAt, assayedPurity, assaySource, settlement, notes);
+                smeltedAt, assayedPurity, assaySource, settlement, notes, null);
+    }
+
+    /** Only before smelting: once smelted, the items no longer exist as they were bought. */
+    public SmeltingLot cancelled(String reason, UUID by, Instant at) {
+        if (status != Status.IN_CRUCIBLE) {
+            throw new BusinessRuleException("Solo se anula un lote que aún no se ha fundido");
+        }
+        return new SmeltingLot(id, number, branchId, stationId, inputs, Status.CANCELLED, createdBy, createdAt, null, null,
+                null, null, null, notes, new Cancellation(reason, at, by));
     }
 }

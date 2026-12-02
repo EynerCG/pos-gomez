@@ -75,9 +75,18 @@ public class PurchaseService {
                              String phone, boolean dataConsent) {
     }
 
-    /** @param pricePerGram agreed price; null to use the current rate */
+    /**
+     * @param pricePerGram agreed price; null to use the current rate
+     * @param goldType     null for loose gold, the usual case
+     * @param pieces       only for jewelry; null otherwise
+     */
     public record LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
-                           BigDecimal pricePerGram) {
+                           BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces) {
+
+        public LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
+                        BigDecimal pricePerGram) {
+            this(description, karatId, grossGrams, deductionGrams, pricePerGram, null, null);
+        }
     }
 
     public record Request(UUID idempotencyKey, UUID branchId, SellerData seller, List<LineData> lines) {
@@ -88,6 +97,28 @@ public class PurchaseService {
     public Optional<Seller> findSeller(Scope who, Seller.DocumentType type, String number) {
         who.require(Permission.OPERATE);
         return sellers.byDocument(type, Seller.normalize(number));
+    }
+
+    /** By name or document, for the counter search box. */
+    public List<Seller> searchSellers(Scope who, String text, int limit) {
+        who.require(Permission.OPERATE);
+        if (text == null || text.strip().length() < 2) {
+            throw new BusinessRuleException("Escribe al menos 2 letras o números para buscar");
+        }
+        return sellers.search(text.strip(), Math.clamp(limit, 1, 100));
+    }
+
+    /** Corrects the name or phone of a seller (the document does not change). */
+    public Seller updateSeller(Scope who, UUID sellerId, String name, String phone) {
+        who.require(Permission.OPERATE);
+        Seller current = sellers.byId(sellerId).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        Seller updated = new Seller(current.id(), current.documentType(), current.documentNumber(), name, phone,
+                current.dataConsent(), current.createdAt());
+        sellers.save(updated);
+        changes.changed(ChangeLog.Entity.SELLER, updated.id(), null);
+        audit.record(who, null, "UPDATE_SELLER", "seller", updated.id(), current.name() + " → " + updated.name()
+                + ", celular " + current.phone() + " → " + updated.phone());
+        return updated;
     }
 
     // ---------- Purchase ----------
@@ -121,8 +152,9 @@ public class PurchaseService {
                 rateExpired = true;
             }
             Money agreed = data.pricePerGram() == null ? rate.price() : Money.cop(data.pricePerGram());
-            PurchaseLine line = PurchaseLine.create(data.description(), karat.id(), karat.code(), karat.purity(),
-                    new Grams(data.grossGrams()), data.deductionGrams(), rate.price(), agreed);
+            PurchaseLine line = PurchaseLine.create(data.description(), data.goldType(), data.pieces(), karat.id(),
+                    karat.code(), karat.purity(), new Grams(data.grossGrams()), data.deductionGrams(), rate.price(),
+                    agreed);
             requireAdjustmentAllowed(who, line, current);
             lines.add(line);
         }

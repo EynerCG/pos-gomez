@@ -1,6 +1,7 @@
 package co.posgomez.application.cash;
 
 import co.posgomez.application.ChangeLog;
+import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
 import co.posgomez.application.purchase.PurchasePorts;
 import co.posgomez.application.security.AuditLog;
@@ -89,6 +90,34 @@ public class ShiftService {
         audit.record(who, closed.branchId(), "CLOSE_SHIFT", "shift", closed.id(), "Esperado $" + expected.amount()
                 + ", contado $" + counted.amount() + ", diferencia $" + closed.difference());
         return new Summary(closed, movements, expected);
+    }
+
+    /**
+     * Shift history (open and closed) with the cash count of each one.
+     *
+     * @param branchId only for the owner: null for every branch
+     */
+    public List<Summary> history(Scope who, UUID branchId, int limit) {
+        who.require(Permission.VIEW_REPORTS);
+        UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
+        if (branch != null) {
+            who.requireBranch(branch);
+        }
+        return shifts.latest(branch, Math.clamp(limit, 1, 200)).stream().map(this::summary).toList();
+    }
+
+    /** One shift with all its movements. */
+    public Summary get(Scope who, UUID shiftId) {
+        who.require(Permission.VIEW_REPORTS);
+        Shift shift = shifts.byId(shiftId).orElseThrow(() -> new NotFoundException("No existe el turno"));
+        who.requireBranch(shift.branchId());
+        return summary(shift);
+    }
+
+    private Summary summary(Shift shift) {
+        List<CashMovement> movements = cash.byShift(shift.id());
+        return new Summary(shift, movements, shift.isOpen() ? CashMovement.expectedCash(shift, movements)
+                : shift.expectedCash());
     }
 
     /** Open shift of the place where the user operates; fails if there is none. */

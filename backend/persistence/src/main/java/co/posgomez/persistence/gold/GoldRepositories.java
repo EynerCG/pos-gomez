@@ -140,6 +140,8 @@ public class GoldRepositories {
                 e.companyTaxId = s.company().taxId();
                 e.companyAddress = s.company().address();
                 e.companyPhone = s.company().phone();
+                e.receiptFormat = s.receiptFormat().name();
+                e.weightDecimals = s.weightDecimals();
                 e.updatedAtMs = s.updatedAt().toEpochMilli();
                 jpa.save(e);
             }
@@ -171,6 +173,6 @@ public class GoldRepositories {
                 fromHundredths(e.buyMarginHundredths), Duration.ofMinutes(e.maxRateAgeMinutes),
                 fromHundredths(e.maxAdjustmentHundredths), fromHundredths(e.lossToleranceHundredths),
                 new Settings.CompanyInfo(e.companyName, e.companyTaxId, e.companyAddress, e.companyPhone),
-                Instant.ofEpochMilli(e.updatedAtMs));
+                Settings.ReceiptFormat.valueOf(e.receiptFormat), e.weightDecimals, Instant.ofEpochMilli(e.updatedAtMs));
     }
 }

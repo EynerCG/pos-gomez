@@ -49,7 +49,7 @@ java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos e
 La documentación interactiva está en `/swagger-ui.html`: nube en http://localhost:8080/swagger-ui.html, caja en http://127.0.0.1:17801/swagger-ui.html. Toda la API exige iniciar sesión (`POST /api/auth/login`), salvo la salud del servicio y Swagger.
 
 - **Sesión:** `POST /api/auth/login`, `/refresh`, `/logout`, `/password`; `GET /api/auth/me`.
-- **Organización** (solo nube): `/api/branches`, `/api/users`, `/api/stations` (registrar y revocar cajas), `/api/audit`.
+- **Organización** (solo nube): `/api/branches` (crear y editar), `/api/users` (con `POST /api/users/{id}/password` para restablecer la contraseña), `/api/stations` (registrar y revocar cajas), `/api/audit`.
 - **Oro, consultas** (nube y caja):
   - `GET /api/gold/karats`
   - `GET /api/gold/rates`
@@ -69,10 +69,14 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `GET /api/purchases/{id}/receipt`, `POST /api/purchases/{id}/void` (solo el dueño)
   - `POST /api/shifts/open`, `GET /api/shifts/current`, `POST /api/shifts/current/movements`, `POST /api/shifts/current/close`
   - `GET /api/vault`
+  - `GET /api/shifts` (historial con arqueo), `GET /api/shifts/{id}`
+  - `GET /api/sellers/search?q=…`, `PUT /api/sellers/{id}` (corregir nombre o celular)
+  - Numeración (solo el dueño): `GET /api/receipt-numbers`, `PUT /api/receipt-numbers/next` (continuar desde talonarios de papel), `POST /api/receipt-numbers/repair`
+  - Cada línea de compra lleva `goldType` (`LOOSE` por defecto, `JEWELRY` o `MINE`) y `pieces`, opcional, solo para joyas.
 - **Fundición y venta a la fundidora** (nube y caja):
   - `GET /api/smelting/available`: piezas en bóveda
   - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
-  - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia)
+  - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia), `/cancel` (deshacer antes de fundir)
 - **Dashboard:** `GET /api/dashboard?branchId=…&day=AAAA-MM-DD` (compras del día, bóveda, efectivo en turnos y último lote).
 - **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates`, `POST /api/sync/upload` (cola de salida; responde aceptados y rechazados) y `GET /api/sync/changes?after=…` (cambios de la sede), con las cabeceras `X-Station-Id` y `X-Station-Secret`. En la caja, `GET /api/sync/status` muestra los cambios pendientes de subir y los rechazados por la nube.
 

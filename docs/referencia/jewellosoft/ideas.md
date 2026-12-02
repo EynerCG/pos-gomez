@@ -26,7 +26,9 @@
 - **Pureza:** ellos la guardan como texto libre; nosotros usamos una tabla de leyes con pureza en milésimas.
 - **Sincronización:** la nuestra sube, baja y resuelve conflictos; la de ellos solo renueva la licencia.
 
-## Ideas que valen la pena (propuestas, no hechas)
+## Ideas que valen la pena
+
+**Implementadas el 2026-12-02:** la 1 (piezas, opcional y solo para joyas, junto con el tipo de oro: suelto por defecto, joya o de mina), la 2, la 3 y la 5. Siguen pendientes la 4 y la 6.
 
 | # | Idea | Para qué nos sirve | Esfuerzo |
 |---|---|---|---|

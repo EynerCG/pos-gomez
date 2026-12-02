@@ -57,6 +57,12 @@ public final class PurchaseFakes {
 
         public Optional<Seller> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
 
+        public List<Seller> search(String text, int limit) {
+            String t = text.toLowerCase(java.util.Locale.ROOT);
+            return data.values().stream().filter(s -> s.name().toLowerCase(java.util.Locale.ROOT).contains(t)
+                    || s.documentNumber().toLowerCase(java.util.Locale.ROOT).contains(t)).limit(limit).toList();
+        }
+
         public Optional<Seller> byDocument(Seller.DocumentType type, String number) {
             return data.values().stream().filter(s -> s.documentType() == type && s.documentNumber().equals(number))
                     .findFirst();
@@ -82,6 +88,15 @@ public final class PurchaseFakes {
 
         public void assignToLot(java.util.Collection<UUID> lineIds, UUID lotId) {
             lineIds.forEach(id -> lotOfLine.put(id, lotId));
+        }
+
+        public void releaseFromLot(java.util.Collection<UUID> lineIds, UUID lotId) {
+            lineIds.forEach(id -> lotOfLine.remove(id, lotId));
+        }
+
+        public long highestNumber(String prefix) {
+            return data.values().stream().map(Purchase::number).filter(n -> n.startsWith(prefix + "-"))
+                    .mapToLong(n -> Long.parseLong(n.substring(prefix.length() + 1))).max().orElse(0);
         }
 
         public Optional<UUID> lotOfLine(UUID lineId) {
@@ -112,6 +127,11 @@ public final class PurchaseFakes {
         public void save(Shift s) { data.put(s.id(), s); }
 
         public Optional<Shift> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
+
+        public List<Shift> latest(UUID branchId, int limit) {
+            return data.values().stream().filter(s -> branchId == null || s.branchId().equals(branchId))
+                    .sorted(Comparator.comparing(Shift::openedAt).reversed()).limit(limit).toList();
+        }
 
         public List<Shift> allOpen(UUID branchId) {
             return data.values().stream().filter(s -> s.isOpen() && (branchId == null || s.branchId().equals(branchId)))
@@ -171,11 +191,20 @@ public final class PurchaseFakes {
             return data.values().stream().filter(l -> branchId == null || l.branchId().equals(branchId))
                     .limit(limit).toList();
         }
+
+        public long highestNumber(String series) {
+            return data.values().stream().map(l -> l.number()).filter(n -> n.startsWith(series))
+                    .mapToLong(n -> Long.parseLong(n.substring(series.length()))).max().orElse(0);
+        }
     }
 
     public static final class Numbers implements PurchasePorts.ReceiptNumbers {
         final Map<String, Long> next = new HashMap<>();
 
         public long next(String prefix) { return next.merge(prefix, 1L, Long::sum); }
+
+        public long last(String prefix) { return next.getOrDefault(prefix, 0L); }
+
+        public void setLast(String prefix, long last) { next.put(prefix, last); }
     }
 }

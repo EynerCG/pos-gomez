@@ -10,7 +10,6 @@ import java.util.Objects;
 
 /**
  * Company settings used by rates and purchases. Only the owner changes them.
- * Repurchase and compliance parameters are added in their milestones (5 and 8).
  *
  * @param rateRounding          rounding of each rate's price per gram
  * @param totalRounding         rounding of the total paid in a purchase
@@ -18,10 +17,18 @@ import java.util.Objects;
  * @param maxRateAge            maximum age of a rate before buying requires authorization
  * @param maxAdjustment         percentage an admin can raise or lower a price without authorization
  * @param smeltingLossTolerance acceptable loss percentage when smelting
+ * @param receiptFormat         default receipt format
+ * @param weightDecimals        decimals of the weights printed on the receipt (2 or 3)
  */
 public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal buyMargin, Duration maxRateAge,
                        BigDecimal maxAdjustment, BigDecimal smeltingLossTolerance, CompanyInfo company,
-                       Instant updatedAt) {
+                       ReceiptFormat receiptFormat, int weightDecimals, Instant updatedAt) {
+
+    public enum ReceiptFormat {
+        /** 80 mm thermal ticket. */
+        TICKET_80MM,
+        A4
+    }
 
     /** Data printed on receipts. */
     public record CompanyInfo(String name, String taxId, String address, String phone) {
@@ -43,6 +50,10 @@ public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal
         Objects.requireNonNull(maxRateAge, "maxRateAge");
         Objects.requireNonNull(company, "company");
         Objects.requireNonNull(updatedAt, "updatedAt");
+        receiptFormat = receiptFormat == null ? ReceiptFormat.TICKET_80MM : receiptFormat;
+        if (weightDecimals < 2 || weightDecimals > 3) {
+            throw new BusinessRuleException("Los decimales del peso en el comprobante deben ser 2 o 3");
+        }
         percentage(buyMargin, "El margen de compra", false);
         percentage(maxAdjustment, "El ajuste máximo", true);
         percentage(smeltingLossTolerance, "La merma tolerada", true);
@@ -55,7 +66,7 @@ public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal
     public static Settings defaults(Instant now) {
         Rounding hundred = new Rounding(Rounding.Mode.DOWN, Money.cop("100"));
         return new Settings(hundred, hundred, new BigDecimal("12"), Duration.ofHours(24), new BigDecimal("3"),
-                new BigDecimal("1.5"), new CompanyInfo("", "", "", ""), now);
+                new BigDecimal("1.5"), new CompanyInfo("", "", "", ""), ReceiptFormat.TICKET_80MM, 3, now);
     }
 
     private static void percentage(BigDecimal value, String name, boolean allowsHundred) {

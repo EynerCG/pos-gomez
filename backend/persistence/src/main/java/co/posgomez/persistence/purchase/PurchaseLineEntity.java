@@ -43,6 +43,12 @@ public class PurchaseLineEntity {
     @Column(name = "price_cents", nullable = false)
     long priceCents;
 
+    @Column(name = "gold_type", length = 10, nullable = false)
+    String goldType;
+
+    @Column(name = "pieces")
+    Integer pieces;
+
     @Column(name = "lot_id", length = 36)
     String lotId;
 

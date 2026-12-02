@@ -49,6 +49,12 @@ public class SettingsEntity {
     @Column(name = "company_phone", nullable = false)
     String companyPhone;
 
+    @Column(name = "receipt_format", length = 12, nullable = false)
+    String receiptFormat;
+
+    @Column(name = "weight_decimals", nullable = false)
+    int weightDecimals;
+
     @Column(name = "updated_at_ms", nullable = false)
     long updatedAtMs;
 

@@ -49,6 +49,10 @@ public class SmeltingRepositories {
                 e.soldAtMs = s == null ? null : millis(s.soldAt());
                 e.soldBy = s == null ? null : text(s.soldBy());
                 e.notes = lot.notes();
+                SmeltingLot.Cancellation c = lot.cancellation();
+                e.cancelReason = c == null ? null : c.reason();
+                e.cancelledAtMs = c == null ? null : millis(c.at());
+                e.cancelledBy = c == null ? null : text(c.by());
                 jpa.save(e);
                 if (isNew) {
                     for (SmeltingLot.Input i : lot.inputs()) {
@@ -76,6 +80,11 @@ public class SmeltingRepositories {
                         : jpa.findByBranchIdOrderByCreatedAtMsDesc(branchId.toString(), page))
                         .stream().map(e -> lot(e, inputs)).toList();
             }
+
+            public long highestNumber(String series) {
+                String max = jpa.highestNumber(series);
+                return max == null ? 0 : Long.parseLong(max.substring(series.length()));
+            }
         };
     }
 
@@ -91,6 +100,8 @@ public class SmeltingRepositories {
         return new SmeltingLot(uuid(e.id), e.number, uuid(e.branchId), uuid(e.stationId), inputs,
                 SmeltingLot.Status.valueOf(e.status), uuid(e.createdBy), instant(e.createdAtMs),
                 e.grainMg == null ? null : Grams.fromMilligrams(e.grainMg), instant(e.smeltedAtMs),
-                e.assayedThousandths == null ? null : new Purity(e.assayedThousandths), e.assaySource, sale, e.notes);
+                e.assayedThousandths == null ? null : new Purity(e.assayedThousandths), e.assaySource, sale, e.notes,
+                e.cancelReason == null ? null
+                        : new SmeltingLot.Cancellation(e.cancelReason, instant(e.cancelledAtMs), uuid(e.cancelledBy)));
     }
 }

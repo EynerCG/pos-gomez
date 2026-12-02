@@ -27,7 +27,9 @@ public record LedgerMovement(UUID id, UUID branchId, UUID karatId, Purity purity
         PURCHASE,
         PURCHASE_VOID,
         /** Gold leaves the vault into a crucible lot. */
-        SMELTING
+        SMELTING,
+        /** A lot cancelled before smelting: its items go back to the vault. */
+        SMELTING_CANCEL
     }
 
     public LedgerMovement {

@@ -80,6 +80,17 @@ public class OrganizationService {
         return branch;
     }
 
+    /** Renames, changes the address or deactivates a branch. A deactivated branch cannot operate. */
+    public Branch updateBranch(Scope who, UUID id, String name, String address, boolean active) {
+        who.require(Permission.MANAGE_SYSTEM);
+        Branch current = branches.byId(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        Branch updated = new Branch(current.id(), name, address, active);
+        branches.save(updated);
+        audit.record(who, id, "UPDATE_BRANCH", "branch", id, current.name() + " → " + updated.name()
+                + (active ? "" : " (desactivada)"));
+        return updated;
+    }
+
     // ---------- Users ----------
 
     public User createUser(Scope who, String username, String name, String password, Role role, UUID branchId) {
@@ -131,6 +142,16 @@ public class OrganizationService {
         users.save(user.withPassword(hasher.hash(next), clock.instant()));
         sessions.revokeAll(user.id());
         audit.record(who, user.branchId(), "CHANGE_PASSWORD", "user", user.id(), user.username());
+    }
+
+    /** The owner gives a new password to a user who forgot theirs; their sessions are closed. */
+    public void resetPassword(Scope who, UUID userId, String newPassword) {
+        who.require(Permission.MANAGE_SYSTEM);
+        User user = users.byId(userId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        validatePassword(newPassword);
+        users.save(user.withPassword(hasher.hash(newPassword), clock.instant()));
+        sessions.revokeAll(user.id());
+        audit.record(who, user.branchId(), "RESET_PASSWORD", "user", user.id(), user.username());
     }
 
     // ---------- Stations ----------

@@ -46,6 +46,8 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Vendedor (quien le vende oro al negocio) | `Seller` | `sellers`, `/api/sellers` |
 | Autorización de datos (Ley 1581) | `dataConsent` | — |
 | Compra de oro / línea de compra | `Purchase` / `PurchaseLine` | `purchases`, `purchase_lines`, `/api/purchases` |
+| Tipo de oro: suelto o chatarra / joya / de mina | `GoldType` (`LOOSE`, `JEWELRY`, `MINE`) | `gold_type` |
+| Número de piezas (solo joyas) | `pieces` | — |
 | Peso bruto / descuento / peso neto / gramos finos | `grossGrams` / `deductionGrams` / `netGrams` / `fineGrams` | — |
 | Precio de la tarifa / precio acordado | `ratePricePerGram` / `pricePerGram` | — |
 | Clave de idempotencia | `idempotencyKey` | — |
@@ -55,7 +57,8 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Movimiento de efectivo (pago, devolución, entrada, salida) | `CashMovement` (`PURCHASE_PAYMENT`, `PURCHASE_VOID_RETURN`, `CASH_IN`, `CASH_OUT`) | `cash_movements` |
 | Kardex de gramos / movimiento | `LedgerMovement` | `ledger_movements` |
 | Bóveda (saldo por ley) | `vault` / `Balance` | `/api/vault` |
-| Numeración de comprobantes | `ReceiptNumbers` | `receipt_sequences` |
+| Numeración de comprobantes | `ReceiptNumbers`, `NumberingService` | `receipt_sequences`, `/api/receipt-numbers` |
+| Formato del comprobante (80 mm o A4) / decimales del peso | `receiptFormat` / `weightDecimals` | `/api/settings` |
 | Cola de salida | `Outbox` / `ChangeLog` | `outbox` (solo en la caja) |
 | Dónde se opera (sede, caja, prefijo) | `OperatingPoint` | — |
 
@@ -63,7 +66,7 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 
 | Español (negocio) | Inglés (código) | Tabla / ruta |
 |---|---|---|
-| Lote de crisol | `SmeltingLot` (`IN_CRUCIBLE`, `SMELTED`, `ASSAYED`, `SOLD`) | `smelting_lots`, `/api/smelting/lots` |
+| Lote de crisol | `SmeltingLot` (`IN_CRUCIBLE`, `SMELTED`, `ASSAYED`, `SOLD`, `CANCELLED`) | `smelting_lots`, `/api/smelting/lots` |
 | Pieza que entra al crisol | `SmeltingLot.Input` | `smelting_lot_inputs` |
 | Granalla / merma | `grainGrams` / `lossGrams`, `lossPercent` | `/api/smelting/lots/{id}/smelt` |
 | Ley ensayada | `assayedPurity` | `/api/smelting/lots/{id}/assay` |

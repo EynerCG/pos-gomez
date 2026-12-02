@@ -103,7 +103,8 @@ class RateServiceTest {
         assertThat(settings.get().buyMargin()).isEqualByComparingTo("12");
         Settings base = settings.get();
         Settings next = new Settings(Rounding.NONE, new Rounding(Rounding.Mode.UP, Money.cop("1000")), new BigDecimal("10"),
-                Duration.ofHours(8), base.maxAdjustment(), base.smeltingLossTolerance(), base.company(), clock.instant());
+                Duration.ofHours(8), base.maxAdjustment(), base.smeltingLossTolerance(), base.company(), null, 2,
+                clock.instant());
         settings.update(owner, next);
 
         service.setManual(owner, k18.id(), Money.cop("263720.82"), null);

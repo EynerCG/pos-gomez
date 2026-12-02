@@ -70,6 +70,15 @@ public class SmeltingLotEntity {
     @Column(name = "notes", length = 300, nullable = false)
     String notes;
 
+    @Column(name = "cancel_reason", length = 300)
+    String cancelReason;
+
+    @Column(name = "cancelled_at_ms")
+    Long cancelledAtMs;
+
+    @Column(name = "cancelled_by", length = 36)
+    String cancelledBy;
+
     protected SmeltingLotEntity() {
     }
 }

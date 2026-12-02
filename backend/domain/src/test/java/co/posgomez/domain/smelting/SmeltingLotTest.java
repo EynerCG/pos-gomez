@@ -53,6 +53,18 @@ class SmeltingLotTest {
     }
 
     @Test
+    void aLotCanBeCancelledOnlyBeforeSmelting() {
+        SmeltingLot lot = SmeltingLot.create("L1", Ids.next(), null, List.of(input("5", "3.75", "1000")), null, null, NOW);
+        assertThatThrownBy(() -> lot.cancelled(" ", null, NOW)).isInstanceOf(BusinessRuleException.class);
+        SmeltingLot cancelled = lot.cancelled("Se armó con piezas equivocadas", null, NOW);
+        assertThat(cancelled.status()).isEqualTo(SmeltingLot.Status.CANCELLED);
+        assertThat(cancelled.cancellation().reason()).isEqualTo("Se armó con piezas equivocadas");
+        assertThatThrownBy(() -> cancelled.smelted(Grams.of("4"), NOW)).isInstanceOf(BusinessRuleException.class);
+        SmeltingLot smelted = lot.smelted(Grams.of("4.9"), NOW);
+        assertThatThrownBy(() -> smelted.cancelled("Tarde", null, NOW)).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
     void invalidSteps() {
         SmeltingLot lot = SmeltingLot.create("L1", Ids.next(), null, List.of(input("5", "3.75", "1000")), null, null, NOW);
         assertThatThrownBy(() -> lot.smelted(Grams.of("6"), NOW)).isInstanceOf(BusinessRuleException.class);

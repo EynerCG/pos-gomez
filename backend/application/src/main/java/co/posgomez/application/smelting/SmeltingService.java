@@ -66,6 +66,9 @@ public class SmeltingService {
 
         /** @param branchId null for every branch; most recent first */
         List<SmeltingLot> latest(UUID branchId, int limit);
+
+        /** Highest sequence used in the lot numbers of a series (PREFIX-L000123 → 123); 0 if none. */
+        long highestNumber(String series);
     }
 
     /** @param lossAboveTolerance the crucible lost more than the configured tolerance: review it */
@@ -136,6 +139,24 @@ public class SmeltingService {
         save(who, sold, "SELL_LOT", "Vendido a " + sold.sale().buyer() + " por $" + sold.sale().amountReceived().amount()
                 + ", ganancia $" + sold.profit());
         return view(sold);
+    }
+
+    /**
+     * Undoes a lot made by mistake, only before smelting: its items go back to the vault and to the ledger.
+     */
+    public LotView cancel(Scope who, UUID lotId, String reason) {
+        Instant now = clock.instant();
+        SmeltingLot cancelled = lot(who, lotId).cancelled(reason, who.userId(), now);
+        purchases.releaseFromLot(cancelled.inputs().stream().map(SmeltingLot.Input::purchaseLineId).toList(),
+                cancelled.id());
+        for (SmeltingLot.Input i : cancelled.inputs()) {
+            LedgerMovement back = LedgerMovement.of(cancelled.branchId(), i.karatId(), i.purity(), i.netGrams(),
+                    i.fineGrams(), LedgerMovement.Direction.IN, LedgerMovement.Type.SMELTING_CANCEL, cancelled.id(), now);
+            ledger.save(back);
+            changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, back.id(), back.branchId());
+        }
+        save(who, cancelled, "CANCEL_LOT", "Anulado: " + cancelled.cancellation().reason());
+        return view(cancelled);
     }
 
     public LotView get(Scope who, UUID lotId) {

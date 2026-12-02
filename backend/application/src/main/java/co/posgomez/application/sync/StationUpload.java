@@ -97,7 +97,8 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
                 stored(accepted, ChangeLog.Entity.SHIFT, s.id(), s.branchId(), origin);
             }
             for (Seller s : upload.sellers()) {
-                if (sellers.byId(s.id()).isEmpty()) {
+                // A corrected name or phone travels too: the last change wins.
+                if (!sellers.byId(s.id()).map(s::equals).orElse(false)) {
                     sellers.save(s);
                     stored(accepted, ChangeLog.Entity.SELLER, s.id(), null, origin);
                 } else {
@@ -125,6 +126,13 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
             }
             Set<UUID> rejectedLots = new HashSet<>();
             for (SmeltingLot lot : upload.lots()) {
+                if (lot.status() == SmeltingLot.Status.CANCELLED) {
+                    lots.save(lot);
+                    purchases.releaseFromLot(lot.inputs().stream().map(SmeltingLot.Input::purchaseLineId).toList(),
+                            lot.id());
+                    stored(accepted, ChangeLog.Entity.SMELTING_LOT, lot.id(), lot.branchId(), origin);
+                    continue;
+                }
                 boolean taken = lot.inputs().stream().anyMatch(i -> purchases.lotOfLine(i.purchaseLineId())
                         .filter(other -> !other.equals(lot.id())).isPresent());
                 if (taken) {

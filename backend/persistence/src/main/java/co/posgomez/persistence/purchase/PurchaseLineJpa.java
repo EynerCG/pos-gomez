@@ -25,4 +25,8 @@ public interface PurchaseLineJpa extends JpaRepository<PurchaseLineEntity, Strin
     @Modifying
     @Query("update PurchaseLineEntity l set l.lotId = :lotId where l.id in :ids")
     void assignToLot(@Param("ids") Collection<String> ids, @Param("lotId") String lotId);
+
+    @Modifying
+    @Query("update PurchaseLineEntity l set l.lotId = null where l.id in :ids and l.lotId = :lotId")
+    void releaseFromLot(@Param("ids") Collection<String> ids, @Param("lotId") String lotId);
 }

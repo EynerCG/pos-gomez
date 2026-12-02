@@ -28,7 +28,8 @@ public class SettingsService {
         who.require(Permission.MANAGE_SYSTEM);
         Settings previous = get();
         Settings saved = new Settings(next.rateRounding(), next.totalRounding(), next.buyMargin(), next.maxRateAge(),
-                next.maxAdjustment(), next.smeltingLossTolerance(), next.company(), clock.instant());
+                next.maxAdjustment(), next.smeltingLossTolerance(), next.company(), next.receiptFormat(),
+                next.weightDecimals(), clock.instant());
         repository.save(saved);
         audit.record(who, null, "UPDATE_SETTINGS", "settings", null,
                 "Antes: " + summary(previous) + " | Ahora: " + summary(saved));
@@ -44,6 +45,7 @@ public class SettingsService {
         return "redondeo tarifa " + s.rateRounding().mode() + " " + s.rateRounding().multiple().amount()
                 + ", redondeo total " + s.totalRounding().mode() + " " + s.totalRounding().multiple().amount()
                 + ", margen " + s.buyMargin() + "%, antigüedad " + s.maxRateAge()
-                + ", ajuste " + s.maxAdjustment() + "%, merma " + s.smeltingLossTolerance() + "%";
+                + ", ajuste " + s.maxAdjustment() + "%, merma " + s.smeltingLossTolerance() + "%"
+                + ", comprobante " + s.receiptFormat() + " con " + s.weightDecimals() + " decimales";
     }
 }

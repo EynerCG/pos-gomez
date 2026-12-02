@@ -26,6 +26,9 @@ public final class PurchasePorts {
         Optional<Seller> byId(UUID id);
 
         Optional<Seller> byDocument(Seller.DocumentType type, String number);
+
+        /** Sellers whose name or document contains the text (case ignored), by name. */
+        List<Seller> search(String text, int limit);
     }
 
     public interface PurchaseRepository {
@@ -56,6 +59,12 @@ public final class PurchasePorts {
         /** Marks the lines as part of a crucible lot: they leave the vault. */
         void assignToLot(Collection<UUID> lineIds, UUID lotId);
 
+        /** The lines of a cancelled lot go back to the vault (only those still in that lot). */
+        void releaseFromLot(Collection<UUID> lineIds, UUID lotId);
+
+        /** Highest sequence used in the purchase numbers of a prefix (PREFIX-000123 → 123); 0 if none. */
+        long highestNumber(String prefix);
+
         boolean anyLineInLot(UUID purchaseId);
 
         /** Lot a purchased item is in; empty while it is in the vault. */
@@ -76,6 +85,9 @@ public final class PurchasePorts {
 
         /** @param branchId null for every branch */
         List<Shift> allOpen(UUID branchId);
+
+        /** Open and closed shifts, most recent first. @param branchId null for every branch */
+        List<Shift> latest(UUID branchId, int limit);
     }
 
     public interface CashMovementRepository {
@@ -105,5 +117,10 @@ public final class PurchasePorts {
     /** Receipt numbering: returns the next number for a prefix, never repeated. */
     public interface ReceiptNumbers {
         long next(String prefix);
+
+        /** Last number given for a prefix; 0 if none. */
+        long last(String prefix);
+
+        void setLast(String prefix, long last);
     }
 }

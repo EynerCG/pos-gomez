@@ -295,6 +295,78 @@ class ServerIntegrationTest {
     }
 
     @Test
+    void dailyOperationsHistoryUndoCorrectionsAndNumbering() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Diario");
+        String rates = mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse().getContentAsString();
+        String k18 = JsonPath.read(rates, "$[3].karatId");
+        mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 263700}"));
+        mvc.perform(withToken(post("/api/shifts/open"), owner).content("{\"branchId\": \"" + branch + "\", \"openingCash\": 9000000}"))
+                .andExpect(status().isCreated());
+
+        // Continue from paper receipt books.
+        mvc.perform(withToken(put("/api/receipt-numbers/next"), owner)
+                        .content("{\"branchId\": \"" + branch + "\", \"nextNumber\": 9001}"))
+                .andExpect(jsonPath("$.nextPurchase").value(9001));
+        String body = """
+                {"idempotencyKey": "%s", "branchId": "%s",
+                 "seller": {"documentType": "CC", "documentNumber": "55667788", "name": "Rosa Gil", "dataConsent": true},
+                 "lines": [%s]}""";
+        mvc.perform(withToken(post("/api/purchases"), owner).content(body.formatted(java.util.UUID.randomUUID(), branch,
+                        "{\"karatId\": \"" + k18 + "\", \"grossGrams\": 8}")))
+                .andExpect(jsonPath("$.number").value("WEB-009001"))
+                .andExpect(jsonPath("$.lines[0].goldType").value("LOOSE"));
+        String rings = mvc.perform(withToken(post("/api/purchases"), owner).content(body.formatted(java.util.UUID.randomUUID(),
+                        branch, "{\"description\": \"Anillos\", \"karatId\": \"" + k18
+                                + "\", \"grossGrams\": 12.4, \"deductionGrams\": 0.4, \"goldType\": \"JEWELRY\", \"pieces\": 3}")))
+                .andExpect(jsonPath("$.lines[0].pieces").value(3))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(withToken(post("/api/receipt-numbers/repair?branchId=" + branch), owner))
+                .andExpect(jsonPath("$.nextPurchase").value(9003));
+
+        // Undo a lot made by mistake: the rings go back to the vault.
+        String line = JsonPath.read(rings, "$.lines[0].id");
+        String lot = mvc.perform(withToken(post("/api/smelting/lots"), owner)
+                        .content("{\"branchId\": \"" + branch + "\", \"purchaseLineIds\": [\"" + line + "\"]}"))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(withToken(post("/api/smelting/lots/" + JsonPath.read(lot, "$.id") + "/cancel"), owner)
+                        .content("{\"reason\": \"Pieza equivocada\"}"))
+                .andExpect(jsonPath("$.status").value("CANCELLED"))
+                .andExpect(jsonPath("$.cancellation.reason").value("Pieza equivocada"));
+        mvc.perform(withToken(get("/api/smelting/available?branchId=" + branch), owner))
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // Sellers: search and correct.
+        String found = mvc.perform(withToken(get("/api/sellers/search?q=rosa"), owner))
+                .andExpect(jsonPath("$[0].documentNumber").value("55667788"))
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(withToken(put("/api/sellers/" + JsonPath.read(found, "$[0].id")), owner)
+                        .content("{\"name\": \"Rosa Elena Gil\", \"phone\": \"3001112233\"}"))
+                .andExpect(jsonPath("$.name").value("Rosa Elena Gil"));
+
+        // Shift history with the cash count, and receipt settings.
+        mvc.perform(withToken(post("/api/shifts/current/close"), owner)
+                        .content("{\"branchId\": \"" + branch + "\", \"countedCash\": 1000}"))
+                .andExpect(status().isOk());
+        mvc.perform(withToken(get("/api/shifts?branchId=" + branch), owner))
+                .andExpect(jsonPath("$[0].status").value("CLOSED"))
+                .andExpect(jsonPath("$[0].countedCash").value(1000.00));
+        mvc.perform(withToken(get("/api/settings"), owner))
+                .andExpect(jsonPath("$.receiptFormat").value("TICKET_80MM"))
+                .andExpect(jsonPath("$.weightDecimals").value(3));
+
+        // Edit a branch and reset a password.
+        mvc.perform(withToken(put("/api/branches/" + branch), owner).content("{\"name\": \"Diario Centro\", \"address\": \"Cra 1\"}"))
+                .andExpect(jsonPath("$.name").value("Diario Centro"));
+        newAdmin(owner, "olvido", branch);
+        String users = mvc.perform(withToken(get("/api/users"), owner)).andReturn().getResponse().getContentAsString();
+        String olvido = JsonPath.<java.util.List<String>>read(users, "$[?(@.username == 'olvido')].id").getFirst();
+        mvc.perform(withToken(post("/api/users/" + olvido + "/password"), owner).content("{\"newPassword\": \"nueva-clave-1\"}"))
+                .andExpect(status().isNoContent());
+        login("olvido", "nueva-clave-1");
+    }
+
+    @Test
     void stationUploadIsStoredOnceAndOnlyForItsBranch() throws Exception {
         String owner = login("owner", "owner-password");
         String branch = newBranch(owner, "Subida");

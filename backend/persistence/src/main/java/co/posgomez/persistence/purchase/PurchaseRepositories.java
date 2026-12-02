@@ -50,6 +50,11 @@ public class PurchaseRepositories {
                 return jpa.findById(id.toString()).map(PurchaseRepositories::seller);
             }
 
+            public List<Seller> search(String text, int limit) {
+                return jpa.search(text.toLowerCase(java.util.Locale.ROOT), PageRequest.of(0, limit)).stream()
+                        .map(PurchaseRepositories::seller).toList();
+            }
+
             public Optional<Seller> byDocument(Seller.DocumentType type, String number) {
                 return jpa.findFirstByDocumentTypeAndDocumentNumberOrderByCreatedAtMsAsc(type.name(), number)
                         .map(PurchaseRepositories::seller);
@@ -124,6 +129,16 @@ public class PurchaseRepositories {
                 lines.assignToLot(lineIds.stream().map(UUID::toString).toList(), lotId.toString());
             }
 
+            public void releaseFromLot(java.util.Collection<UUID> lineIds, UUID lotId) {
+                lines.flush();
+                lines.releaseFromLot(lineIds.stream().map(UUID::toString).toList(), lotId.toString());
+            }
+
+            public long highestNumber(String prefix) {
+                String max = jpa.highestNumber(prefix);
+                return max == null ? 0 : Long.parseLong(max.substring(prefix.length() + 1));
+            }
+
             public Optional<UUID> lotOfLine(UUID lineId) {
                 return lines.findById(lineId.toString()).map(l -> l.lotId).map(UUID::fromString);
             }
@@ -156,6 +171,13 @@ public class PurchaseRepositories {
 
             public Optional<Shift> byId(UUID id) {
                 return jpa.findById(id.toString()).map(PurchaseRepositories::shift);
+            }
+
+            public List<Shift> latest(UUID branchId, int limit) {
+                PageRequest page = PageRequest.of(0, limit);
+                return (branchId == null ? jpa.findAllByOrderByOpenedAtMsDesc(page)
+                        : jpa.findByBranchIdOrderByOpenedAtMsDesc(branchId.toString(), page))
+                        .stream().map(PurchaseRepositories::shift).toList();
             }
 
             public List<Shift> allOpen(UUID branchId) {
@@ -241,16 +263,32 @@ public class PurchaseRepositories {
 
     @Bean
     PurchasePorts.ReceiptNumbers receiptNumbers(ReceiptSequenceJpa jpa) {
-        return prefix -> {
-            ReceiptSequenceEntity e = jpa.lockByPrefix(prefix).orElseGet(() -> {
-                ReceiptSequenceEntity created = new ReceiptSequenceEntity();
-                created.prefix = prefix;
-                created.lastValue = 0;
-                return created;
-            });
-            e.lastValue++;
-            jpa.save(e);
-            return e.lastValue;
+        return new PurchasePorts.ReceiptNumbers() {
+            public long next(String prefix) {
+                ReceiptSequenceEntity e = locked(prefix);
+                e.lastValue++;
+                jpa.save(e);
+                return e.lastValue;
+            }
+
+            public long last(String prefix) {
+                return jpa.findById(prefix).map(e -> e.lastValue).orElse(0L);
+            }
+
+            public void setLast(String prefix, long last) {
+                ReceiptSequenceEntity e = locked(prefix);
+                e.lastValue = last;
+                jpa.save(e);
+            }
+
+            private ReceiptSequenceEntity locked(String prefix) {
+                return jpa.lockByPrefix(prefix).orElseGet(() -> {
+                    ReceiptSequenceEntity created = new ReceiptSequenceEntity();
+                    created.prefix = prefix;
+                    created.lastValue = 0;
+                    return created;
+                });
+            }
         };
     }
 
@@ -267,6 +305,8 @@ public class PurchaseRepositories {
         e.purchaseId = purchaseId.toString();
         e.position = position;
         e.description = l.description();
+        e.goldType = l.goldType().name();
+        e.pieces = l.pieces();
         e.karatId = l.karatId().toString();
         e.karatCode = l.karatCode();
         e.purityThousandths = l.purity().thousandths();
@@ -288,7 +328,8 @@ public class PurchaseRepositories {
     }
 
     static PurchaseLine line(PurchaseLineEntity l) {
-        return new PurchaseLine(uuid(l.id), l.description, uuid(l.karatId), l.karatCode, new Purity(l.purityThousandths),
+        return new PurchaseLine(uuid(l.id), l.description, PurchaseLine.GoldType.valueOf(l.goldType), l.pieces,
+                uuid(l.karatId), l.karatCode, new Purity(l.purityThousandths),
                 Grams.fromMilligrams(l.grossMg), BigDecimal.valueOf(l.deductionMg, 3).setScale(3, RoundingMode.UNNECESSARY),
                 Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents));
     }

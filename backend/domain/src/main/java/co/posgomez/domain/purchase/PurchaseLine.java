@@ -16,6 +16,8 @@ import java.util.UUID;
  * One item of a purchase (a ring, a chain, mine gold…). The price per gram of the rate is frozen at the
  * moment of buying, together with the price actually agreed.
  *
+ * @param goldType          what was bought: loose gold or scrap (the usual case), jewelry or mine gold
+ * @param pieces            number of pieces, only for jewelry (for example "3 rings"); null for loose gold
  * @param karatCode         copied so the receipt and reports do not depend on later karat changes
  * @param purity            declared purity, frozen
  * @param grossGrams        weight on the scale
@@ -23,10 +25,21 @@ import java.util.UUID;
  * @param ratePricePerGram  current rate when buying (rounded rate price)
  * @param pricePerGram      price agreed with the seller (equal to the rate or adjusted)
  */
-public record PurchaseLine(UUID id, String description, UUID karatId, String karatCode, Purity purity,
-                           Grams grossGrams, BigDecimal deductionGrams, Money ratePricePerGram, Money pricePerGram) {
+public record PurchaseLine(UUID id, String description, GoldType goldType, Integer pieces, UUID karatId,
+                           String karatCode, Purity purity, Grams grossGrams, BigDecimal deductionGrams,
+                           Money ratePricePerGram, Money pricePerGram) {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    /** Most purchases are loose gold by weight; jewelry is occasional. */
+    public enum GoldType {
+        /** Loose gold or scrap (oro suelto, chatarra): the default. */
+        LOOSE,
+        /** Jewelry (rings, chains…): may have stones and a number of pieces. */
+        JEWELRY,
+        /** Mine gold (oro de mina). */
+        MINE
+    }
 
     public PurchaseLine {
         Objects.requireNonNull(id, "id");
@@ -35,6 +48,10 @@ public record PurchaseLine(UUID id, String description, UUID karatId, String kar
         Objects.requireNonNull(grossGrams, "grossGrams");
         Objects.requireNonNull(ratePricePerGram, "ratePricePerGram");
         Objects.requireNonNull(pricePerGram, "pricePerGram");
+        goldType = goldType == null ? GoldType.LOOSE : goldType;
+        if (pieces != null && pieces < 1) {
+            throw new BusinessRuleException("El número de piezas debe ser 1 o más");
+        }
         description = description == null || description.isBlank() ? "Oro" : description.strip();
         karatCode = karatCode == null ? "" : karatCode;
         deductionGrams = (deductionGrams == null ? BigDecimal.ZERO : deductionGrams).setScale(3, RoundingMode.HALF_UP);
@@ -48,8 +65,15 @@ public record PurchaseLine(UUID id, String description, UUID karatId, String kar
 
     public static PurchaseLine create(String description, UUID karatId, String karatCode, Purity purity,
                                       Grams gross, BigDecimal deduction, Money ratePrice, Money agreedPrice) {
-        return new PurchaseLine(Ids.next(), description, karatId, karatCode, purity, gross, deduction, ratePrice,
-                agreedPrice == null ? ratePrice : agreedPrice);
+        return create(description, GoldType.LOOSE, null, karatId, karatCode, purity, gross, deduction, ratePrice,
+                agreedPrice);
+    }
+
+    public static PurchaseLine create(String description, GoldType goldType, Integer pieces, UUID karatId,
+                                      String karatCode, Purity purity, Grams gross, BigDecimal deduction, Money ratePrice,
+                                      Money agreedPrice) {
+        return new PurchaseLine(Ids.next(), description, goldType, pieces, karatId, karatCode, purity, gross, deduction,
+                ratePrice, agreedPrice == null ? ratePrice : agreedPrice);
     }
 
     /** Gold weight that is paid: gross minus the deduction. */
