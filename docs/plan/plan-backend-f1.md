@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** borrador para aprobar (2026-12-01)
+**Estado:** en ejecución. Hito 0 terminado (2026-12-01).
 
 ## El negocio
 

@@ -45,3 +45,16 @@ npm run dev:caja                                        # web contra la caja en 
 - Tauri + Spring local compilado con GraalVM (sidecar).
 - Seguridad: usuarios, roles, JWT y dispositivos.
 - Sincronización por cursor y por sede.
+
+## Documentación de la API
+
+Con la nube o la caja arriba, abre `/swagger-ui.html` (nube: http://localhost:8080/swagger-ui.html, caja: http://127.0.0.1:17801/swagger-ui.html). En producción se apaga con `POS_SWAGGER=false`.
+
+## Arranque rápido de la caja (ADR-007)
+
+```powershell
+mvn -f backend/pom.xml package -DskipTests
+.\backend\scripts\preparar-arranque-rapido.ps1 -App local
+```
+
+Extrae el jar y genera la caché AOT de Java 26: la caja pasa de ~17,7 s a ~6,5 s.
