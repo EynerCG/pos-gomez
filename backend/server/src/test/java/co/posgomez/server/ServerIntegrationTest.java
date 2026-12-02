@@ -282,6 +282,16 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.status").value("SOLD"))
                 .andExpect(jsonPath("$.sale.amountReceived").value(4246415.00))
                 .andExpect(jsonPath("$.profit").value(317285.00));
+
+        // The dashboard of the branch shows the two purchases of today and the sold lot.
+        mvc.perform(withToken(get("/api/dashboard"), dario))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.branchId").value(branch))
+                .andExpect(jsonPath("$.purchases.count").value(2))
+                .andExpect(jsonPath("$.purchases.netGrams").value(14.900))
+                .andExpect(jsonPath("$.cash.openShifts").value(1))
+                .andExpect(jsonPath("$.lastLot.status").value("SOLD"))
+                .andExpect(jsonPath("$.lastLot.lossAboveTolerance").value(true));
     }
 
     @Test

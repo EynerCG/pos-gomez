@@ -67,6 +67,11 @@ public final class PurchaseFakes {
         public final Map<UUID, Purchase> data = new LinkedHashMap<>();
         public final Map<UUID, UUID> lotOfLine = new HashMap<>();
 
+        public List<Purchase> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
+            return data.values().stream().filter(p -> (branchId == null || p.branchId().equals(branchId))
+                    && !p.createdAt().isBefore(from) && p.createdAt().isBefore(to)).toList();
+        }
+
         public List<PurchasePorts.VaultItem> inVault(UUID branchId) {
             return data.values().stream()
                     .filter(p -> p.branchId().equals(branchId) && p.status() == Purchase.Status.CONFIRMED)
@@ -103,6 +108,11 @@ public final class PurchaseFakes {
         public void save(Shift s) { data.put(s.id(), s); }
 
         public Optional<Shift> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
+
+        public List<Shift> allOpen(UUID branchId) {
+            return data.values().stream().filter(s -> s.isOpen() && (branchId == null || s.branchId().equals(branchId)))
+                    .toList();
+        }
 
         public Optional<Shift> openFor(UUID branchId, UUID stationId) {
             return data.values().stream().filter(s -> s.isOpen() && s.branchId().equals(branchId)

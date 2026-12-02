@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6 y 7 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6, 7 y 9 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -159,6 +159,13 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - Último lote fundido y su merma.
 - El dueño ve todas las sedes juntas o una por una. El administrador solo ve la suya.
 
+
+✅ Hecho el 2026-12-02 (`GET /api/dashboard?branchId=&day=`):
+- **Compras del día** (hora de Colombia): número, anuladas aparte, gramos netos, gramos finos y efectivo pagado.
+- **Bóveda por ley**, sumando las sedes si el dueño las ve todas.
+- **Efectivo esperado** en los turnos abiertos.
+- **Último lote**: estado, merma, alerta de tolerancia y ganancia.
+- **Alcance:** el dueño ve todas las sedes juntas o una; el administrador solo la suya. En la caja muestra los datos locales.
 ## Hito 10 — Sincronización completa
 
 - **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.

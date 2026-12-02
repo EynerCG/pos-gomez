@@ -103,6 +103,14 @@ public class PurchaseRepositories {
                 return found.stream().map(e -> purchase(e, lines)).toList();
             }
 
+            public List<Purchase> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
+                long f = from.toEpochMilli();
+                long t = to.toEpochMilli();
+                return (branchId == null ? jpa.findByCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(f, t)
+                        : jpa.findByBranchIdAndCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(branchId.toString(), f, t))
+                        .stream().map(e -> purchase(e, lines)).toList();
+            }
+
             public List<PurchasePorts.VaultItem> inVault(UUID branchId) {
                 return lines.inVault(branchId.toString()).stream().map(row -> {
                     PurchaseLineEntity l = (PurchaseLineEntity) row[0];
@@ -144,6 +152,12 @@ public class PurchaseRepositories {
 
             public Optional<Shift> byId(UUID id) {
                 return jpa.findById(id.toString()).map(PurchaseRepositories::shift);
+            }
+
+            public List<Shift> allOpen(UUID branchId) {
+                String open = Shift.Status.OPEN.name();
+                return (branchId == null ? jpa.findByStatus(open) : jpa.findByBranchIdAndStatus(branchId.toString(), open))
+                        .stream().map(PurchaseRepositories::shift).toList();
             }
 
             public Optional<Shift> openFor(UUID branchId, UUID stationId) {

@@ -13,4 +13,9 @@ public interface PurchaseJpa extends JpaRepository<PurchaseEntity, String> {
     List<PurchaseEntity> findAllByOrderByCreatedAtMsDesc(Pageable page);
 
     List<PurchaseEntity> findByBranchIdOrderByCreatedAtMsDesc(String branchId, Pageable page);
+
+    List<PurchaseEntity> findByCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(long from, long to);
+
+    List<PurchaseEntity> findByBranchIdAndCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(String branchId, long from,
+                                                                                           long to);
 }

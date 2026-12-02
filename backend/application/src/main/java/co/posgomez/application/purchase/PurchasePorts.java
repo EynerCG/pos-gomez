@@ -8,6 +8,7 @@ import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,13 @@ public final class PurchasePorts {
          */
         List<Purchase> latest(UUID branchId, int limit);
 
+        /**
+         * Purchases created in [from, to).
+         *
+         * @param branchId null for every branch
+         */
+        List<Purchase> between(UUID branchId, Instant from, Instant to);
+
         /** Lines of confirmed purchases of a branch that are still in the vault (not in a crucible lot). */
         List<VaultItem> inVault(UUID branchId);
 
@@ -62,6 +70,9 @@ public final class PurchasePorts {
 
         /** @param stationId null for the web shift of the branch */
         Optional<Shift> openFor(UUID branchId, UUID stationId);
+
+        /** @param branchId null for every branch */
+        List<Shift> allOpen(UUID branchId);
     }
 
     public interface CashMovementRepository {
