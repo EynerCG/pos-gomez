@@ -5,18 +5,23 @@ import co.posgomez.application.gold.SettingsService;
 import co.posgomez.application.security.OrganizationService;
 import co.posgomez.application.sync.StationOrganization;
 import co.posgomez.application.sync.StationRates;
+import co.posgomez.application.sync.StationUpload;
 import co.posgomez.domain.security.Station;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
- * Endpoints the stations use to download what they need to work offline. Purchases and repurchase agreements
- * will be uploaded here from milestone 4.
+ * Endpoints the stations use to download what they need to work offline and to upload what they did
+ * (outbox, ADR-003).
  */
 @RestController
 @RequestMapping("/api/sync")
@@ -25,8 +30,11 @@ class SyncController {
     private final OrganizationService organization;
     private final RateService rates;
     private final SettingsService settings;
+    private final StationUpload.Apply applyUpload;
 
-    SyncController(OrganizationService organization, RateService rates, SettingsService settings) {
+    SyncController(OrganizationService organization, RateService rates, SettingsService settings,
+                   StationUpload.Apply applyUpload) {
+        this.applyUpload = applyUpload;
         this.organization = organization;
         this.rates = rates;
         this.settings = settings;
@@ -50,5 +58,16 @@ class SyncController {
         return new StationRates(rates.karats(),
                 rates.current().stream().map(RateService.CurrentRate::rate).filter(Objects::nonNull).toList(),
                 settings.get());
+    }
+
+    /**
+     * Shifts, sellers, purchases, cash and ledger movements done on the station. Idempotent: the station may
+     * retry the same upload. Returns the accepted identifiers.
+     */
+    @PostMapping("/upload")
+    @Transactional
+    List<UUID> upload(@RequestAttribute(StationSecurityConfig.STATION_ATTRIBUTE) Station station,
+                      @RequestBody StationUpload upload) {
+        return applyUpload.apply(station, upload);
     }
 }

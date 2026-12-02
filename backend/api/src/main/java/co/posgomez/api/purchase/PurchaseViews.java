@@ -1,0 +1,85 @@
+package co.posgomez.api.purchase;
+
+import co.posgomez.api.gold.GoldViews;
+import co.posgomez.application.cash.ShiftService;
+import co.posgomez.application.purchase.PurchasePorts;
+import co.posgomez.application.purchase.PurchaseService;
+import co.posgomez.domain.cash.CashMovement;
+import co.posgomez.domain.cash.Shift;
+import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PurchaseLine;
+import co.posgomez.domain.purchase.Seller;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** JSON shapes of purchases, shifts and the vault. Weights in grams with 3 decimals, money with 2. */
+public final class PurchaseViews {
+
+    private PurchaseViews() {
+    }
+
+    public record LineView(UUID id, String description, UUID karatId, String karatCode, int purityThousandths,
+                           BigDecimal grossGrams, BigDecimal deductionGrams, BigDecimal netGrams, BigDecimal fineGrams,
+                           BigDecimal ratePricePerGram, BigDecimal pricePerGram, BigDecimal value) {
+        static LineView of(PurchaseLine l) {
+            return new LineView(l.id(), l.description(), l.karatId(), l.karatCode(), l.purity().thousandths(),
+                    l.grossGrams().value(), l.deductionGrams(), l.netGrams().value(), l.fineGrams().value(),
+                    l.ratePricePerGram().amount(), l.pricePerGram().amount(), l.value().amount());
+        }
+    }
+
+    public record PurchaseView(UUID id, String number, UUID branchId, UUID stationId, UUID shiftId, UUID sellerId,
+                               Purchase.Status status, GoldViews.PriceView total, boolean rateExpired,
+                               List<LineView> lines, Instant createdAt, String voidReason, Instant voidedAt) {
+        public static PurchaseView of(Purchase p) {
+            return new PurchaseView(p.id(), p.number(), p.branchId(), p.stationId(), p.shiftId(), p.sellerId(), p.status(),
+                    GoldViews.PriceView.of(p.total()), p.rateExpired(), p.lines().stream().map(LineView::of).toList(),
+                    p.createdAt(), p.voidReason(), p.voidedAt());
+        }
+    }
+
+    public record SellerView(UUID id, Seller.DocumentType documentType, String documentNumber, String name, String phone) {
+        public static SellerView of(Seller s) {
+            return new SellerView(s.id(), s.documentType(), s.documentNumber(), s.name(), s.phone());
+        }
+    }
+
+    public record CompanyView(String name, String taxId, String address, String phone) {
+    }
+
+    /** Everything the 80 mm or A4 receipt prints. */
+    public record ReceiptView(PurchaseView purchase, SellerView seller, CompanyView company) {
+        public static ReceiptView of(PurchaseService.Receipt r) {
+            return new ReceiptView(PurchaseView.of(r.purchase()), SellerView.of(r.seller()),
+                    new CompanyView(r.company().name(), r.company().taxId(), r.company().address(), r.company().phone()));
+        }
+    }
+
+    public record CashMovementView(UUID id, CashMovement.Type type, BigDecimal amount, UUID reference, String note,
+                                   Instant createdAt) {
+        public static CashMovementView of(CashMovement m) {
+            return new CashMovementView(m.id(), m.type(), m.amount().amount(), m.reference(), m.note(), m.createdAt());
+        }
+    }
+
+    public record ShiftView(UUID id, UUID branchId, UUID stationId, Shift.Status status, BigDecimal openingCash,
+                            Instant openedAt, BigDecimal expectedCash, BigDecimal countedCash, BigDecimal difference,
+                            Instant closedAt, List<CashMovementView> movements) {
+        public static ShiftView of(ShiftService.Summary s) {
+            Shift shift = s.shift();
+            return new ShiftView(shift.id(), shift.branchId(), shift.stationId(), shift.status(),
+                    shift.openingCash().amount(), shift.openedAt(), s.expectedCash().amount(),
+                    shift.countedCash() == null ? null : shift.countedCash().amount(), shift.difference(),
+                    shift.closedAt(), s.movements().stream().map(CashMovementView::of).toList());
+        }
+    }
+
+    public record BalanceView(UUID branchId, UUID karatId, BigDecimal grams, BigDecimal fineGrams) {
+        public static BalanceView of(PurchasePorts.Balance b) {
+            return new BalanceView(b.branchId(), b.karatId(), b.grams(), b.fineGrams());
+        }
+    }
+}

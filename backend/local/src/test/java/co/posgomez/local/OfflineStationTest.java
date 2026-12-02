@@ -17,6 +17,13 @@ import co.posgomez.domain.gold.Settings;
 import co.posgomez.domain.security.Branch;
 import co.posgomez.domain.security.Role;
 import co.posgomez.domain.security.User;
+import co.posgomez.application.cash.ShiftService;
+import co.posgomez.application.purchase.PurchaseService;
+import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.Seller;
+import co.posgomez.domain.security.Scope;
+import co.posgomez.local.station.OutboxUploader;
+import co.posgomez.local.station.StationConfig;
 import co.posgomez.local.sync.Synchronizer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +32,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -56,6 +64,41 @@ class OfflineStationTest {
     @Autowired RateService rateService;
     @Autowired GoldPorts.KaratRepository karats;
     @Autowired Synchronizer synchronizer;
+    @Autowired StationConfig.IdentityStore identity;
+    @Autowired ShiftService shifts;
+    @Autowired PurchaseService purchases;
+    @Autowired OutboxUploader outbox;
+
+    @Test
+    void buysOfflineAndLeavesEverythingInTheOutbox() {
+        Branch branch = Branch.create("Centro", "");
+        User owner = User.create("owner", "Dueño", hasher.hash("owner-password"), Role.OWNER, null, Instant.now());
+        StationOrganization organization = new StationOrganization(UUID.randomUUID(), "C7", branch,
+                List.of(StationOrganization.StationUser.of(owner)));
+        Karat k18 = karats.byCode("18K").orElseThrow();
+        BuyRate rate = BuyRate.manual(k18.id(), Money.cop("263700"), Rounding.NONE, "Nube", Instant.now(), null);
+        transaction.executeWithoutResult(s -> {
+            applyOrganization.apply(organization);
+            identity.save(organization);
+            applyRates.apply(new StationRates(List.of(k18), List.of(rate), Settings.defaults(Instant.now())));
+        });
+        Scope who = Scope.of(owner);
+
+        Purchase p = transaction.execute(s -> {
+            shifts.open(who, null, Money.cop("5000000"));
+            return purchases.register(who, new PurchaseService.Request(UUID.randomUUID(), null,
+                    new PurchaseService.SellerData(null, Seller.DocumentType.CC, "123456", "Luis", null, true),
+                    List.of(new PurchaseService.LineData("Cadena", k18.id(), new BigDecimal("10"), null, null))));
+        });
+        assertThat(p.number()).isEqualTo("C7-000001");
+        assertThat(p.stationId()).isEqualTo(organization.stationId());
+        // Shift, seller, purchase, cash payment and ledger inflow wait to be uploaded.
+        assertThat(outbox.pending()).isEqualTo(5);
+
+        // No internet: the sync fails without losing anything.
+        synchronizer.sync();
+        assertThat(outbox.pending()).isEqualTo(5);
+    }
 
     @Test
     void signsInOfflineWithTheUsersDownloadedFromTheCloud() {
@@ -82,6 +125,7 @@ class OfflineStationTest {
         BuyRate rate = BuyRate.manual(k18.id(), Money.cop("263720.82"), Rounding.NONE, "Nube", Instant.now(), null);
         Settings settings = Settings.defaults(Instant.now());
         StationRates received = new StationRates(List.of(k18), List.of(rate), settings);
+        int before = rateService.history(k18.id(), 100).size();
         transaction.executeWithoutResult(s -> applyRates.apply(received));
         // Syncing again does not duplicate the rate.
         transaction.executeWithoutResult(s -> applyRates.apply(received));
@@ -90,7 +134,7 @@ class OfflineStationTest {
         assertThat(q.total().exact()).isEqualTo(Money.cop("1152459.98"));
         assertThat(q.total().rounded()).isEqualTo(Money.cop("1152400"));
         assertThat(q.rateExpired()).isFalse();
-        assertThat(rateService.history(k18.id(), 10)).hasSize(1);
+        assertThat(rateService.history(k18.id(), 100)).hasSize(before + 1);
     }
 
     @Test

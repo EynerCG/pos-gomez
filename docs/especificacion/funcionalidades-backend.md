@@ -17,7 +17,7 @@ Fecha de esta versión: 2026-12-01. Reemplaza la versión anterior, que estaba e
 - **A quién le compra:**
   - **particulares:** joyas, monedas, oro suelto,
   - **mineros y barequeros**.
-- **Retroventa:** hace **compraventa con pacto de retroventa** (préstamo con oro).
+- **Sin préstamos:** la retroventa quedó fuera del alcance (2026-12-02).
 - **Qué hace con el oro:** lo **funde en el local** y **vende los lotes a una fundidora o C.I.**
 - **Qué no hace:** no vende joyas al público.
 
@@ -35,9 +35,6 @@ Toda operación que mueve oro registra un **movimiento**. Cada movimiento guarda
 | Operación | Efecto |
 |---|---|
 | Compra | entrada |
-| Retroventa | entrada en custodia |
-| Rescate | salida de custodia |
-| Vencimiento de una retroventa | de custodia a propio |
 | Fundición | salida del oro que entra al crisol y entrada de la granalla |
 | Venta a la fundidora | salida |
 | Ajuste | entrada o salida, con permiso |
@@ -63,7 +60,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - última conexión y última sincronización,
   - revocación,
   - rango de consecutivos para comprobantes.
-- **Auditoría:** quién cambió qué y cuándo, en tarifas, compras, contratos, caja, configuración y usuarios.
+- **Auditoría:** quién cambió qué y cuándo, en tarifas, compras, caja, configuración y usuarios.
 
 ## 2. Tarifas del oro (F1; consulta automática en F3)
 
@@ -127,27 +124,20 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - retención en la fuente ⚖️,
   - evaluación de cumplimiento antes de pagar.
 
-## 5. Retroventa (F1)
+## 5. Retroventa
 
-- **Contrato:** vendedor, líneas con el mismo pesaje de la compra, valor entregado, **plazo**, **tasa** ⚖️ y vencimiento (hora de Colombia).
-- **Custodia:** el oro no se puede fundir ni vender mientras el contrato está vigente.
-- **Operaciones:**
-  - **pago de intereses**,
-  - **prórroga**,
-  - **rescate**: el cliente paga el capital más los intereses y se registra la salida de custodia.
-- **Vencimiento:** pasado el plazo y la gracia configurable ⚖️, el oro **pasa a propio**.
-- **Consultas:** contratos por vencer y vencidos, saldo de cada contrato y cartera total.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): el negocio no hará retroventa (préstamo con oro). Si más adelante se necesita, se planea como un módulo aparte.
 
 ## 6. Caja y turnos (F1)
 
 - **Cajas por sede:** en la fase 1 solo efectivo; bancos y Nequi en la fase 3.
-- **Turno:** apertura con base, egresos (compras y retroventas), ingresos (intereses y rescates), otros movimientos y cierre con **arqueo** y diferencia.
+- **Turno:** apertura con base, egresos (compras), entradas y salidas manuales y cierre con **arqueo** y diferencia.
 - **Traslados entre cajas.**
 
 ## 7. Fundición y venta a la fundidora o C.I. (F1)
 
 - **Lote de crisol:**
-  - se arma con las compras propias o las retroventas vencidas que entran,
+  - se arma con las compras que entran,
   - registra los gramos de entrada y la granalla o barra obtenida,
   - calcula la merma % y avisa si supera la tolerancia configurada.
 - **Ley:** la estimada y, después, la **ley del ensayo**.
@@ -167,7 +157,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 ## 9. Dashboard (F1)
 
 - Oro comprado hoy: gramos, gramos finos y valor.
-- Bóveda por ley y cartera en retroventa.
+- Bóveda por ley.
 - Contratos que vencen pronto y último lote fundido con su merma.
 - El dueño ve el consolidado y cada sede. El administrador solo ve la suya.
 
@@ -176,7 +166,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 - **Ya hecho:** cola de salida con idempotencia.
 - **Pendiente:**
   - bajar solo los cambios (cursor) y solo los datos de la sede,
-  - subir compras, retroventas, intereses, rescates, turnos, vendedores y kardex,
+  - subir compras, turnos, vendedores y kardex,
   - manejar conflictos.
 
 ## Fuera de F1
@@ -188,7 +178,6 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - consulta de RUCOM en línea.
 - **F3:**
   - precio internacional y TRM automáticos,
-  - cobro de retroventas por WhatsApp,
   - OCR de cédula,
   - SaaS para varias empresas.
 - **Aparte:**

@@ -1,0 +1,81 @@
+package co.posgomez.application.purchase;
+
+import co.posgomez.domain.cash.CashMovement;
+import co.posgomez.domain.cash.Shift;
+import co.posgomez.domain.ledger.LedgerMovement;
+import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.Seller;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Output ports for purchases, cash shifts and the gold ledger. */
+public final class PurchasePorts {
+
+    private PurchasePorts() {
+    }
+
+    public interface SellerRepository {
+        void save(Seller seller);
+
+        Optional<Seller> byId(UUID id);
+
+        Optional<Seller> byDocument(Seller.DocumentType type, String number);
+    }
+
+    public interface PurchaseRepository {
+        /** Inserts or updates the purchase and its lines. */
+        void save(Purchase purchase);
+
+        Optional<Purchase> byId(UUID id);
+
+        Optional<Purchase> byIdempotencyKey(UUID key);
+
+        /**
+         * Most recent first.
+         *
+         * @param branchId null for every branch
+         */
+        List<Purchase> latest(UUID branchId, int limit);
+    }
+
+    public interface ShiftRepository {
+        void save(Shift shift);
+
+        Optional<Shift> byId(UUID id);
+
+        /** @param stationId null for the web shift of the branch */
+        Optional<Shift> openFor(UUID branchId, UUID stationId);
+    }
+
+    public interface CashMovementRepository {
+        void save(CashMovement movement);
+
+        Optional<CashMovement> byId(UUID id);
+
+        List<CashMovement> byShift(UUID shiftId);
+    }
+
+    public interface LedgerRepository {
+        void save(LedgerMovement movement);
+
+        Optional<LedgerMovement> byId(UUID id);
+
+        /**
+         * Balance per branch and karat (inflows minus outflows).
+         *
+         * @param branchId null for every branch
+         */
+        List<Balance> balances(UUID branchId);
+    }
+
+    public record Balance(UUID branchId, UUID karatId, BigDecimal grams, BigDecimal fineGrams) {
+    }
+
+    /** Receipt numbering: returns the next number for a prefix, never repeated. */
+    public interface ReceiptNumbers {
+        long next(String prefix);
+    }
+}

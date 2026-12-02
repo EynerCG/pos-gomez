@@ -1,6 +1,6 @@
 # POS Gómez
 
-Sistema para una **compraventa de oro** en Colombia: compra de oro, retroventa, fundición y venta de lotes a la fundidora. Tiene una nube y una caja que funciona sin internet y sincroniza con la nube.
+Sistema para una **compraventa de oro** en Colombia: compra de oro en efectivo, fundición y venta de lotes a la fundidora. Tiene una nube y una caja que funciona sin internet y sincroniza con la nube.
 
 | Parte | Tecnología | Carpeta |
 |---|---|---|
@@ -63,7 +63,13 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `PUT /api/gold/rates/{karatId}`
   - `POST|PUT /api/gold/karats`
   - `PUT /api/settings`
-- **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates`, con las cabeceras `X-Station-Id` y `X-Station-Secret`.
+- **Compra, caja y bóveda** (nube y caja; en la nube el dueño indica `branchId`):
+  - `GET /api/sellers?documentType=CC&documentNumber=…`
+  - `POST /api/purchases` (con `idempotencyKey`), `GET /api/purchases`, `GET /api/purchases/{id}`
+  - `GET /api/purchases/{id}/receipt`, `POST /api/purchases/{id}/void` (solo el dueño)
+  - `POST /api/shifts/open`, `GET /api/shifts/current`, `POST /api/shifts/current/movements`, `POST /api/shifts/current/close`
+  - `GET /api/vault`
+- **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates` y `POST /api/sync/upload` (cola de salida), con las cabeceras `X-Station-Id` y `X-Station-Secret`. En la caja, `GET /api/sync/status` muestra los cambios pendientes de subir.
 
 Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.
 

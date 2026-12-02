@@ -1,0 +1,256 @@
+package co.posgomez.application.purchase;
+
+import co.posgomez.application.ChangeLog;
+import co.posgomez.application.NotFoundException;
+import co.posgomez.application.OperatingPoint;
+import co.posgomez.application.cash.ShiftService;
+import co.posgomez.application.gold.GoldPorts;
+import co.posgomez.application.gold.SettingsService;
+import co.posgomez.application.security.AuditLog;
+import co.posgomez.domain.cash.CashMovement;
+import co.posgomez.domain.cash.Shift;
+import co.posgomez.domain.common.BusinessRuleException;
+import co.posgomez.domain.common.Grams;
+import co.posgomez.domain.common.Money;
+import co.posgomez.domain.gold.BuyRate;
+import co.posgomez.domain.gold.Karat;
+import co.posgomez.domain.gold.Settings;
+import co.posgomez.domain.ledger.LedgerMovement;
+import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PurchaseLine;
+import co.posgomez.domain.purchase.Seller;
+import co.posgomez.domain.security.Permission;
+import co.posgomez.domain.security.Scope;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Gold purchases (milestone 4): basic seller, lines with weights and frozen prices, cash payment from the open
+ * shift, ledger inflow and receipt. Voiding is only for the owner and reverses the cash and the ledger.
+ */
+public class PurchaseService {
+
+    private final PurchasePorts.SellerRepository sellers;
+    private final PurchasePorts.PurchaseRepository purchases;
+    private final PurchasePorts.CashMovementRepository cash;
+    private final PurchasePorts.LedgerRepository ledger;
+    private final PurchasePorts.ReceiptNumbers receiptNumbers;
+    private final GoldPorts.KaratRepository karats;
+    private final GoldPorts.BuyRateRepository rates;
+    private final SettingsService settings;
+    private final ShiftService shifts;
+    private final OperatingPoint operatingPoint;
+    private final AuditLog audit;
+    private final ChangeLog changes;
+    private final Clock clock;
+
+    public PurchaseService(PurchasePorts.SellerRepository sellers, PurchasePorts.PurchaseRepository purchases,
+                           PurchasePorts.CashMovementRepository cash, PurchasePorts.LedgerRepository ledger,
+                           PurchasePorts.ReceiptNumbers receiptNumbers, GoldPorts.KaratRepository karats,
+                           GoldPorts.BuyRateRepository rates, SettingsService settings, ShiftService shifts,
+                           OperatingPoint operatingPoint, AuditLog audit, ChangeLog changes, Clock clock) {
+        this.sellers = sellers;
+        this.purchases = purchases;
+        this.cash = cash;
+        this.ledger = ledger;
+        this.receiptNumbers = receiptNumbers;
+        this.karats = karats;
+        this.rates = rates;
+        this.settings = settings;
+        this.shifts = shifts;
+        this.operatingPoint = operatingPoint;
+        this.audit = audit;
+        this.changes = changes;
+        this.clock = clock;
+    }
+
+    /** Seller data: an existing one ({@code sellerId}) or a new one (the rest of the fields). */
+    public record SellerData(UUID sellerId, Seller.DocumentType documentType, String documentNumber, String name,
+                             String phone, boolean dataConsent) {
+    }
+
+    /** @param pricePerGram agreed price; null to use the current rate */
+    public record LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
+                           BigDecimal pricePerGram) {
+    }
+
+    public record Request(UUID idempotencyKey, UUID branchId, SellerData seller, List<LineData> lines) {
+    }
+
+    // ---------- Sellers ----------
+
+    public Optional<Seller> findSeller(Scope who, Seller.DocumentType type, String number) {
+        who.require(Permission.OPERATE);
+        return sellers.byDocument(type, Seller.normalize(number));
+    }
+
+    // ---------- Purchase ----------
+
+    public Purchase register(Scope who, Request request) {
+        who.require(Permission.OPERATE);
+        if (request.idempotencyKey() == null) {
+            throw new BusinessRuleException("La compra necesita una clave de idempotencia");
+        }
+        Optional<Purchase> repeated = purchases.byIdempotencyKey(request.idempotencyKey());
+        if (repeated.isPresent()) {
+            return repeated.get();
+        }
+        Instant now = clock.instant();
+        OperatingPoint.Location where = operatingPoint.locate(who, request.branchId());
+        Shift shift = shifts.requireOpen(who, request.branchId());
+        Settings current = settings.get();
+        Seller seller = resolveSeller(who, request.seller(), now);
+
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw new BusinessRuleException("La compra necesita al menos una línea");
+        }
+        boolean rateExpired = false;
+        List<PurchaseLine> lines = new ArrayList<>();
+        for (LineData data : request.lines()) {
+            Karat karat = karats.byId(data.karatId()).filter(Karat::active)
+                    .orElseThrow(() -> new BusinessRuleException("La ley no existe o está inactiva"));
+            BuyRate rate = rates.current(karat.id())
+                    .orElseThrow(() -> new BusinessRuleException("La ley " + karat.code() + " no tiene tarifa"));
+            if (rate.age(now).compareTo(current.maxRateAge()) > 0) {
+                rateExpired = true;
+            }
+            Money agreed = data.pricePerGram() == null ? rate.price() : Money.cop(data.pricePerGram());
+            PurchaseLine line = PurchaseLine.create(data.description(), karat.id(), karat.code(), karat.purity(),
+                    new Grams(data.grossGrams()), data.deductionGrams(), rate.price(), agreed);
+            requireAdjustmentAllowed(who, line, current);
+            lines.add(line);
+        }
+        if (rateExpired) {
+            // An expired rate may be far from the market: only the owner authorizes buying with it.
+            who.require(Permission.AUTHORIZE_EXCEPTIONS);
+        }
+
+        String number = where.prefix() + "-" + String.format("%06d", receiptNumbers.next(where.prefix()));
+        Purchase purchase = Purchase.create(request.idempotencyKey(), number, where.branchId(), where.stationId(),
+                shift.id(), seller.id(), lines, current.totalRounding(), rateExpired, who.userId(), now);
+        CashMovement.requireCashFor(shift, cash.byShift(shift.id()), purchase.paid());
+
+        purchases.save(purchase);
+        changes.changed(ChangeLog.Entity.PURCHASE, purchase.id());
+        CashMovement payment = CashMovement.of(shift, CashMovement.Type.PURCHASE_PAYMENT, purchase.paid(), purchase.id(),
+                purchase.number(), who.userId(), now);
+        cash.save(payment);
+        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, payment.id());
+        for (PurchaseLine line : lines) {
+            recordLedger(purchase, line, LedgerMovement.Direction.IN, LedgerMovement.Type.PURCHASE, now);
+        }
+        audit.record(who, purchase.branchId(), "REGISTER_PURCHASE", "purchase", purchase.id(), purchase.number()
+                + ": pagado $" + purchase.paid().amount() + " (exacto $" + purchase.total().exact().amount() + ")"
+                + (rateExpired ? ", con tarifa vencida autorizada" : ""));
+        return purchase;
+    }
+
+    private Seller resolveSeller(Scope who, SellerData data, Instant now) {
+        if (data == null) {
+            throw new BusinessRuleException("La compra necesita un vendedor");
+        }
+        if (data.sellerId() != null) {
+            return sellers.byId(data.sellerId()).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        }
+        if (data.documentType() == null) {
+            throw new BusinessRuleException("Indica el tipo de documento del vendedor");
+        }
+        Optional<Seller> existing = sellers.byDocument(data.documentType(), Seller.normalize(data.documentNumber()));
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        if (!data.dataConsent()) {
+            throw new BusinessRuleException("El vendedor debe autorizar el tratamiento de sus datos (Ley 1581)");
+        }
+        Seller seller = Seller.create(data.documentType(), data.documentNumber(), data.name(), data.phone(), true, now);
+        sellers.save(seller);
+        changes.changed(ChangeLog.Entity.SELLER, seller.id());
+        audit.record(who, null, "CREATE_SELLER", "seller", seller.id(), seller.documentType() + " " + seller.documentNumber());
+        return seller;
+    }
+
+    /** Within the configured percentage an admin may adjust; beyond it only the owner. */
+    private static void requireAdjustmentAllowed(Scope who, PurchaseLine line, Settings settings) {
+        BigDecimal adjustment = line.adjustmentPercent();
+        if (adjustment.signum() == 0) {
+            return;
+        }
+        who.require(Permission.ADJUST_PRICE_IN_RANGE);
+        if (adjustment.compareTo(settings.maxAdjustment()) > 0) {
+            who.require(Permission.AUTHORIZE_EXCEPTIONS);
+        }
+    }
+
+    private void recordLedger(Purchase purchase, PurchaseLine line, LedgerMovement.Direction direction,
+                              LedgerMovement.Type type, Instant at) {
+        LedgerMovement movement = LedgerMovement.of(purchase.branchId(), line.karatId(), line.purity(), line.netGrams(),
+                line.fineGrams(), direction, type, purchase.id(), at);
+        ledger.save(movement);
+        changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, movement.id());
+    }
+
+    // ---------- Void ----------
+
+    /** Only the owner. The cash goes back to the current open shift and the gold leaves the ledger. */
+    public Purchase voidPurchase(Scope who, UUID purchaseId, String reason) {
+        who.require(Permission.AUTHORIZE_EXCEPTIONS);
+        Purchase purchase = get(who, purchaseId);
+        Instant now = clock.instant();
+        Purchase voided = purchase.voided(reason, who.userId(), now);
+        Shift shift = shifts.requireOpen(who, purchase.branchId());
+        purchases.save(voided);
+        changes.changed(ChangeLog.Entity.PURCHASE, voided.id());
+        CashMovement back = CashMovement.of(shift, CashMovement.Type.PURCHASE_VOID_RETURN, purchase.paid(), purchase.id(),
+                "Anulación " + purchase.number(), who.userId(), now);
+        cash.save(back);
+        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, back.id());
+        for (PurchaseLine line : purchase.lines()) {
+            recordLedger(purchase, line, LedgerMovement.Direction.OUT, LedgerMovement.Type.PURCHASE_VOID, now);
+        }
+        audit.record(who, purchase.branchId(), "VOID_PURCHASE", "purchase", purchase.id(), purchase.number() + ": "
+                + voided.voidReason());
+        return voided;
+    }
+
+    // ---------- Queries ----------
+
+    public Purchase get(Scope who, UUID id) {
+        Purchase purchase = purchases.byId(id).orElseThrow(() -> new NotFoundException("No existe la compra"));
+        who.requireBranch(purchase.branchId());
+        return purchase;
+    }
+
+    /** @param branchId null: the owner sees every branch, an admin always only theirs */
+    public List<Purchase> latest(Scope who, UUID branchId, int limit) {
+        UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
+        if (branch != null) {
+            who.requireBranch(branch);
+        }
+        return purchases.latest(branch, Math.clamp(limit, 1, 500));
+    }
+
+    /** Everything the receipt shows (80 mm or A4): the purchase, the seller and the company data. */
+    public Receipt receipt(Scope who, UUID id) {
+        Purchase purchase = get(who, id);
+        Seller seller = sellers.byId(purchase.sellerId()).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        return new Receipt(purchase, seller, settings.get().company());
+    }
+
+    public record Receipt(Purchase purchase, Seller seller, Settings.CompanyInfo company) {
+    }
+
+    /** Gold in the vault: ledger balance per branch and karat. */
+    public List<PurchasePorts.Balance> vault(Scope who, UUID branchId) {
+        UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
+        if (branch != null) {
+            who.requireBranch(branch);
+        }
+        return ledger.balances(branch);
+    }
+}

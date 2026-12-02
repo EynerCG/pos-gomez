@@ -1,6 +1,7 @@
 package co.posgomez.local.sync;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -28,6 +29,10 @@ class CloudClient {
                 .defaultHeader("X-Station-Id", stationId)
                 .defaultHeader("X-Station-Secret", stationSecret)
                 .build();
+    }
+
+    <T> T post(String path, Object body, ParameterizedTypeReference<T> type) {
+        return client.post().uri(path).body(body).retrieve().body(type);
     }
 
     <T> T get(String path, Class<T> type) {

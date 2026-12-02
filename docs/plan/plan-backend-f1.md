@@ -1,12 +1,12 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1 y 2 terminados (2026-12-02). Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** en ejecución. Hitos 0, 1, 2, 4 y 6 terminados (2026-12-02). El hito 5 (retroventa) quedó fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
 - **Qué es:** compraventa de **oro** (solo oro, en sus distintas leyes).
 - **A quién le compra:** a **particulares** (joyas, monedas, oro suelto) y a **mineros o barequeros**.
-- **Préstamos:** hace **compraventa con pacto de retroventa**. El cliente puede recuperar su oro pagando dentro de un plazo.
+- **Sin préstamos:** la retroventa (préstamo con oro) quedó fuera del alcance (decisión del usuario, 2026-12-02).
 - **Qué hace con el oro:** lo **funde en el local** y lo **vende por lotes a una fundidora o C.I.**
 - **Qué no hace:** no vende joyas al público. Por eso salen de la fase 1 el POS de vitrina, las etiquetas, los apartados, el taller y el cotizador.
 
@@ -19,8 +19,6 @@ Cada operación que mueve oro deja un **movimiento en el kardex**:
 | Operación | Efecto en el kardex |
 |---|---|
 | Compra | entrada |
-| Retroventa | entrada en custodia |
-| Rescate | salida |
 | Fundición | salida y entrada |
 | Venta a la fundidora | salida |
 | Ajuste | entrada o salida |
@@ -36,7 +34,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 - **Sala limpia (ADR-006):** solo se usa la especificación escrita.
 - **Cierre de cada hito:** las pruebas pasan y se hace un commit local. No se sube a GitHub hasta que lo pidas.
 - **Frontend:** solo se ajusta para que no se rompa. Las pantallas nuevas van después.
-- **Normas legales:** lo marcado con ⚖️ hay que confirmarlo con abogado o contador antes de usarlo en producción. Ejemplos: tasa máxima (usura), plazos de retroventa, umbrales UIAF, RUCOM.
+- **Normas legales:** lo marcado con ⚖️ hay que confirmarlo con abogado o contador antes de usarlo en producción. Ejemplos: umbrales UIAF, RUCOM.
 
 ## Hito 0 — Preparación
 
@@ -58,9 +56,9 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 
 | Acción | Dueño | Administrador |
 |---|---|---|
-| Comprar, retroventa (intereses, prórroga, rescate), caja y turno | ✅ todas las sedes | ✅ su sede |
+| Comprar, caja y turno | ✅ todas las sedes | ✅ su sede |
 | Ajustar precio dentro del rango permitido | ✅ | ✅ |
-| Ajustar precio fuera del rango, anular compra o contrato | ✅ | ❌ (pide autorización al dueño) |
+| Ajustar precio fuera del rango, comprar con tarifa vencida, anular una compra | ✅ | ❌ (pide autorización al dueño) |
 | Fundición y venta de lotes a la fundidora | ✅ | ✅ su sede |
 | Fijar tarifas por ley | ✅ | ❌ |
 | Configuración, sedes, usuarios y cajas | ✅ | ❌ |
@@ -68,7 +66,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 | Dashboard y reportes | ✅ consolidado y por sede | ✅ solo su sede |
 | Auditoría | ✅ | ❌ |
 - **Acceso:** Argon2 para contraseñas, JWT corto y token de renovación por dispositivo, límite de intentos.
-- **Dispositivos:** registro de cajas, revocación y consecutivos por dispositivo para el número de contrato o comprobante.
+- **Dispositivos:** registro de cajas, revocación y consecutivos por dispositivo para el número de comprobante.
 - **Auditoría:** quién cambió qué y cuándo. La usan todos los hitos.
 
 **Listo cuando:**
@@ -92,7 +90,6 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
     - Cada compra guarda el valor exacto, el redondeado y la diferencia, para el cuadre de caja.
   - merma tolerada de fundición,
   - antigüedad máxima de la tarifa sin conexión,
-  - plazos y tasas de retroventa ⚖️,
   - umbrales de alerta ⚖️,
   - datos de la empresa para los comprobantes.
 - **Aviso de tarifa vieja** en la caja.
@@ -117,38 +114,26 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 - Se compra sin conexión y al sincronizar no hay duplicados.
 - El saldo del kardex coincide con el oro en bóveda.
 
+✅ Hecho el 2026-12-02: compra en efectivo con vendedor básico, líneas con peso bruto, descuento, peso neto y gramos finos, ajuste de precio con permisos, tarifa vencida solo con el dueño, comprobante `PREFIJO-000001`, kardex, bóveda, anulación y subida desde la caja por la cola de salida. Pendiente para más adelante: fotos de lo comprado (Supabase Storage).
+
 ## Hito 5 — Retroventa (préstamo con oro)
 
-- **Contrato de retroventa:**
-  - tercero, líneas con el mismo pesaje de la compra,
-  - valor entregado, **plazo**, **tasa** ⚖️ y fecha de vencimiento (hora de Colombia).
-- **Custodia:** el oro queda en custodia. Tiene movimiento de kardex propio y **no se puede fundir ni vender**.
-- **Operaciones:**
-  - **pago de intereses**,
-  - **prórroga** (renovar el plazo),
-  - **rescate**: el cliente paga y recupera su oro, y se registra la salida del kardex.
-- **Vencimiento:** pasado el plazo y el periodo de gracia configurable ⚖️, el oro **pasa a propio** y queda disponible para fundir.
-- **Consultas:**
-  - contratos por vencer y vencidos,
-  - saldo de cada contrato,
-  - cartera total prestada.
-
-**Listo cuando:** un contrato se presta, se prorroga, se rescata o vence, y en cada caso la caja y el kardex cuadran.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): el negocio no hará retroventa (préstamo con oro). Si más adelante se necesita, se planea como un módulo aparte.
 
 ## Hito 6 — Caja y turnos
 
 - **Cajas por sede:** en la fase 1, solo efectivo. El modelo deja espacio para agregar después bancos y Nequi sin rehacer el turno.
-- **Turno:** apertura con base, compras (egresos), intereses y rescates (ingresos), otros movimientos y cierre con **arqueo** y diferencia.
+- **Turno:** apertura con base, compras (egresos), entradas y salidas manuales y cierre con **arqueo** y diferencia.
 - **Fondeo:** traslados entre cajas, por ejemplo una consignación del banco a la caja.
 
 Este hito se construye junto con el 4, porque la compra necesita un turno abierto. Se separa para revisarlo aparte.
 
-**Listo cuando:** se abre turno, se compra, se cobra un interés, se rescata un contrato y el arqueo cuadra.
+**Listo cuando:** se abre turno, se compra, se anula una compra, se registra una salida manual y el arqueo cuadra. ✅ Hecho el 2026-12-02.
 
 ## Hito 7 — Fundición y venta a la fundidora o C.I.
 
 - **Lote de crisol:**
-  - eliges las compras, propias o vencidas, que entran al crisol,
+  - eliges las compras que entran al crisol,
   - se registran los **gramos de entrada** y la **granalla o barra obtenida**,
   - se calcula la merma % y se alerta si supera la tolerancia.
 - **Ley:** el lote guarda la ley estimada y, después, la **ley del ensayo** (laboratorio o la fundidora).
@@ -172,23 +157,22 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 
 - Oro comprado hoy: gramos, gramos finos y valor.
 - Oro en bóveda por ley.
-- Cartera en retroventa y contratos que vencen esta semana.
 - Último lote fundido y su merma.
 - El dueño ve todas las sedes juntas o una por una. El administrador solo ve la suya.
 
 ## Hito 10 — Sincronización completa
 
 - **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.
-- **Subir** lo hecho en la caja: compras, retroventas, pagos de intereses, rescates, movimientos de turno, terceros y kardex.
+- **Subir** lo hecho en la caja: compras, movimientos de turno, vendedores y kardex.
 - **Conflictos:**
-  - contrato rescatado o prorrogado en dos cajas,
+  - el mismo vendedor creado en dos cajas sin conexión,
   - tercero editado en ambos lados,
   - compra hecha con una tarifa vieja.
 - **Prueba de punta a punta:** dos cajas sin conexión que luego sincronizan.
 
 ## Hito 3 — Terceros y debida diligencia (KYC) · se hace al final
 
-> Por decisión del usuario (2026-12-01) este hito se construye **de último**, después del hito 10. Mientras tanto la compra y la retroventa usan el **vendedor básico** del hito 4.
+> Por decisión del usuario (2026-12-01) este hito se construye **de último**, después del hito 10. Mientras tanto la compra usa el **vendedor básico** del hito 4.
 
 - **Vendedores de oro:**
   - documento (CC, CE, NIT, pasaporte) con dígito de verificación,
@@ -212,7 +196,7 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 
 ## Orden de construcción
 
-0 → 1 → 2 → (4 + 6) → 5 → 7 → 8 → 9 → 10 → **3**
+0 → 1 → 2 → (4 + 6) → 7 → 8 → 9 → 10 → **3** (el 5 quedó fuera)
 
 ## Fuera de la fase 1
 
@@ -224,6 +208,5 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - **Fase 3:**
   - **pagos por transferencia y Nequi** bien resueltos: confirmación del pago antes de entregar el comprobante, conciliación con el extracto y evitar pagos dobles,
   - precio internacional y TRM automáticos,
-  - cobro de retroventas por WhatsApp,
   - varias empresas (SaaS).
 - **Aparte:** instalador de la caja con Tauri y GraalVM.

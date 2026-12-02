@@ -39,22 +39,32 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Configuración de la empresa | `Settings` (`CompanyInfo`: `name`, `taxId`…) | `settings`, `/api/settings` |
 | Simulador de compra | `simulate` / `Quote` | `/api/gold/simulate` |
 
+## Compra, caja y kardex (hitos 4 y 6)
+
+| Español (negocio) | Inglés (código) | Tabla / ruta |
+|---|---|---|
+| Vendedor (quien le vende oro al negocio) | `Seller` | `sellers`, `/api/sellers` |
+| Autorización de datos (Ley 1581) | `dataConsent` | — |
+| Compra de oro / línea de compra | `Purchase` / `PurchaseLine` | `purchases`, `purchase_lines`, `/api/purchases` |
+| Peso bruto / descuento / peso neto / gramos finos | `grossGrams` / `deductionGrams` / `netGrams` / `fineGrams` | — |
+| Precio de la tarifa / precio acordado | `ratePricePerGram` / `pricePerGram` | — |
+| Clave de idempotencia | `idempotencyKey` | — |
+| Comprobante | `Receipt` (`number`) | `/api/purchases/{id}/receipt` |
+| Anular | `void` | `/api/purchases/{id}/void` |
+| Turno / base / arqueo | `Shift` / `openingCash` / `countedCash`, `expectedCash`, `difference` | `shifts`, `/api/shifts` |
+| Movimiento de efectivo (pago, devolución, entrada, salida) | `CashMovement` (`PURCHASE_PAYMENT`, `PURCHASE_VOID_RETURN`, `CASH_IN`, `CASH_OUT`) | `cash_movements` |
+| Kardex de gramos / movimiento | `LedgerMovement` | `ledger_movements` |
+| Bóveda (saldo por ley) | `vault` / `Balance` | `/api/vault` |
+| Numeración de comprobantes | `ReceiptNumbers` | `receipt_sequences` |
+| Cola de salida | `Outbox` / `ChangeLog` | `outbox` (solo en la caja) |
+| Dónde se opera (sede, caja, prefijo) | `OperatingPoint` | — |
+
 ## Para los próximos hitos
 
 | Español (negocio) | Inglés (código) |
 |---|---|
-| Compra de oro / línea de compra | `Purchase` / `PurchaseLine` |
-| Vendedor (quien le vende oro al negocio) | `Seller` |
-| Comprobante | `Receipt` |
-| Kardex de gramos / movimiento | `GoldLedger` / `LedgerMovement` |
-| Bóveda | `Vault` |
-| Caja (dinero) / turno / arqueo | `CashDrawer` / `Shift` / `CashCount` |
-| Retroventa (pacto de retroventa) | `Repurchase` (`RepurchaseAgreement`) |
-| Interés / prórroga / rescate | `Interest` / `Extension` / `Redemption` |
-| Custodia | `Custody` |
 | Fundición / lote de crisol / granalla / merma | `Smelting` / `SmeltingLot` / `Grain` / `Loss` |
 | Ley ensayada | `AssayedPurity` |
 | Fundidora o C.I. | `Refinery` |
 | Debida diligencia (KYC) / PEP / RUCOM | `DueDiligence` (KYC) / `Pep` / `Rucom` |
 | Alerta UIAF / ROS | `ComplianceAlert` / `SuspiciousActivityReport` (ROS) |
-| Cola de salida | `Outbox` |

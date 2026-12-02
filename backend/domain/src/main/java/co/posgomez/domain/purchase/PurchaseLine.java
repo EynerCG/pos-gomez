@@ -1,0 +1,75 @@
+package co.posgomez.domain.purchase;
+
+import co.posgomez.domain.common.BusinessRuleException;
+import co.posgomez.domain.common.Grams;
+import co.posgomez.domain.common.Ids;
+import co.posgomez.domain.common.Money;
+import co.posgomez.domain.common.Purity;
+
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * One item of a purchase (a ring, a chain, mine gold…). The price per gram of the rate is frozen at the
+ * moment of buying, together with the price actually agreed.
+ *
+ * @param karatCode         copied so the receipt and reports do not depend on later karat changes
+ * @param purity            declared purity, frozen
+ * @param grossGrams        weight on the scale
+ * @param deductionGrams    stones or impurities discounted from the weight (0 or more, less than the gross)
+ * @param ratePricePerGram  current rate when buying (rounded rate price)
+ * @param pricePerGram      price agreed with the seller (equal to the rate or adjusted)
+ */
+public record PurchaseLine(UUID id, String description, UUID karatId, String karatCode, Purity purity,
+                           Grams grossGrams, BigDecimal deductionGrams, Money ratePricePerGram, Money pricePerGram) {
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    public PurchaseLine {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(karatId, "karatId");
+        Objects.requireNonNull(purity, "purity");
+        Objects.requireNonNull(grossGrams, "grossGrams");
+        Objects.requireNonNull(ratePricePerGram, "ratePricePerGram");
+        Objects.requireNonNull(pricePerGram, "pricePerGram");
+        description = description == null || description.isBlank() ? "Oro" : description.strip();
+        karatCode = karatCode == null ? "" : karatCode;
+        deductionGrams = (deductionGrams == null ? BigDecimal.ZERO : deductionGrams).setScale(3, RoundingMode.HALF_UP);
+        if (deductionGrams.signum() < 0 || deductionGrams.compareTo(grossGrams.value()) >= 0) {
+            throw new BusinessRuleException("El descuento por piedras o impurezas debe ser 0 o más y menor que el peso bruto");
+        }
+        if (pricePerGram.amount().signum() == 0) {
+            throw new BusinessRuleException("El precio por gramo debe ser mayor a 0");
+        }
+    }
+
+    public static PurchaseLine create(String description, UUID karatId, String karatCode, Purity purity,
+                                      Grams gross, BigDecimal deduction, Money ratePrice, Money agreedPrice) {
+        return new PurchaseLine(Ids.next(), description, karatId, karatCode, purity, gross, deduction, ratePrice,
+                agreedPrice == null ? ratePrice : agreedPrice);
+    }
+
+    /** Gold weight that is paid: gross minus the deduction. */
+    public Grams netGrams() {
+        return new Grams(grossGrams.value().subtract(deductionGrams));
+    }
+
+    /** Pure gold in the item: net × purity. This is what the ledger and the vault count. */
+    public Grams fineGrams() {
+        return new Grams(netGrams().value().multiply(purity.factor()));
+    }
+
+    /** Exact value of the line: net grams × agreed price. */
+    public Money value() {
+        return new Money(netGrams().value().multiply(pricePerGram.amount()));
+    }
+
+    /** How far the agreed price is from the rate, in percent (always positive). */
+    public BigDecimal adjustmentPercent() {
+        return pricePerGram.amount().subtract(ratePricePerGram.amount()).abs()
+                .multiply(HUNDRED).divide(ratePricePerGram.amount(), MathContext.DECIMAL64);
+    }
+}

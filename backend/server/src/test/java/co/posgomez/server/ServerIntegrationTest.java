@@ -69,6 +69,12 @@ class ServerIntegrationTest {
         return login(username, "pass-" + username);
     }
 
+    int historySize(String token, String karatId) throws Exception {
+        String r = mvc.perform(withToken(get("/api/gold/rates/" + karatId + "/history"), token))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.<Integer>read(r, "$.length()");
+    }
+
     // ---------- Security ----------
 
     @Test
@@ -165,6 +171,97 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$[0].secretHash").doesNotExist());
     }
 
+    // ---------- Purchases, shifts and vault (milestones 4 and 6) ----------
+
+    @Test
+    void purchaseInCashWithShiftVoidAndCashCount() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Compras");
+        String carla = newAdmin(owner, "carla", branch);
+        String rates = mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse().getContentAsString();
+        String k18 = JsonPath.read(rates, "$[3].karatId");
+        mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 263700}"))
+                .andExpect(status().isOk());
+
+        String purchase = """
+                {"idempotencyKey": "%s",
+                 "seller": {"documentType": "CC", "documentNumber": "1.020.304.050", "name": "Ana Pérez",
+                            "phone": "3001234567", "dataConsent": true},
+                 "lines": [{"description": "Anillo", "karatId": "%s", "grossGrams": 5.20, "deductionGrams": 0.30}]}""";
+        String key = java.util.UUID.randomUUID().toString();
+
+        // Without an open shift there is no purchase.
+        mvc.perform(withToken(post("/api/purchases"), carla).content(purchase.formatted(key, k18)))
+                .andExpect(status().isConflict());
+        mvc.perform(withToken(post("/api/shifts/open"), carla).content("{\"openingCash\": 5000000}"))
+                .andExpect(status().isCreated());
+
+        String created = mvc.perform(withToken(post("/api/purchases"), carla).content(purchase.formatted(key, k18)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.number").value("WEB-000001"))
+                .andExpect(jsonPath("$.lines[0].netGrams").value(4.900))
+                .andExpect(jsonPath("$.lines[0].fineGrams").value(3.675))
+                .andExpect(jsonPath("$.total.exact").value(1292130.00))
+                .andExpect(jsonPath("$.total.rounded").value(1292100.00))
+                .andReturn().getResponse().getContentAsString();
+        String purchaseId = JsonPath.read(created, "$.id");
+        // Retrying with the same key returns the same purchase.
+        mvc.perform(withToken(post("/api/purchases"), carla).content(purchase.formatted(key, k18)))
+                .andExpect(jsonPath("$.id").value(purchaseId));
+
+        mvc.perform(withToken(get("/api/shifts/current"), carla))
+                .andExpect(jsonPath("$.expectedCash").value(3707900.00));
+        mvc.perform(withToken(get("/api/vault"), carla))
+                .andExpect(jsonPath("$[0].grams").value(4.900))
+                .andExpect(jsonPath("$[0].fineGrams").value(3.675));
+        mvc.perform(withToken(get("/api/purchases/" + purchaseId + "/receipt"), carla))
+                .andExpect(jsonPath("$.seller.documentNumber").value("1020304050"));
+        mvc.perform(withToken(get("/api/sellers?documentType=CC&documentNumber=1020304050"), carla))
+                .andExpect(jsonPath("$.name").value("Ana Pérez"));
+
+        // Only the owner voids; the cash returns and the gold leaves the vault.
+        mvc.perform(withToken(post("/api/purchases/" + purchaseId + "/void"), carla).content("{\"reason\": \"Error\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(withToken(post("/api/purchases/" + purchaseId + "/void"), owner).content("{\"reason\": \"Error de pesaje\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VOIDED"));
+        mvc.perform(withToken(get("/api/vault"), carla)).andExpect(jsonPath("$[0].grams").value(0.000));
+
+        mvc.perform(withToken(post("/api/shifts/current/movements"), carla)
+                        .content("{\"type\": \"CASH_OUT\", \"amount\": 100000, \"note\": \"Almuerzo\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(withToken(post("/api/shifts/current/close"), carla).content("{\"countedCash\": 4895000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expectedCash").value(4900000.00))
+                .andExpect(jsonPath("$.difference").value(-5000.00));
+    }
+
+    @Test
+    void stationUploadIsStoredOnceAndOnlyForItsBranch() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Subida");
+        String r = create(owner, "/api/stations", "{\"name\": \"Caja S\", \"branchId\": \"" + branch + "\", \"prefix\": \"CS\"}");
+        String stationId = JsonPath.read(r, "$.station.id");
+        String secret = JsonPath.read(r, "$.secret");
+        String shiftId = java.util.UUID.randomUUID().toString();
+        String upload = """
+                {"shifts": [{"id": "%s", "branchId": "%s", "stationId": "%s", "openingCash": {"amount": 100000},
+                             "openedAt": "2026-12-02T13:00:00Z", "status": "OPEN"}],
+                 "cashMovements": [{"id": "%s", "shiftId": "%s", "branchId": "%s", "type": "CASH_IN",
+                                    "amount": {"amount": 5000}, "note": "Prueba", "createdAt": "2026-12-02T13:05:00Z"}]}"""
+                .formatted(shiftId, branch, stationId, java.util.UUID.randomUUID(), shiftId, branch);
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/sync/upload").header("X-Station-Id", stationId).header("X-Station-Secret", secret)
+                            .contentType(MediaType.APPLICATION_JSON).content(upload))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.length()").value(2));
+        }
+        String other = newBranch(owner, "Ajena");
+        mvc.perform(post("/api/sync/upload").header("X-Station-Id", stationId).header("X-Station-Secret", secret)
+                        .contentType(MediaType.APPLICATION_JSON).content(upload.replace(branch, other)))
+                .andExpect(status().isConflict());
+    }
+
     // ---------- Gold rates (milestone 2) ----------
 
     @Test
@@ -196,22 +293,23 @@ class ServerIntegrationTest {
         mvc.perform(withToken(post("/api/gold/rates/auto-calculate"), beto).content("{\"quoteId\": \"" + quoteId + "\"}"))
                 .andExpect(status().isForbidden());
 
-        // Preview: saves nothing.
+        // Preview: saves nothing (the 18K history does not grow).
+        String k18 = JsonPath.read(mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse()
+                .getContentAsString(), "$[3].karatId");
+        int historyBefore = historySize(owner, k18);
         mvc.perform(withToken(post("/api/gold/rates/preview"), owner).content("{\"quoteId\": \"" + quoteId + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[3].pricePerGram.exact").value(263721.06))
                 .andExpect(jsonPath("$[3].pricePerGram.rounded").value(263800.00));
-        mvc.perform(withToken(get("/api/gold/rates"), owner)).andExpect(jsonPath("$[3].rate").doesNotExist());
+        org.assertj.core.api.Assertions.assertThat(historySize(owner, k18)).isEqualTo(historyBefore);
 
         mvc.perform(withToken(post("/api/gold/rates/auto-calculate"), owner).content("{\"quoteId\": \"" + quoteId + "\"}"))
                 .andExpect(status().isOk());
-        String current = mvc.perform(withToken(get("/api/gold/rates"), beto))
+        mvc.perform(withToken(get("/api/gold/rates"), beto))
                 .andExpect(jsonPath("$[3].code").value("18K"))
                 .andExpect(jsonPath("$[3].rate.pricePerGram.exact").value(263721.06))
                 .andExpect(jsonPath("$[3].rate.pricePerGram.rounded").value(263800.00))
-                .andExpect(jsonPath("$[3].expired").value(false))
-                .andReturn().getResponse().getContentAsString();
-        String k18 = JsonPath.read(current, "$[3].karatId");
+                .andExpect(jsonPath("$[3].expired").value(false));
 
         // 4.37 g × 263,800 = 1,152,806 exact → 1,152,800 rounded down to $50.
         mvc.perform(withToken(get("/api/gold/simulate?karatId=" + k18 + "&grams=4.37"), beto))
@@ -226,8 +324,9 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.pricePerGram.exact").value(260000.50))
                 .andExpect(jsonPath("$.pricePerGram.rounded").value(260100.00));
         mvc.perform(withToken(get("/api/gold/rates/" + k18 + "/history"), beto))
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].source").value("Manual"));
+                .andExpect(jsonPath("$[0].source").value("Manual"))
+                .andExpect(jsonPath("$[1].source").value("Mercado"));
+        org.assertj.core.api.Assertions.assertThat(historySize(owner, k18)).isEqualTo(historyBefore + 2);
 
         // The station receives the current rates and the settings.
         String station = create(owner, "/api/stations", "{\"name\": \"Caja T\", \"branchId\": \"" + branch + "\", \"prefix\": \"CT\"}");
