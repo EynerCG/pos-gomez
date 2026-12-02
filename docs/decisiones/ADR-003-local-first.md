@@ -17,4 +17,4 @@
 - **Conflictos:** la nube responde qué aceptó y qué rechazó, con el motivo.
   - Ejemplo: dos cajas sin conexión meten la misma pieza en lotes distintos. Gana el primero que llega; el segundo y sus movimientos de kardex se rechazan.
   - Lo rechazado no bloquea la cola: queda marcado y visible en `GET /api/sync/status` (`rejectedChanges`) para que una persona lo revise.
-- **Vendedores duplicados:** si dos cajas registran a la misma persona sin conexión, quedan dos registros. Se unifican en el hito 3.
+- **Vendedores duplicados:** si dos cajas registran a la misma persona sin conexión, quedan dos registros. La búsqueda por documento siempre devuelve el más antiguo, así que en la práctica se reutiliza uno solo. Unificarlos queda pendiente (el hito 3 salió del alcance).

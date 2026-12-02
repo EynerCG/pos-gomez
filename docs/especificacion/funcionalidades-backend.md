@@ -79,24 +79,9 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 - **Tarifa vieja:** se fija una antigüedad máxima. Pasado ese tiempo, la caja avisa y pide autorización para comprar.
 - **Permiso:** solo el dueño fija tarifas.
 
-## 3. Vendedores y debida diligencia (F1, al final del plan)
+## 3. Vendedores y debida diligencia
 
-- **Vendedor básico** (desde la compra): tipo y número de documento, nombres, celular y autorización de datos (Ley 1581).
-- **Vendedor completo:**
-  - dígito de verificación,
-  - persona natural o jurídica,
-  - municipio DIAN,
-  - responsabilidades fiscales.
-- **Mineros y barequeros:**
-  - RUCOM o inscripción como barequero,
-  - municipio de extracción y vigencia,
-  - soportes ⚖️.
-- **KYC:**
-  - PEP,
-  - origen del oro y de los fondos,
-  - nivel de riesgo,
-  - vigencia anual ⚖️.
-- **Huella o foto del vendedor:** se guarda como adjunto.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): el vendedor se queda con los datos básicos del hito 4 (documento, nombre, celular y autorización de datos). No hay KYC, PEP ni RUCOM en el sistema.
 
 ## 4. Compra de oro (F1)
 
@@ -169,7 +154,6 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 - **F2:**
   - documento soporte y factura DIAN ⚖️ (si no entran en F1),
   - consolidado diario con cierre,
-  - consulta de RUCOM en línea.
 - **F3:**
   - precio internacional y TRM automáticos,
   - OCR de cédula,

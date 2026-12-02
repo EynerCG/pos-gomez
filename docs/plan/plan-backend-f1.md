@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6, 7, 9 y 10 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** ✅ fase 1 del backend terminada (2026-12-02). Hitos 0, 1, 2, 4, 6, 7, 9 y 10 hechos. Los hitos 3 (KYC), 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -96,7 +96,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 
 ## Hito 4 — Compra de oro y kardex
 
-- **Vendedor básico** (mientras llega el hito 3): tipo y número de documento, nombres, celular y autorización de datos (Ley 1581). Se crea desde la misma compra y se reutiliza si ya existe ⚖️.
+- **Vendedor básico:** tipo y número de documento, nombres, celular y autorización de datos (Ley 1581). Se crea desde la misma compra y se reutiliza si ya existe ⚖️.
 - **Contrato de compra:**
   - vendedor y una o varias **líneas**,
   - cada línea con descripción (anillo, cadena, oro de mina…), ley declarada, **peso bruto**, descuento por piedras o impurezas, **peso neto**, **gramos finos**, precio por gramo y valor,
@@ -183,39 +183,19 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - respuesta de subida con aceptados y rechazados,
 - conflictos de lotes visibles sin bloquear la cola,
 - prueba de dos cajas en la nube y del ciclo completo de la caja contra una nube simulada.
-## Hito 3 — Terceros y debida diligencia (KYC) · se hace al final
+## Hito 3 — Terceros y debida diligencia (KYC)
 
-> Por decisión del usuario (2026-12-01) este hito se construye **de último**, después del hito 10. Mientras tanto la compra usa el **vendedor básico** del hito 4.
-
-- **Vendedores de oro:**
-  - documento (CC, CE, NIT, pasaporte) con dígito de verificación,
-  - persona natural o jurídica,
-  - contacto y municipio con código DIAN,
-  - autorización de datos (Ley 1581).
-- **Mineros y barequeros:**
-  - número **RUCOM** o de inscripción como barequero, municipio de extracción y vigencia ⚖️,
-  - soportes escaneados en Supabase Storage.
-- **KYC:**
-  - condición PEP,
-  - origen declarado del oro y de los fondos,
-  - nivel de riesgo,
-  - **vigencia anual**. Una compra se bloquea o pide autorización si el KYC está vencido ⚖️.
-- **Huella o foto del vendedor:** se guarda como imagen adjunta. La captura la hace la interfaz.
-
-- **Sincronización:** los datos de KYC y sus soportes se agregan a lo que sube y baja la caja.
-
-**Listo cuando:** no se puede comprar a un minero sin RUCOM vigente y se ve el historial de compras de cada tercero.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): el vendedor se queda con los datos básicos del hito 4 (documento, nombre, celular y autorización de datos). No hay KYC, PEP ni RUCOM en el sistema.
 
 ## Orden de construcción
 
-0 → 1 → 2 → (4 + 6) → 7 → 9 → 10 → **3** (el 5 y el 8 quedaron fuera)
+0 → 1 → 2 → (4 + 6) → 7 → 9 → 10 (el 3, el 5 y el 8 quedaron fuera)
 
 ## Fuera de la fase 1
 
 - **Fase 2:**
   - factura electrónica o documento soporte DIAN para compras a no obligados ⚖️,
   - consolidado diario con cierre,
-  - consulta de RUCOM en línea.
 - **Fase 3:**
   - **pagos por transferencia y Nequi** bien resueltos: confirmación del pago antes de entregar el comprobante, conciliación con el extracto y evitar pagos dobles,
   - precio internacional y TRM automáticos,
