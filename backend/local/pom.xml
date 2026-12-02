@@ -11,6 +11,12 @@
     </parent>
 
     <artifactId>local</artifactId>
+
+    <properties>
+        <!-- Deuda (ADR-009): el ciclo de sincronización con la nube aún no tiene pruebas con una nube simulada.
+             Se sube a 0.70 en el hito 10 (sincronización completa). -->
+        <cobertura.minima>0.40</cobertura.minima>
+    </properties>
     <name>local</name>
     <description>Servidor de la caja (PC): SQLite, cola de salida y sincronización. Funciona sin internet.</description>
 

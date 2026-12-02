@@ -43,6 +43,7 @@ import java.time.Duration;
 public class SeguridadConfig {
 
     private static final Logger log = LoggerFactory.getLogger(SeguridadConfig.class);
+    private static final SecureRandom AZAR = new SecureRandom();
 
     /** Rutas abiertas: ingreso, salud y documentación. Todo lo demás exige token. */
     static final String[] PUBLICAS = {
@@ -76,7 +77,7 @@ public class SeguridadConfig {
         if (secreto == null || secreto.isBlank()) {
             log.warn("pos.jwt.secreto no está configurado: se usa una clave temporal y las sesiones se pierden al reiniciar");
             bytes = new byte[32];
-            new SecureRandom().nextBytes(bytes);
+            AZAR.nextBytes(bytes);
         } else {
             bytes = secreto.getBytes(StandardCharsets.UTF_8);
             if (bytes.length < 32) {

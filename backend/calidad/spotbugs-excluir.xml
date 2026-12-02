@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hallazgos de SpotBugs que no aplican a este proyecto (ADR-009). Cada exclusión dice por qué.
+-->
+<FindBugsFilter>
+    <!-- Los records exponen sus componentes por diseño y los del dominio son inmutables
+         (List.of, BigDecimal, Instant, UUID). Los beans de Spring reciben dependencias por constructor. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- Las entidades JPA tienen campos que llena Hibernate por reflexión. -->
+    <Match>
+        <Class name="~co\.joyeriapos\.persistencia\..*Entidad"/>
+        <Bug pattern="UWF_UNWRITTEN_FIELD,UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR,NP_UNWRITTEN_FIELD,URF_UNREAD_FIELD"/>
+    </Match>
+    <!-- Spring construye estos objetos y lanza excepciones del dominio en constructores de records a propósito. -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+</FindBugsFilter>

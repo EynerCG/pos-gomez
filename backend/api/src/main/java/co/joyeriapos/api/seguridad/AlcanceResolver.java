@@ -45,9 +45,14 @@ public class AlcanceResolver implements HandlerMethodArgumentResolver, WebMvcCon
         return alcanceDe(jwt);
     }
 
+    /** Un token sin usuario o sin rol es inválido: se responde 401, nunca un error interno. */
     static Alcance alcanceDe(Jwt jwt) {
+        String usuario = jwt.getSubject();
+        String rol = jwt.getClaimAsString(EmisorTokensJwt.ROL);
+        if (usuario == null || rol == null) {
+            throw new InsufficientAuthenticationException("Token sin usuario o sin rol");
+        }
         String sede = jwt.getClaimAsString(EmisorTokensJwt.SEDE);
-        return new Alcance(UUID.fromString(jwt.getSubject()), Rol.valueOf(jwt.getClaimAsString(EmisorTokensJwt.ROL)),
-                Optional.ofNullable(sede).map(UUID::fromString));
+        return new Alcance(UUID.fromString(usuario), Rol.valueOf(rol), Optional.ofNullable(sede).map(UUID::fromString));
     }
 }

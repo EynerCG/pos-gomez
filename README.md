@@ -76,3 +76,7 @@ La caja deja entrar sin conexión con los usuarios que bajó de la nube en la ú
 - Consultas (nube y caja): `GET /api/oro/leyes`, `GET /api/oro/tarifas`, `GET /api/oro/tarifas/{leyId}/historial`, `GET /api/oro/cotizar?leyId=…&gramos=…`, `GET /api/configuracion`.
 - Solo el dueño, solo en la nube: `POST /api/oro/cotizaciones` (USD/oz + TRM, o gramo fino), `POST /api/oro/tarifas/previsualizar`, `POST /api/oro/tarifas/autocalcular`, `PUT /api/oro/tarifas/{leyId}`, `POST|PUT /api/oro/leyes`, `PUT /api/configuracion`.
 - Todo precio trae `exacto`, `redondeado` y `diferencia`. El redondeo (ninguno, hacia abajo o hacia arriba, a un múltiplo) se configura por separado para la tarifa y para el total.
+
+## Calidad (ADR-009)
+
+`mvn -f backend/pom.xml verify` corre las pruebas, la cobertura mínima (JaCoCo), las reglas de arquitectura (ArchUnit), el análisis estático (SpotBugs) y el formato (Spotless). Si el formato falla: `mvn -f backend/pom.xml spotless:apply`. Informe de cobertura total: `backend/servidor/target/site/jacoco-aggregate/index.html`.
