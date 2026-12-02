@@ -69,6 +69,10 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `GET /api/purchases/{id}/receipt`, `POST /api/purchases/{id}/void` (solo el dueño)
   - `POST /api/shifts/open`, `GET /api/shifts/current`, `POST /api/shifts/current/movements`, `POST /api/shifts/current/close`
   - `GET /api/vault`
+- **Fundición y venta a la fundidora** (nube y caja):
+  - `GET /api/smelting/available`: piezas en bóveda
+  - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
+  - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia)
 - **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates` y `POST /api/sync/upload` (cola de salida), con las cabeceras `X-Station-Id` y `X-Station-Secret`. En la caja, `GET /api/sync/status` muestra los cambios pendientes de subir.
 
 Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.

@@ -24,7 +24,7 @@ public final class PurchaseViews {
     public record LineView(UUID id, String description, UUID karatId, String karatCode, int purityThousandths,
                            BigDecimal grossGrams, BigDecimal deductionGrams, BigDecimal netGrams, BigDecimal fineGrams,
                            BigDecimal ratePricePerGram, BigDecimal pricePerGram, BigDecimal value) {
-        static LineView of(PurchaseLine l) {
+        public static LineView of(PurchaseLine l) {
             return new LineView(l.id(), l.description(), l.karatId(), l.karatCode(), l.purity().thousandths(),
                     l.grossGrams().value(), l.deductionGrams(), l.netGrams().value(), l.fineGrams().value(),
                     l.ratePricePerGram().amount(), l.pricePerGram().amount(), l.value().amount());

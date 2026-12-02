@@ -237,6 +237,54 @@ class ServerIntegrationTest {
     }
 
     @Test
+    void smeltAndSellALotToTheRefinery() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Fundicion");
+        String dario = newAdmin(owner, "dario", branch);
+        String rates = mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse().getContentAsString();
+        String k18 = JsonPath.read(rates, "$[3].karatId");
+        mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 263700}"))
+                .andExpect(status().isOk());
+        mvc.perform(withToken(post("/api/shifts/open"), dario).content("{\"openingCash\": 9000000}"))
+                .andExpect(status().isCreated());
+        String body = """
+                {"idempotencyKey": "%s", "seller": {"documentType": "CC", "documentNumber": "777888", "name": "Eva",
+                 "dataConsent": true}, "lines": [{"karatId": "%s", "grossGrams": %s}]}""";
+        mvc.perform(withToken(post("/api/purchases"), dario).content(body.formatted(java.util.UUID.randomUUID(), k18, "4.9")))
+                .andExpect(status().isCreated());
+        mvc.perform(withToken(post("/api/purchases"), dario).content(body.formatted(java.util.UUID.randomUUID(), k18, "10")))
+                .andExpect(status().isCreated());
+
+        String available = mvc.perform(withToken(get("/api/smelting/available"), dario))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andReturn().getResponse().getContentAsString();
+        java.util.List<String> lines = JsonPath.read(available, "$[*].line.id");
+        String lot = mvc.perform(withToken(post("/api/smelting/lots"), dario)
+                        .content("{\"purchaseLineIds\": [\"" + String.join("\", \"", lines) + "\"]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.inputGrams").value(14.900))
+                .andExpect(jsonPath("$.status").value("IN_CRUCIBLE"))
+                .andReturn().getResponse().getContentAsString();
+        String lotId = JsonPath.read(lot, "$.id");
+        mvc.perform(withToken(get("/api/smelting/available"), dario)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(withToken(get("/api/vault"), dario)).andExpect(jsonPath("$[0].grams").value(0.000));
+
+        mvc.perform(withToken(post("/api/smelting/lots/" + lotId + "/smelt"), dario).content("{\"grainGrams\": 14.6}"))
+                .andExpect(jsonPath("$.lossPercent").value(2.01))
+                .andExpect(jsonPath("$.lossAboveTolerance").value(true));
+        mvc.perform(withToken(post("/api/smelting/lots/" + lotId + "/assay"), dario)
+                        .content("{\"purityThousandths\": 745, \"source\": \"Laboratorio\"}"))
+                .andExpect(jsonPath("$.fineGrams").value(10.877));
+        mvc.perform(withToken(post("/api/smelting/lots/" + lotId + "/sell"), dario).content("""
+                        {"buyer": "Fundidora del Valle", "buyerTaxId": "900111222", "pricePerFineGram": 395000,
+                         "deductions": 50000}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"))
+                .andExpect(jsonPath("$.sale.amountReceived").value(4246415.00))
+                .andExpect(jsonPath("$.profit").value(317285.00));
+    }
+
+    @Test
     void stationUploadIsStoredOnceAndOnlyForItsBranch() throws Exception {
         String owner = login("owner", "owner-password");
         String branch = newBranch(owner, "Subida");

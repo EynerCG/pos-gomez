@@ -25,7 +25,9 @@ public record LedgerMovement(UUID id, UUID branchId, UUID karatId, Purity purity
 
     public enum Type {
         PURCHASE,
-        PURCHASE_VOID
+        PURCHASE_VOID,
+        /** Gold leaves the vault into a crucible lot. */
+        SMELTING
     }
 
     public LedgerMovement {

@@ -13,7 +13,8 @@ public interface ChangeLog {
         SELLER,
         PURCHASE,
         CASH_MOVEMENT,
-        LEDGER_MOVEMENT
+        LEDGER_MOVEMENT,
+        SMELTING_LOT
     }
 
     void changed(Entity entity, UUID id);

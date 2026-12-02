@@ -65,6 +65,23 @@ public final class PurchaseFakes {
 
     public static final class Purchases implements PurchasePorts.PurchaseRepository {
         public final Map<UUID, Purchase> data = new LinkedHashMap<>();
+        public final Map<UUID, UUID> lotOfLine = new HashMap<>();
+
+        public List<PurchasePorts.VaultItem> inVault(UUID branchId) {
+            return data.values().stream()
+                    .filter(p -> p.branchId().equals(branchId) && p.status() == Purchase.Status.CONFIRMED)
+                    .flatMap(p -> p.lines().stream().filter(l -> !lotOfLine.containsKey(l.id()))
+                            .map(l -> new PurchasePorts.VaultItem(p.id(), p.number(), p.branchId(), l)))
+                    .toList();
+        }
+
+        public void assignToLot(java.util.Collection<UUID> lineIds, UUID lotId) {
+            lineIds.forEach(id -> lotOfLine.put(id, lotId));
+        }
+
+        public boolean anyLineInLot(UUID purchaseId) {
+            return data.get(purchaseId).lines().stream().anyMatch(l -> lotOfLine.containsKey(l.id()));
+        }
 
         public void save(Purchase p) { data.put(p.id(), p); }
 
@@ -126,6 +143,19 @@ public final class PurchaseFakes {
                 }
                 return new PurchasePorts.Balance(e.getKey().get(0), e.getKey().get(1), grams, fine);
             }).toList();
+        }
+    }
+
+    public static final class Lots implements co.posgomez.application.smelting.SmeltingService.SmeltingRepository {
+        public final Map<UUID, co.posgomez.domain.smelting.SmeltingLot> data = new LinkedHashMap<>();
+
+        public void save(co.posgomez.domain.smelting.SmeltingLot l) { data.put(l.id(), l); }
+
+        public Optional<co.posgomez.domain.smelting.SmeltingLot> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
+
+        public List<co.posgomez.domain.smelting.SmeltingLot> latest(UUID branchId, int limit) {
+            return data.values().stream().filter(l -> branchId == null || l.branchId().equals(branchId))
+                    .limit(limit).toList();
         }
     }
 

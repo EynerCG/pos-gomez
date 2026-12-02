@@ -8,6 +8,8 @@ import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.Station;
+import co.posgomez.domain.smelting.SmeltingLot;
+import co.posgomez.application.smelting.SmeltingService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +20,8 @@ import java.util.UUID;
  * them as they are, without recalculating, so both sides stay identical.
  */
 public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purchase> purchases,
-                            List<CashMovement> cashMovements, List<LedgerMovement> ledgerMovements) {
+                            List<CashMovement> cashMovements, List<LedgerMovement> ledgerMovements,
+                            List<SmeltingLot> lots) {
 
     public StationUpload {
         shifts = shifts == null ? List.of() : List.copyOf(shifts);
@@ -26,11 +29,12 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
         purchases = purchases == null ? List.of() : List.copyOf(purchases);
         cashMovements = cashMovements == null ? List.of() : List.copyOf(cashMovements);
         ledgerMovements = ledgerMovements == null ? List.of() : List.copyOf(ledgerMovements);
+        lots = lots == null ? List.of() : List.copyOf(lots);
     }
 
     public boolean isEmpty() {
         return shifts.isEmpty() && sellers.isEmpty() && purchases.isEmpty() && cashMovements.isEmpty()
-                && ledgerMovements.isEmpty();
+                && ledgerMovements.isEmpty() && lots.isEmpty();
     }
 
     /**
@@ -44,10 +48,12 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
         private final PurchasePorts.PurchaseRepository purchases;
         private final PurchasePorts.CashMovementRepository cash;
         private final PurchasePorts.LedgerRepository ledger;
+        private final SmeltingService.SmeltingRepository lots;
 
         public Apply(PurchasePorts.ShiftRepository shifts, PurchasePorts.SellerRepository sellers,
                      PurchasePorts.PurchaseRepository purchases, PurchasePorts.CashMovementRepository cash,
-                     PurchasePorts.LedgerRepository ledger) {
+                     PurchasePorts.LedgerRepository ledger, SmeltingService.SmeltingRepository lots) {
+            this.lots = lots;
             this.shifts = shifts;
             this.sellers = sellers;
             this.purchases = purchases;
@@ -85,6 +91,12 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
                     cash.save(m);
                 }
                 accepted.add(m.id());
+            }
+            for (SmeltingLot lot : upload.lots()) {
+                requireOwnBranch(station, lot.branchId());
+                lots.save(lot);
+                purchases.assignToLot(lot.inputs().stream().map(SmeltingLot.Input::purchaseLineId).toList(), lot.id());
+                accepted.add(lot.id());
             }
             for (LedgerMovement m : upload.ledgerMovements()) {
                 requireOwnBranch(station, m.branchId());

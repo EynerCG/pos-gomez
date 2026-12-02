@@ -202,6 +202,9 @@ public class PurchaseService {
         who.require(Permission.AUTHORIZE_EXCEPTIONS);
         Purchase purchase = get(who, purchaseId);
         Instant now = clock.instant();
+        if (purchases.anyLineInLot(purchase.id())) {
+            throw new BusinessRuleException("La compra " + purchase.number() + " ya está en un lote de fundición: no se puede anular");
+        }
         Purchase voided = purchase.voided(reason, who.userId(), now);
         Shift shift = shifts.requireOpen(who, purchase.branchId());
         purchases.save(voided);

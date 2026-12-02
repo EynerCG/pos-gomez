@@ -102,6 +102,23 @@ public class PurchaseRepositories {
                         : jpa.findByBranchIdOrderByCreatedAtMsDesc(branchId.toString(), page);
                 return found.stream().map(e -> purchase(e, lines)).toList();
             }
+
+            public List<PurchasePorts.VaultItem> inVault(UUID branchId) {
+                return lines.inVault(branchId.toString()).stream().map(row -> {
+                    PurchaseLineEntity l = (PurchaseLineEntity) row[0];
+                    PurchaseEntity p = (PurchaseEntity) row[1];
+                    return new PurchasePorts.VaultItem(uuid(p.id), p.number, uuid(p.branchId), line(l));
+                }).toList();
+            }
+
+            public void assignToLot(java.util.Collection<UUID> lineIds, UUID lotId) {
+                lines.flush();
+                lines.assignToLot(lineIds.stream().map(UUID::toString).toList(), lotId.toString());
+            }
+
+            public boolean anyLineInLot(UUID purchaseId) {
+                return lines.existsByPurchaseIdAndLotIdIsNotNull(purchaseId.toString());
+            }
         };
     }
 
@@ -244,16 +261,18 @@ public class PurchaseRepositories {
 
     static Purchase purchase(PurchaseEntity e, PurchaseLineJpa linesJpa) {
         List<PurchaseLine> lines = linesJpa.findByPurchaseIdOrderByPositionAsc(e.id).stream()
-                .map(l -> new PurchaseLine(uuid(l.id), l.description, uuid(l.karatId), l.karatCode,
-                        new Purity(l.purityThousandths), Grams.fromMilligrams(l.grossMg),
-                        BigDecimal.valueOf(l.deductionMg, 3).setScale(3, RoundingMode.UNNECESSARY),
-                        Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents)))
-                .toList();
+                .map(PurchaseRepositories::line).toList();
         return new Purchase(uuid(e.id), uuid(e.idempotencyKey), e.number, uuid(e.branchId), uuid(e.stationId),
                 uuid(e.shiftId), uuid(e.sellerId), lines,
                 new Price(Money.fromCents(e.exactCents), Money.fromCents(e.paidCents)), e.rateExpired,
                 Purchase.Status.valueOf(e.status), uuid(e.createdBy), instant(e.createdAtMs), e.voidReason,
                 uuid(e.voidedBy), instant(e.voidedAtMs));
+    }
+
+    static PurchaseLine line(PurchaseLineEntity l) {
+        return new PurchaseLine(uuid(l.id), l.description, uuid(l.karatId), l.karatCode, new Purity(l.purityThousandths),
+                Grams.fromMilligrams(l.grossMg), BigDecimal.valueOf(l.deductionMg, 3).setScale(3, RoundingMode.UNNECESSARY),
+                Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents));
     }
 
     static Shift shift(ShiftEntity e) {

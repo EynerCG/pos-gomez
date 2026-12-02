@@ -2,6 +2,7 @@ package co.posgomez.local.station;
 
 import co.posgomez.application.ChangeLog;
 import co.posgomez.application.purchase.PurchasePorts;
+import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.application.sync.StationUpload;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +26,12 @@ public class OutboxUploader {
     private final PurchasePorts.PurchaseRepository purchases;
     private final PurchasePorts.CashMovementRepository cash;
     private final PurchasePorts.LedgerRepository ledger;
+    private final SmeltingService.SmeltingRepository lots;
 
     OutboxUploader(OutboxJpa outbox, PurchasePorts.ShiftRepository shifts, PurchasePorts.SellerRepository sellers,
                    PurchasePorts.PurchaseRepository purchases, PurchasePorts.CashMovementRepository cash,
-                   PurchasePorts.LedgerRepository ledger) {
+                   PurchasePorts.LedgerRepository ledger, SmeltingService.SmeltingRepository lots) {
+        this.lots = lots;
         this.outbox = outbox;
         this.shifts = shifts;
         this.sellers = sellers;
@@ -52,7 +55,8 @@ public class OutboxUploader {
                 load(rows, ChangeLog.Entity.SELLER, sellers::byId),
                 load(rows, ChangeLog.Entity.PURCHASE, purchases::byId),
                 load(rows, ChangeLog.Entity.CASH_MOVEMENT, cash::byId),
-                load(rows, ChangeLog.Entity.LEDGER_MOVEMENT, ledger::byId));
+                load(rows, ChangeLog.Entity.LEDGER_MOVEMENT, ledger::byId),
+                load(rows, ChangeLog.Entity.SMELTING_LOT, lots::byId));
         Set<String> accepted = new HashSet<>();
         if (!upload.isEmpty()) {
             send.apply(upload).forEach(id -> accepted.add(id.toString()));

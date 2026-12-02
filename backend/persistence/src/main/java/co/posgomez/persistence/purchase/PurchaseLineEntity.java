@@ -43,6 +43,9 @@ public class PurchaseLineEntity {
     @Column(name = "price_cents", nullable = false)
     long priceCents;
 
+    @Column(name = "lot_id", length = 36)
+    String lotId;
+
     protected PurchaseLineEntity() {
     }
 }

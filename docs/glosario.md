@@ -59,12 +59,20 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Cola de salida | `Outbox` / `ChangeLog` | `outbox` (solo en la caja) |
 | Dónde se opera (sede, caja, prefijo) | `OperatingPoint` | — |
 
+## Fundición (hito 7)
+
+| Español (negocio) | Inglés (código) | Tabla / ruta |
+|---|---|---|
+| Lote de crisol | `SmeltingLot` (`IN_CRUCIBLE`, `SMELTED`, `ASSAYED`, `SOLD`) | `smelting_lots`, `/api/smelting/lots` |
+| Pieza que entra al crisol | `SmeltingLot.Input` | `smelting_lot_inputs` |
+| Granalla / merma | `grainGrams` / `lossGrams`, `lossPercent` | `/api/smelting/lots/{id}/smelt` |
+| Ley ensayada | `assayedPurity` | `/api/smelting/lots/{id}/assay` |
+| Fundidora o C.I. / liquidación | `buyer` / `Sale` (`amountReceived`, `deductions`) | `/api/smelting/lots/{id}/sell` |
+| Ganancia del lote | `profit` | — |
+
 ## Para los próximos hitos
 
 | Español (negocio) | Inglés (código) |
 |---|---|
-| Fundición / lote de crisol / granalla / merma | `Smelting` / `SmeltingLot` / `Grain` / `Loss` |
-| Ley ensayada | `AssayedPurity` |
-| Fundidora o C.I. | `Refinery` |
 | Debida diligencia (KYC) / PEP / RUCOM | `DueDiligence` (KYC) / `Pep` / `Rucom` |
 | Alerta UIAF / ROS | `ComplianceAlert` / `SuspiciousActivityReport` (ROS) |

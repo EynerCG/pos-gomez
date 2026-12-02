@@ -5,6 +5,7 @@ import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
 import co.posgomez.application.purchase.PurchasePorts;
 import co.posgomez.application.security.SecurityPorts;
+import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.application.sync.StationUpload;
 import co.posgomez.domain.common.BusinessRuleException;
 import co.posgomez.domain.security.Branch;
@@ -44,7 +45,8 @@ class CloudOperatingConfig {
     @Bean
     StationUpload.Apply applyStationUpload(PurchasePorts.ShiftRepository shifts, PurchasePorts.SellerRepository sellers,
                                            PurchasePorts.PurchaseRepository purchases,
-                                           PurchasePorts.CashMovementRepository cash, PurchasePorts.LedgerRepository ledger) {
-        return new StationUpload.Apply(shifts, sellers, purchases, cash, ledger);
+                                           PurchasePorts.CashMovementRepository cash, PurchasePorts.LedgerRepository ledger,
+                                           SmeltingService.SmeltingRepository lots) {
+        return new StationUpload.Apply(shifts, sellers, purchases, cash, ledger, lots);
     }
 }

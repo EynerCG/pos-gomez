@@ -68,6 +68,7 @@ class OfflineStationTest {
     @Autowired ShiftService shifts;
     @Autowired PurchaseService purchases;
     @Autowired OutboxUploader outbox;
+    @Autowired co.posgomez.application.smelting.SmeltingService smelting;
 
     @Test
     void buysOfflineAndLeavesEverythingInTheOutbox() {
@@ -95,9 +96,13 @@ class OfflineStationTest {
         // Shift, seller, purchase, cash payment and ledger inflow wait to be uploaded.
         assertThat(outbox.pending()).isEqualTo(5);
 
+        // The item goes into a crucible lot offline: the lot and the ledger outflow are queued too.
+        transaction.executeWithoutResult(s -> smelting.create(who, null, List.of(p.lines().getFirst().id()), null));
+        assertThat(outbox.pending()).isEqualTo(7);
+
         // No internet: the sync fails without losing anything.
         synchronizer.sync();
-        assertThat(outbox.pending()).isEqualTo(5);
+        assertThat(outbox.pending()).isEqualTo(7);
     }
 
     @Test

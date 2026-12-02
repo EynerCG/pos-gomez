@@ -4,9 +4,11 @@ import co.posgomez.domain.cash.CashMovement;
 import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,6 +41,18 @@ public final class PurchasePorts {
          * @param branchId null for every branch
          */
         List<Purchase> latest(UUID branchId, int limit);
+
+        /** Lines of confirmed purchases of a branch that are still in the vault (not in a crucible lot). */
+        List<VaultItem> inVault(UUID branchId);
+
+        /** Marks the lines as part of a crucible lot: they leave the vault. */
+        void assignToLot(Collection<UUID> lineIds, UUID lotId);
+
+        boolean anyLineInLot(UUID purchaseId);
+    }
+
+    /** A purchased item still in the vault. */
+    public record VaultItem(UUID purchaseId, String purchaseNumber, UUID branchId, PurchaseLine line) {
     }
 
     public interface ShiftRepository {

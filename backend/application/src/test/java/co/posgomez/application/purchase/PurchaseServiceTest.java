@@ -176,13 +176,13 @@ class PurchaseServiceTest {
         shiftService.open(admin, null, Money.cop("5000000"));
         Purchase p = service.register(admin, ring(Ids.next(), null));
         StationUpload upload = new StationUpload(List.copyOf(shifts.data.values()), List.copyOf(sellers.data.values()),
-                List.of(p), List.copyOf(cash.data.values()), List.copyOf(ledger.data.values()));
+                List.of(p), List.copyOf(cash.data.values()), List.copyOf(ledger.data.values()), null);
 
         PurchaseFakes.Shifts cloudShifts = new PurchaseFakes.Shifts();
         PurchaseFakes.Purchases cloudPurchases = new PurchaseFakes.Purchases();
         PurchaseFakes.Ledger cloudLedger = new PurchaseFakes.Ledger();
         StationUpload.Apply apply = new StationUpload.Apply(cloudShifts, new PurchaseFakes.Sellers(), cloudPurchases,
-                new PurchaseFakes.Cash(), cloudLedger);
+                new PurchaseFakes.Cash(), cloudLedger, new PurchaseFakes.Lots());
         Station st = new Station(station, "Caja 1", branch, "C1", "hash", false, clock.instant(), null);
 
         assertThat(apply.apply(st, upload)).hasSize(5);
@@ -192,12 +192,12 @@ class PurchaseServiceTest {
 
         // A later void is applied; an old confirmed copy does not undo it.
         Purchase voided = p.voided("Error", owner.userId(), clock.instant());
-        apply.apply(st, new StationUpload(null, null, List.of(voided), null, null));
-        apply.apply(st, new StationUpload(null, null, List.of(p), null, null));
+        apply.apply(st, new StationUpload(null, null, List.of(voided), null, null, null));
+        apply.apply(st, new StationUpload(null, null, List.of(p), null, null, null));
         assertThat(cloudPurchases.data.get(p.id()).status()).isEqualTo(Purchase.Status.VOIDED);
 
         Station other = new Station(Ids.next(), "Otra", Ids.next(), "C9", "hash", false, clock.instant(), null);
         assertThatThrownBy(() -> apply.apply(other, upload)).isInstanceOf(BusinessRuleException.class);
-        assertThat(new StationUpload(null, null, null, null, null).isEmpty()).isTrue();
+        assertThat(new StationUpload(null, null, null, null, null, null).isEmpty()).isTrue();
     }
 }

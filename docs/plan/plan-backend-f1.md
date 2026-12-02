@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1, 2, 4 y 6 terminados (2026-12-02). El hito 5 (retroventa) quedó fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6 y 7 terminados (2026-12-02). El hito 5 (retroventa) quedó fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -143,6 +143,12 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - **Ganancia por lote:** lo que se pagó por el oro que entró contra lo que pagó la fundidora.
 
 **Listo cuando:** un lote muestra merma, ley ensayada y ganancia, y el kardex de la sede queda en cero para ese oro.
+
+✅ Hecho el 2026-12-02. Decisiones de implementación:
+- **Flujo del lote:** en crisol → fundido → ensayado (opcional) → vendido. Lleva número propio (`PREFIJO-L000001`).
+- **Al armar el lote**, las piezas salen de la bóveda y del kardex (movimiento `SMELTING`). Una compra que ya está en un lote no se puede anular.
+- **La granalla** queda registrada en el lote, no en el kardex por ley, porque mezcla leyes. Su ley real es la del ensayo.
+- **La venta a la fundidora** registra lo recibido, pero no entra al turno de efectivo, porque normalmente se paga por banco. La caja de bancos llega con la fase 3.
 
 ## Hito 8 — Cumplimiento (UIAF / SAGRILAFT), base
 
