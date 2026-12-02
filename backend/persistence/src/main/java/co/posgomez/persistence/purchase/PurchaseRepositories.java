@@ -180,6 +180,14 @@ public class PurchaseRepositories {
                         .stream().map(PurchaseRepositories::shift).toList();
             }
 
+            public List<Shift> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
+                long f = from.toEpochMilli();
+                long t = to.toEpochMilli();
+                return (branchId == null ? jpa.findByOpenedAtMsGreaterThanEqualAndOpenedAtMsLessThan(f, t)
+                        : jpa.findByBranchIdAndOpenedAtMsGreaterThanEqualAndOpenedAtMsLessThan(branchId.toString(), f, t))
+                        .stream().map(PurchaseRepositories::shift).toList();
+            }
+
             public List<Shift> allOpen(UUID branchId) {
                 String open = Shift.Status.OPEN.name();
                 return (branchId == null ? jpa.findByStatus(open) : jpa.findByBranchIdAndStatus(branchId.toString(), open))

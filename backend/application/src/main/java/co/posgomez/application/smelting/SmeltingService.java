@@ -69,6 +69,9 @@ public class SmeltingService {
 
         /** Highest sequence used in the lot numbers of a series (PREFIX-L000123 → 123); 0 if none. */
         long highestNumber(String series);
+
+        /** Lots created in [from, to). @param branchId null for every branch */
+        List<SmeltingLot> between(UUID branchId, Instant from, Instant to);
     }
 
     /** @param lossAboveTolerance the crucible lost more than the configured tolerance: review it */

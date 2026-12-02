@@ -77,3 +77,11 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 
 | Español (negocio) | Inglés (código) |
 |---|---|
+
+## Reportes
+
+| Español (negocio) | Inglés (código) | Tabla / ruta |
+|---|---|---|
+| Reporte por rango de fechas | `ReportService.Report` | `/api/reports/summary` |
+| Exportar a Excel | `ExcelReport` | `/api/reports/export.xlsx` |
+| Resumen por ley | `KaratTotal` | hoja «Resumen por ley» |

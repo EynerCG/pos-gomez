@@ -16,6 +16,10 @@ public interface ShiftJpa extends JpaRepository<ShiftEntity, String> {
 
     List<ShiftEntity> findAllByOrderByOpenedAtMsDesc(Pageable page);
 
+    List<ShiftEntity> findByOpenedAtMsGreaterThanEqualAndOpenedAtMsLessThan(long from, long to);
+
+    List<ShiftEntity> findByBranchIdAndOpenedAtMsGreaterThanEqualAndOpenedAtMsLessThan(String branchId, long from, long to);
+
     List<ShiftEntity> findByBranchIdOrderByOpenedAtMsDesc(String branchId, Pageable page);
 
     List<ShiftEntity> findByBranchIdAndStatus(String branchId, String status);

@@ -40,6 +40,11 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
         </dependency>
+        <!-- Excel reports (.xlsx), light enough for the station -->
+        <dependency>
+            <groupId>org.dhatim</groupId>
+            <artifactId>fastexcel</artifactId>
+        </dependency>
         <!-- OpenAPI docs and Swagger UI at /swagger-ui.html -->
         <dependency>
             <groupId>org.springdoc</groupId>

@@ -88,6 +88,9 @@ public final class PurchasePorts {
 
         /** Open and closed shifts, most recent first. @param branchId null for every branch */
         List<Shift> latest(UUID branchId, int limit);
+
+        /** Shifts opened in [from, to). @param branchId null for every branch */
+        List<Shift> between(UUID branchId, Instant from, Instant to);
     }
 
     public interface CashMovementRepository {

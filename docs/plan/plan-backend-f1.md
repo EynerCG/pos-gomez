@@ -166,6 +166,15 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - **Efectivo esperado** en los turnos abiertos.
 - **Último lote**: estado, merma, alerta de tolerancia y ganancia.
 - **Alcance:** el dueño ve todas las sedes juntas o una; el administrador solo la suya. En la caja muestra los datos locales.
+### Reportes con Excel
+
+✅ Hecho el 2026-12-02 (`GET /api/reports/summary` y `GET /api/reports/export.xlsx`, con `from`, `to` y `branchId`):
+- **Compras** línea por línea: fecha, comprobante, sede, estado, vendedor y documento, tipo de oro, piezas, ley, pesos, oro fino, precio de tabla, precio pactado y valor. Las anuladas aparecen, pero no suman.
+- **Resumen por ley y tipo de oro**, con totales de gramos, oro fino y efectivo pagado.
+- **Turnos** del rango, con base, esperado, contado y diferencia del arqueo.
+- **Lotes** del rango, con merma, ley ensayada, valor recibido y ganancia.
+- Excel generado con fastexcel (Apache 2.0, liviano), sin cambios en la base de datos.
+
 ## Hito 10 — Sincronización completa
 
 - **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.

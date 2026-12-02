@@ -133,6 +133,11 @@ public final class PurchaseFakes {
                     .sorted(Comparator.comparing(Shift::openedAt).reversed()).limit(limit).toList();
         }
 
+        public List<Shift> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
+            return data.values().stream().filter(s -> (branchId == null || s.branchId().equals(branchId))
+                    && !s.openedAt().isBefore(from) && s.openedAt().isBefore(to)).toList();
+        }
+
         public List<Shift> allOpen(UUID branchId) {
             return data.values().stream().filter(s -> s.isOpen() && (branchId == null || s.branchId().equals(branchId)))
                     .toList();
@@ -190,6 +195,12 @@ public final class PurchaseFakes {
         public List<co.posgomez.domain.smelting.SmeltingLot> latest(UUID branchId, int limit) {
             return data.values().stream().filter(l -> branchId == null || l.branchId().equals(branchId))
                     .limit(limit).toList();
+        }
+
+        public List<co.posgomez.domain.smelting.SmeltingLot> between(UUID branchId, java.time.Instant from,
+                                                                      java.time.Instant to) {
+            return data.values().stream().filter(l -> (branchId == null || l.branchId().equals(branchId))
+                    && !l.createdAt().isBefore(from) && l.createdAt().isBefore(to)).toList();
         }
 
         public long highestNumber(String series) {

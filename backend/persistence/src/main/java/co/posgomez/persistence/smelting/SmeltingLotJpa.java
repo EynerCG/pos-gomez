@@ -13,6 +13,11 @@ public interface SmeltingLotJpa extends JpaRepository<SmeltingLotEntity, String>
 
     List<SmeltingLotEntity> findByBranchIdOrderByCreatedAtMsDesc(String branchId, Pageable page);
 
+    List<SmeltingLotEntity> findByCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(long from, long to);
+
+    List<SmeltingLotEntity> findByBranchIdAndCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(String branchId, long from,
+                                                                                              long to);
+
     /** Numbers are zero padded, so the highest text is the highest number. */
     @Query("select max(l.number) from SmeltingLotEntity l where l.number like concat(:series, '%')")
     String highestNumber(@Param("series") String series);

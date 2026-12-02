@@ -78,6 +78,10 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
   - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia), `/cancel` (deshacer antes de fundir)
 - **Dashboard:** `GET /api/dashboard?branchId=…&day=AAAA-MM-DD` (compras del día, bóveda, efectivo en turnos y último lote).
+- **Reportes por rango de fechas** (hora de Colombia, hasta 366 días):
+  - `GET /api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD&branchId=…`: JSON con las compras línea por línea, el resumen por ley y tipo de oro, los totales, los turnos y los lotes.
+  - `GET /api/reports/export.xlsx?…`: el mismo reporte en Excel, con las hojas Compras, Resumen por ley, Turnos y Lotes. Los números quedan como números para poder sumarlos.
+  - El dueño ve todas las sedes o una; el administrador, solo la suya. En la caja funciona sin conexión con los datos locales.
 - **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates`, `POST /api/sync/upload` (cola de salida; responde aceptados y rechazados) y `GET /api/sync/changes?after=…` (cambios de la sede), con las cabeceras `X-Station-Id` y `X-Station-Secret`. En la caja, `GET /api/sync/status` muestra los cambios pendientes de subir y los rechazados por la nube.
 
 Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.

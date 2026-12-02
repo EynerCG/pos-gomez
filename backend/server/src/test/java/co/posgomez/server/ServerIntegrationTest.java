@@ -2,6 +2,7 @@ package co.posgomez.server;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -13,6 +14,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -292,6 +294,52 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.cash.openShifts").value(1))
                 .andExpect(jsonPath("$.lastLot.status").value("SOLD"))
                 .andExpect(jsonPath("$.lastLot.lossAboveTolerance").value(true));
+    }
+
+    @Test
+    void reportsAsJsonAndExcel() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Reportes");
+        String rates = mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse().getContentAsString();
+        String k18 = JsonPath.read(rates, "$[3].karatId");
+        mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 263700}"));
+        mvc.perform(withToken(post("/api/shifts/open"), owner).content("{\"branchId\": \"" + branch + "\", \"openingCash\": 9000000}"))
+                .andExpect(status().isCreated());
+        mvc.perform(withToken(post("/api/purchases"), owner).content("""
+                        {"idempotencyKey": "%s", "branchId": "%s",
+                         "seller": {"documentType": "CC", "documentNumber": "11223344", "name": "Luis Paz", "dataConsent": true},
+                         "lines": [{"karatId": "%s", "grossGrams": 5}, {"karatId": "%s", "grossGrams": 3, "goldType": "JEWELRY", "pieces": 2}]}"""
+                        .formatted(java.util.UUID.randomUUID(), branch, k18, k18)))
+                .andExpect(status().isCreated());
+        String today = java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).toString();
+        String range = "?from=" + today + "&to=" + today + "&branchId=" + branch;
+
+        mvc.perform(withToken(get("/api/reports/summary" + range), owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totals.purchases").value(1))
+                .andExpect(jsonPath("$.totals.netGrams").value(8.000))
+                .andExpect(jsonPath("$.karatTotals.length()").value(2))
+                .andExpect(jsonPath("$.purchases[0].seller").value("Luis Paz"))
+                .andExpect(jsonPath("$.shifts[0].status").value("OPEN"));
+        mvc.perform(withToken(get("/api/reports/summary?from=" + today + "&to=2020-01-01"), owner))
+                .andExpect(status().isConflict());
+
+        byte[] xlsx = mvc.perform(withToken(get("/api/reports/export.xlsx" + range), owner))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Content-Disposition", org.hamcrest.Matchers.containsString("reporte-compras-")))
+                .andReturn().getResponse().getContentAsByteArray();
+        try (org.dhatim.fastexcel.reader.ReadableWorkbook book =
+                     new org.dhatim.fastexcel.reader.ReadableWorkbook(new java.io.ByteArrayInputStream(xlsx))) {
+            assertThat(book.getSheets().map(org.dhatim.fastexcel.reader.Sheet::getName).toList())
+                    .containsExactly("Compras", "Resumen por ley", "Turnos", "Lotes");
+            List<org.dhatim.fastexcel.reader.Row> rows = book.getFirstSheet().read();
+            assertThat(rows).hasSize(3);
+            assertThat(rows.get(0).getCellText(0)).isEqualTo("Fecha");
+            assertThat(rows.get(1).getCellText(4)).isEqualTo("Luis Paz");
+            assertThat(rows.get(2).getCellText(7)).isEqualTo("Joya");
+            assertThat(rows.get(2).getCellAsNumber(12).orElseThrow()).isEqualByComparingTo("3");
+        }
     }
 
     @Test

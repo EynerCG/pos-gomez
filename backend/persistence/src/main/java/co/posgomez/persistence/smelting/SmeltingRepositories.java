@@ -81,6 +81,14 @@ public class SmeltingRepositories {
                         .stream().map(e -> lot(e, inputs)).toList();
             }
 
+            public List<SmeltingLot> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
+                long f = from.toEpochMilli();
+                long t = to.toEpochMilli();
+                return (branchId == null ? jpa.findByCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(f, t)
+                        : jpa.findByBranchIdAndCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(branchId.toString(), f, t))
+                        .stream().map(e -> lot(e, inputs)).toList();
+            }
+
             public long highestNumber(String series) {
                 String max = jpa.highestNumber(series);
                 return max == null ? 0 : Long.parseLong(max.substring(series.length()));
