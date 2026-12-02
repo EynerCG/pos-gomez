@@ -1,0 +1,21 @@
+# Java / Maven
+target/
+*.class
+# Node
+node_modules/
+dist/
+# Variables locales (nunca subir credenciales)
+.env
+.env.local
+frontend/.env.production.local
+# IDE / SO
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+# Bases locales de la caja
+*.db
+*.sqlite
+*.sqlite-journal
+*.log

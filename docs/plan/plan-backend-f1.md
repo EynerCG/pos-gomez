@@ -1,0 +1,227 @@
+# Plan del backend — Fase 1 (compraventa de oro)
+
+**Estado:** borrador para aprobar (2026-12-01)
+
+## El negocio
+
+- **Qué es:** compraventa de **oro** (solo oro, en sus distintas leyes).
+- **A quién le compra:** a **particulares** (joyas, monedas, oro suelto) y a **mineros o barequeros**.
+- **Préstamos:** hace **compraventa con pacto de retroventa**. El cliente puede recuperar su oro pagando dentro de un plazo.
+- **Qué hace con el oro:** lo **funde en el local** y lo **vende por lotes a una fundidora o C.I.**
+- **Qué no hace:** no vende joyas al público. Por eso salen de la fase 1 el POS de vitrina, las etiquetas, los apartados, el taller y el cotizador.
+
+`funcionalidades-backend.md` se escribió para una joyería. En el hito 0 se ajusta a este negocio. Lo que sirve de Jeloda en esa especificación es la matriz de tarifas por ley, el kardex, la fundición y merma, la bóveda y el cumplimiento UIAF/SAGRILAFT.
+
+## Idea central: todo es gramos
+
+Cada operación que mueve oro deja un **movimiento en el kardex**:
+
+| Operación | Efecto en el kardex |
+|---|---|
+| Compra | entrada |
+| Retroventa | entrada en custodia |
+| Rescate | salida |
+| Fundición | salida y entrada |
+| Venta a la fundidora | salida |
+| Ajuste | entrada o salida |
+
+Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la bóveda, el cuadre diario y la merma.
+
+## Reglas para todos los hitos
+
+- **Arquitectura:** se mantiene la hexagonal y local-first (ADR-001 a 003). Las reglas viven en `dominio` y se prueban sin base de datos.
+- **Tipos portables (ADR-004):** dinero en centavos, peso en miligramos, ley en milésimas, fechas en ms UTC.
+- **Migraciones:** una por hito, siempre en pareja: PostgreSQL (nube) y SQLite (caja).
+- **Pruebas:** pruebas unitarias del dominio y de integración de cada endpoint. Lo que corre en la caja también se prueba contra SQLite.
+- **Sala limpia (ADR-006):** solo se usa la especificación escrita.
+- **Cierre de cada hito:** las pruebas pasan y se hace un commit local. No se sube a GitHub hasta que lo pidas.
+- **Frontend:** solo se ajusta para que no se rompa. Las pantallas nuevas van después.
+- **Normas legales:** lo marcado con ⚖️ hay que confirmarlo con abogado o contador antes de usarlo en producción. Ejemplos: tasa máxima (usura), plazos de retroventa, umbrales UIAF, RUCOM.
+
+## Hito 0 — Preparación
+
+1. Commit del esqueleto que ya existe.
+2. Ajustar la especificación a compraventa de oro.
+3. Medir por qué Spring tarda ~40 s en arrancar y corregirlo si es configuración.
+4. Activar Swagger (springdoc) para probar la API.
+
+**Reúso del código actual:**
+- La lógica de venta sin conexión con cola de salida e idempotencia pasa a ser la de **compra sin conexión**.
+- `Pieza` pasa a ser el **artículo comprado**.
+- La `Tarifa` por metal base cambia a tarifa por ley.
+
+## Hito 1 — Organización, usuarios y seguridad
+
+- **Empresa → sedes.** Cada sede tiene su caja fuerte o bóveda.
+- **Dos roles** (decisión del usuario, 2026-12-01):
+  - **Dueño:** el **único** que ve y opera en **todas las sedes**, con reportes consolidados.
+  - **Administrador:** asignado a **una sede**. Solo ve y opera lo de esa sede.
+- **Regla de alcance:** todo dato pertenece a una sede. Cada consulta de un administrador se filtra por su sede en el backend, no solo en la interfaz. Si pide algo de otra sede, recibe 404 (no 403, para no revelar que existe).
+- **Matriz de permisos** (propuesta, por confirmar):
+
+| Acción | Dueño | Administrador |
+|---|---|---|
+| Comprar, retroventa (intereses, prórroga, rescate), caja y turno | ✅ todas las sedes | ✅ su sede |
+| Ajustar precio dentro del rango permitido | ✅ | ✅ |
+| Ajustar precio fuera del rango, anular compra o contrato | ✅ | ❌ (pide autorización al dueño) |
+| Fundición y venta de lotes a la fundidora | ✅ | ✅ su sede |
+| Fijar tarifas por ley | ✅ | ❌ |
+| Configuración, sedes, usuarios y cajas | ✅ | ❌ |
+| Decidir alertas UIAF (oficial de cumplimiento ⚖️) | ✅ | ❌ (solo ve las de su sede) |
+| Dashboard y reportes | ✅ consolidado y por sede | ✅ solo su sede |
+| Auditoría | ✅ | ❌ |
+- **Acceso:** Argon2 para contraseñas, JWT corto y token de renovación por dispositivo, límite de intentos.
+- **Dispositivos:** registro de cajas, revocación y consecutivos por dispositivo para el número de contrato o comprobante.
+- **Auditoría:** quién cambió qué y cuándo. La usan todos los hitos.
+
+**Listo cuando:**
+- Ningún endpoint responde sin token.
+- Un administrador no puede cambiar tarifas.
+- Un administrador no puede ver ni tocar nada de otra sede, aunque cambie el ID en la URL.
+- Solo el dueño ve el consolidado de todas las sedes.
+- Un dispositivo revocado deja de sincronizar.
+
+## Hito 2 — Tarifas del oro y configuración
+
+- **Leyes de oro:** 24K, 22K, 21K, 18K, 14K, 10K y 9K, con su pureza en milésimas. Se pueden agregar otras.
+- **Tarifa de compra por ley:** precio por gramo, vigencia, fuente y responsable. Cada cambio es un registro nuevo, así queda el historial.
+  - **Autocálculo desde 24K** con un margen configurable. Un 0% es válido.
+- **Referencias del día:** precio internacional en USD por onza y TRM, para calcular el precio por gramo fino. Al inicio se escriben a mano; la consulta automática queda para la fase 3.
+- **Configuración:**
+  - redondeo,
+  - merma tolerada de fundición,
+  - antigüedad máxima de la tarifa sin conexión,
+  - plazos y tasas de retroventa ⚖️,
+  - umbrales de alerta ⚖️,
+  - datos de la empresa para los comprobantes.
+- **Aviso de tarifa vieja** en la caja.
+
+**Listo cuando:** se carga la tarifa desde el 24K, se ve el historial y la caja avisa si la tarifa está vencida.
+
+## Hito 4 — Compra de oro y kardex
+
+- **Vendedor básico** (mientras llega el hito 3): tipo y número de documento, nombres, celular y autorización de datos (Ley 1581). Se crea desde la misma compra y se reutiliza si ya existe ⚖️.
+- **Contrato de compra:**
+  - vendedor y una o varias **líneas**,
+  - cada línea con descripción (anillo, cadena, oro de mina…), ley declarada, **peso bruto**, descuento por piedras o impurezas, **peso neto**, **gramos finos**, precio por gramo y valor,
+  - fotos de lo comprado.
+- **Precio:** se toma de la tarifa vigente. El administrador puede ajustarlo dentro de un rango; fuera de ese rango necesita autorización del dueño.
+- **Pago:** sale de la caja del turno (efectivo, transferencia o Nequi). Cada compra tiene comprobante numerado (80 mm y A4).
+- **Kardex:** registro de movimientos de gramos (brutos y finos, ley, sede, origen y documento). Toda compra deja su movimiento de entrada.
+- **Estado del oro comprado:** en bóveda → en fundición → en lote → vendido.
+- **Sin conexión:** funciona en la caja, igual que la venta actual.
+- **Anulación:** con motivo y permiso. Revierte el kardex y la caja.
+
+**Listo cuando:**
+- Se compra sin conexión y al sincronizar no hay duplicados.
+- El saldo del kardex coincide con el oro en bóveda.
+
+## Hito 5 — Retroventa (préstamo con oro)
+
+- **Contrato de retroventa:**
+  - tercero, líneas con el mismo pesaje de la compra,
+  - valor entregado, **plazo**, **tasa** ⚖️ y fecha de vencimiento (hora de Colombia).
+- **Custodia:** el oro queda en custodia. Tiene movimiento de kardex propio y **no se puede fundir ni vender**.
+- **Operaciones:**
+  - **pago de intereses**,
+  - **prórroga** (renovar el plazo),
+  - **rescate**: el cliente paga y recupera su oro, y se registra la salida del kardex.
+- **Vencimiento:** pasado el plazo y el periodo de gracia configurable ⚖️, el oro **pasa a propio** y queda disponible para fundir.
+- **Consultas:**
+  - contratos por vencer y vencidos,
+  - saldo de cada contrato,
+  - cartera total prestada.
+
+**Listo cuando:** un contrato se presta, se prorroga, se rescata o vence, y en cada caso la caja y el kardex cuadran.
+
+## Hito 6 — Caja y turnos
+
+- **Cajas por sede:** efectivo, bancos y Nequi.
+- **Turno:** apertura con base, compras (egresos), intereses y rescates (ingresos), otros movimientos y cierre con **arqueo** y diferencia.
+- **Fondeo:** traslados entre cajas, por ejemplo una consignación del banco a la caja.
+
+Este hito se construye junto con el 4, porque la compra necesita un turno abierto. Se separa para revisarlo aparte.
+
+**Listo cuando:** se abre turno, se compra, se cobra un interés, se rescata un contrato y el arqueo cuadra.
+
+## Hito 7 — Fundición y venta a la fundidora o C.I.
+
+- **Lote de crisol:**
+  - eliges las compras, propias o vencidas, que entran al crisol,
+  - se registran los **gramos de entrada** y la **granalla o barra obtenida**,
+  - se calcula la merma % y se alerta si supera la tolerancia.
+- **Ley:** el lote guarda la ley estimada y, después, la **ley del ensayo** (laboratorio o la fundidora).
+- **Venta del lote a la fundidora o C.I.:**
+  - comprador, gramos, ley liquidada, precio por gramo fino, descuentos y valor recibido,
+  - soportes: liquidación y factura.
+- **Ganancia por lote:** lo que se pagó por el oro que entró contra lo que pagó la fundidora.
+
+**Listo cuando:** un lote muestra merma, ley ensayada y ganancia, y el kardex de la sede queda en cero para ese oro.
+
+## Hito 8 — Cumplimiento (UIAF / SAGRILAFT), base
+
+- **Señales automáticas:**
+  - compras en efectivo sobre un umbral ⚖️,
+  - frecuencia inusual de un mismo vendedor.
+  - Las señales de KYC vencido, PEP y minero sin RUCOM llegan con el hito 3.
+- **Gestión de alertas:** pendiente → operación inusual → escalada a ROS o descartada con justificación. Decide el dueño, que actúa como oficial de cumplimiento ⚖️ (confirmar si la norma exige designar a otra persona).
+- **Reportes:** exportación de las compras del periodo en el formato que exija la UIAF ⚖️.
+
+## Hito 9 — Dashboard básico
+
+- Oro comprado hoy: gramos, gramos finos y valor.
+- Oro en bóveda por ley.
+- Cartera en retroventa y contratos que vencen esta semana.
+- Último lote fundido y su merma.
+- El dueño ve todas las sedes juntas o una por una. El administrador solo ve la suya.
+
+## Hito 10 — Sincronización completa
+
+- **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.
+- **Subir** lo hecho en la caja: compras, retroventas, pagos de intereses, rescates, movimientos de turno, terceros y kardex.
+- **Conflictos:**
+  - contrato rescatado o prorrogado en dos cajas,
+  - tercero editado en ambos lados,
+  - compra hecha con una tarifa vieja.
+- **Prueba de punta a punta:** dos cajas sin conexión que luego sincronizan.
+
+## Hito 3 — Terceros y debida diligencia (KYC) · se hace al final
+
+> Por decisión del usuario (2026-12-01) este hito se construye **de último**, después del hito 10. Mientras tanto la compra y la retroventa usan el **vendedor básico** del hito 4.
+
+- **Vendedores de oro:**
+  - documento (CC, CE, NIT, pasaporte) con dígito de verificación,
+  - persona natural o jurídica,
+  - contacto y municipio con código DIAN,
+  - autorización de datos (Ley 1581).
+- **Mineros y barequeros:**
+  - número **RUCOM** o de inscripción como barequero, municipio de extracción y vigencia ⚖️,
+  - soportes escaneados en Supabase Storage.
+- **KYC:**
+  - condición PEP,
+  - origen declarado del oro y de los fondos,
+  - nivel de riesgo,
+  - **vigencia anual**. Una compra se bloquea o pide autorización si el KYC está vencido ⚖️.
+- **Huella o foto del vendedor:** se guarda como imagen adjunta. La captura la hace la interfaz.
+
+- **Señales de cumplimiento que dependen del KYC** (se activan aquí, no en el hito 8): KYC vencido, PEP y minero sin RUCOM vigente.
+- **Sincronización:** los datos de KYC y sus soportes se agregan a lo que sube y baja la caja.
+
+**Listo cuando:** no se puede comprar a un minero sin RUCOM vigente y se ve el historial de compras de cada tercero.
+
+## Orden de construcción
+
+0 → 1 → 2 → (4 + 6) → 5 → 7 → 8 → 9 → 10 → **3**
+
+## Fuera de la fase 1
+
+- **Fase 2:**
+  - factura electrónica o documento soporte DIAN para compras a no obligados ⚖️,
+  - reportes UIAF completos,
+  - consolidado diario con cierre,
+  - consulta de RUCOM en línea.
+- **Fase 3:**
+  - precio internacional y TRM automáticos,
+  - cobro de retroventas por WhatsApp,
+  - varias empresas (SaaS).
+- **Aparte:** instalador de la caja con Tauri y GraalVM.
