@@ -116,7 +116,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - sale de la tarifa vigente de la ley,
   - se puede ajustar dentro de un rango; fuera del rango necesita autorización del dueño.
 - **Pago:**
-  - sale de la caja del turno (efectivo, transferencia o Nequi),
+  - sale de la caja del turno, **solo en efectivo** en la fase 1 (transferencias y Nequi en la fase 3),
   - comprobante numerado (80 mm y A4).
 - **Kardex:** la compra genera la entrada de gramos.
 - **Estado del oro:** en bóveda → en fundición → en lote → vendido.
@@ -140,7 +140,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 
 ## 6. Caja y turnos (F1)
 
-- **Cajas por sede:** efectivo, bancos y Nequi.
+- **Cajas por sede:** en la fase 1 solo efectivo; bancos y Nequi en la fase 3.
 - **Turno:** apertura con base, egresos (compras y retroventas), ingresos (intereses y rescates), otros movimientos y cierre con **arqueo** y diferencia.
 - **Traslados entre cajas.**
 

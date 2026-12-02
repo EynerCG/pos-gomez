@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>co.joyeriapos</groupId>
+        <groupId>co.posgomez</groupId>
         <artifactId>pos-gomez</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
@@ -13,20 +13,20 @@
     <artifactId>local</artifactId>
 
     <properties>
-        <!-- Deuda (ADR-009): el ciclo de sincronización con la nube aún no tiene pruebas con una nube simulada.
-             Se sube a 0.70 en el hito 10 (sincronización completa). -->
-        <cobertura.minima>0.40</cobertura.minima>
+        <!-- Debt (ADR-009): the cloud sync loop has no tests against a simulated cloud yet.
+             Raised to 0.70 in milestone 10 (full sync). -->
+        <coverage.minimum>0.40</coverage.minimum>
     </properties>
     <name>local</name>
-    <description>Servidor de la caja (PC): SQLite, cola de salida y sincronización. Funciona sin internet.</description>
+    <description>Station server (PC): SQLite and sync with the cloud. Works without internet.</description>
 
     <dependencies>
         <dependency>
-            <groupId>co.joyeriapos</groupId>
-            <artifactId>persistencia</artifactId>
+            <groupId>co.posgomez</groupId>
+            <artifactId>persistence</artifactId>
         </dependency>
         <dependency>
-            <groupId>co.joyeriapos</groupId>
+            <groupId>co.posgomez</groupId>
             <artifactId>api</artifactId>
         </dependency>
         <dependency>

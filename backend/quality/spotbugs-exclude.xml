@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs findings that do not apply to this project (ADR-009). Each exclusion says why.
+-->
+<FindBugsFilter>
+    <!-- Records expose their components by design and domain records are immutable
+         (List.of, BigDecimal, Instant, UUID). Spring beans receive dependencies through the constructor. -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- JPA entities have fields that Hibernate fills through reflection. -->
+    <Match>
+        <Class name="~co\.posgomez\.persistence\..*Entity"/>
+        <Bug pattern="UWF_UNWRITTEN_FIELD,UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR,NP_UNWRITTEN_FIELD,URF_UNREAD_FIELD"/>
+    </Match>
+    <!-- Record constructors throw domain exceptions on purpose to reject invalid values. -->
+    <Match>
+        <Bug pattern="CT_CONSTRUCTOR_THROW"/>
+    </Match>
+</FindBugsFilter>

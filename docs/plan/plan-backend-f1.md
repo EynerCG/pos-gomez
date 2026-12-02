@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1 y 2 terminados (2026-12-02).
+**Estado:** en ejecución. Hitos 0, 1 y 2 terminados (2026-12-02). Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -45,10 +45,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 3. Medir por qué Spring tarda ~40 s en arrancar y corregirlo si es configuración.
 4. Activar Swagger (springdoc) para probar la API.
 
-**Reúso del código actual:**
-- La lógica de venta sin conexión con cola de salida e idempotencia pasa a ser la de **compra sin conexión**.
-- `Pieza` pasa a ser el **artículo comprado**.
-- La `Tarifa` por metal base cambia a tarifa por ley.
+**Código de la fase 0:** el código de joyería (piezas, ventas, tarifa por metal y su cola de salida) se eliminó el 2026-12-02 (ADR-010). La cola de salida con idempotencia se reconstruye para las compras en el hito 4 (ADR-003).
 
 ## Hito 1 — Organización, usuarios y seguridad
 
@@ -110,10 +107,10 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
   - cada línea con descripción (anillo, cadena, oro de mina…), ley declarada, **peso bruto**, descuento por piedras o impurezas, **peso neto**, **gramos finos**, precio por gramo y valor,
   - fotos de lo comprado.
 - **Precio:** se toma de la tarifa vigente. El administrador puede ajustarlo dentro de un rango; fuera de ese rango necesita autorización del dueño.
-- **Pago:** sale de la caja del turno (efectivo, transferencia o Nequi). Cada compra tiene comprobante numerado (80 mm y A4).
+- **Pago: solo en efectivo** (decisión del usuario, 2026-12-02). Sale de la caja del turno. Cada compra tiene comprobante numerado (80 mm y A4). Transferencias y Nequi llegan en una actualización posterior (ver fase 3).
 - **Kardex:** registro de movimientos de gramos (brutos y finos, ley, sede, origen y documento). Toda compra deja su movimiento de entrada.
 - **Estado del oro comprado:** en bóveda → en fundición → en lote → vendido.
-- **Sin conexión:** funciona en la caja, igual que la venta actual.
+- **Sin conexión:** funciona en la caja, con cola de salida (*outbox*), UUID v7 e idempotencia (ADR-003).
 - **Anulación:** con motivo y permiso. Revierte el kardex y la caja.
 
 **Listo cuando:**
@@ -140,7 +137,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 
 ## Hito 6 — Caja y turnos
 
-- **Cajas por sede:** efectivo, bancos y Nequi.
+- **Cajas por sede:** en la fase 1, solo efectivo. El modelo deja espacio para agregar después bancos y Nequi sin rehacer el turno.
 - **Turno:** apertura con base, compras (egresos), intereses y rescates (ingresos), otros movimientos y cierre con **arqueo** y diferencia.
 - **Fondeo:** traslados entre cajas, por ejemplo una consignación del banco a la caja.
 
@@ -225,6 +222,7 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
   - consolidado diario con cierre,
   - consulta de RUCOM en línea.
 - **Fase 3:**
+  - **pagos por transferencia y Nequi** bien resueltos: confirmación del pago antes de entregar el comprobante, conciliación con el extracto y evitar pagos dobles,
   - precio internacional y TRM automáticos,
   - cobro de retroventas por WhatsApp,
   - varias empresas (SaaS).

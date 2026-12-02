@@ -1,82 +1,90 @@
-# POS Gomez
+# POS Gómez
 
-POS para joyerías en Colombia: web + app de caja que funciona sin internet y sincroniza con la nube.
+Sistema para una **compraventa de oro** en Colombia: compra de oro, retroventa, fundición y venta de lotes a la fundidora. Tiene una nube y una caja que funciona sin internet y sincroniza con la nube.
 
 | Parte | Tecnología | Carpeta |
 |---|---|---|
-| API nube | Java 21, Spring Boot 4.1, PostgreSQL (Supabase) | `backend/servidor` |
-| Servidor de caja | La misma app con perfil local, SQLite | `backend/local` |
-| Reglas del negocio | Java puro (hexagonal) | `backend/dominio`, `backend/aplicacion` |
-| Web y escritorio | React, TypeScript, Vite, Tailwind, TanStack Query | `frontend` |
+| API nube | Java 21, Spring Boot 4.1, PostgreSQL (Supabase) | `backend/server` |
+| Servidor de caja | La misma app con perfil local y SQLite | `backend/local` |
+| Reglas del negocio | Java puro (hexagonal) | `backend/domain`, `backend/application` |
+| Adaptadores | JPA (`persistence`) y REST común (`api`) | `backend/persistence`, `backend/api` |
+| Web y escritorio | React, TypeScript, Vite | `frontend` |
 | Decisiones | ADRs | `docs/decisiones` |
+
+El código, la base de datos y la API están en **inglés** (ADR-010). Los documentos y los mensajes para el usuario están en español. El [glosario](docs/glosario.md) traduce los términos del negocio.
 
 ## Requisitos
 
-JDK 21 (`JAVA_HOME`), Maven 3.9, Node 24, Docker Desktop.
+- JDK 21 o superior (`JAVA_HOME`); JDK 26 para el arranque rápido.
+- Maven 3.9.
+- Node 24.
+- Docker Desktop.
 
 ## Desarrollo
 
 ```powershell
 docker compose up -d                       # PostgreSQL en 127.0.0.1:15432
-cd backend; mvn verify                     # compila y corre todas las pruebas
-java -jar servidor/target/servidor-0.1.0-SNAPSHOT.jar   # API nube en :8080
-java -jar local/target/local-0.1.0-SNAPSHOT.jar         # caja en :17801 (datos en ~/.pos-gomez)
-cd ../frontend; npm install; npm run dev                # web contra la nube en :5173
-npm run dev:caja                                        # web contra la caja en :5174
+cd backend; mvn verify                     # compila y corre pruebas y controles de calidad
+$env:POS_OWNER_USERNAME="dueno"; $env:POS_OWNER_PASSWORD="una-clave-larga"
+java -jar server/target/server-0.1.0-SNAPSHOT.jar      # API nube en :8080
+java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos en ~/.pos-gomez/pos.db)
 ```
 
-## Probar la venta sin conexión
+> El frontend todavía usa la API vieja de la fase 0. Se rehace después del backend.
 
-1. Con la nube encendida, registra una tarifa y una pieza en `http://localhost:5173`.
-2. La caja baja el catálogo en ≤10 s (`http://localhost:5174`).
-3. Apaga la API nube y vende desde la caja: aparece "Sin conexión · 1 venta por subir".
-4. Enciende la nube: la venta sube sola y la pieza queda `VENDIDA` en la nube.
+## Variables de entorno
 
-## Variables de entorno (nube)
+| Variable | Dónde | Para qué |
+|---|---|---|
+| `POS_DB_URL`, `POS_DB_USER`, `POS_DB_PASSWORD` | nube | PostgreSQL. En Supabase: `jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require`. |
+| `POS_CORS_ORIGINS` | nube | Orígenes web permitidos, por ejemplo `https://app.tudominio.com,http://tauri.localhost`. |
+| `POS_OWNER_USERNAME`, `POS_OWNER_PASSWORD` | nube | Crean el primer dueño si no hay usuarios. Quítalas después. |
+| `POS_JWT_SECRET` | nube y caja | Firma de los tokens (mínimo 32 caracteres). |
+| `POS_SWAGGER` | nube y caja | `false` en producción. |
+| `POS_STATION_ID`, `POS_STATION_SECRET` | caja | Identidad de la caja. Se obtienen al registrarla con `POST /api/stations`. |
+| `POS_CLOUD_URL`, `POS_DATA` | caja | URL de la nube y carpeta de datos. |
 
-| Variable | Ejemplo |
-|---|---|
-| `POS_DB_URL` | `jdbc:postgresql://aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require` |
-| `POS_DB_USER` / `POS_DB_PASSWORD` | credenciales de Supabase |
-| `POS_CORS_ORIGENES` | `https://app.tudominio.com,http://tauri.localhost` |
+## API
 
-## Pendiente (fase 0)
+La documentación interactiva está en `/swagger-ui.html`: nube en http://localhost:8080/swagger-ui.html, caja en http://127.0.0.1:17801/swagger-ui.html. Toda la API exige iniciar sesión (`POST /api/auth/login`), salvo la salud del servicio y Swagger.
 
-- Tauri + Spring local compilado con GraalVM (sidecar).
-- Seguridad: usuarios, roles, JWT y dispositivos.
-- Sincronización por cursor y por sede.
+- **Sesión:** `POST /api/auth/login`, `/refresh`, `/logout`, `/password`; `GET /api/auth/me`.
+- **Organización** (solo nube): `/api/branches`, `/api/users`, `/api/stations` (registrar y revocar cajas), `/api/audit`.
+- **Oro, consultas** (nube y caja):
+  - `GET /api/gold/karats`
+  - `GET /api/gold/rates`
+  - `GET /api/gold/rates/{karatId}/history`
+  - `GET /api/gold/simulate?karatId=…&grams=…`
+  - `GET /api/settings`
+- **Oro, cambios** (solo el dueño, solo en la nube):
+  - `POST /api/gold/quotes` (USD/oz + TRM, o gramo fino)
+  - `POST /api/gold/rates/preview`
+  - `POST /api/gold/rates/auto-calculate`
+  - `PUT /api/gold/rates/{karatId}`
+  - `POST|PUT /api/gold/karats`
+  - `PUT /api/settings`
+- **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates`, con las cabeceras `X-Station-Id` y `X-Station-Secret`.
 
-## Documentación de la API
-
-Con la nube o la caja arriba, abre `/swagger-ui.html` (nube: http://localhost:8080/swagger-ui.html, caja: http://127.0.0.1:17801/swagger-ui.html). En producción se apaga con `POS_SWAGGER=false`.
+Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.
 
 ## Arranque rápido de la caja (ADR-007)
 
 ```powershell
 mvn -f backend/pom.xml package -DskipTests
-.\backend\scripts\preparar-arranque-rapido.ps1 -App local
+.\backend\scripts\prepare-fast-start.ps1 -App local
 ```
 
-Extrae el jar y genera la caché AOT de Java 26: la caja pasa de ~17,7 s a ~6,5 s.
-
-## Usuarios y cajas (hito 1, ADR-008)
-
-Toda la API exige iniciar sesión (`POST /api/auth/ingresar`), salvo salud y Swagger.
-
-| Variable | Dónde | Para qué |
-|---|---|---|
-| `POS_DUENO_USUARIO`, `POS_DUENO_CONTRASENA` | nube | Crea el primer dueño si no hay usuarios. Quítala después. |
-| `POS_JWT_SECRETO` | nube y caja | Firma de los tokens (mínimo 32 caracteres). |
-| `POS_CAJA_ID`, `POS_CAJA_SECRETO` | caja | Identidad de la caja; se obtienen al registrarla con `POST /api/cajas`. |
-
-La caja deja entrar sin conexión con los usuarios que bajó de la nube en la última sincronización.
-
-## Tarifas del oro (hito 2)
-
-- Consultas (nube y caja): `GET /api/oro/leyes`, `GET /api/oro/tarifas`, `GET /api/oro/tarifas/{leyId}/historial`, `GET /api/oro/cotizar?leyId=…&gramos=…`, `GET /api/configuracion`.
-- Solo el dueño, solo en la nube: `POST /api/oro/cotizaciones` (USD/oz + TRM, o gramo fino), `POST /api/oro/tarifas/previsualizar`, `POST /api/oro/tarifas/autocalcular`, `PUT /api/oro/tarifas/{leyId}`, `POST|PUT /api/oro/leyes`, `PUT /api/configuracion`.
-- Todo precio trae `exacto`, `redondeado` y `diferencia`. El redondeo (ninguno, hacia abajo o hacia arriba, a un múltiplo) se configura por separado para la tarifa y para el total.
+Extrae el jar y genera la caché AOT de Java 26. La caja pasa de ~17,7 s a ~6,5 s.
 
 ## Calidad (ADR-009)
 
-`mvn -f backend/pom.xml verify` corre las pruebas, la cobertura mínima (JaCoCo), las reglas de arquitectura (ArchUnit), el análisis estático (SpotBugs) y el formato (Spotless). Si el formato falla: `mvn -f backend/pom.xml spotless:apply`. Informe de cobertura total: `backend/servidor/target/site/jacoco-aggregate/index.html`.
+`mvn -f backend/pom.xml verify` corre todos los controles:
+- las pruebas,
+- la cobertura mínima (JaCoCo),
+- las reglas de arquitectura (ArchUnit),
+- el análisis estático (SpotBugs),
+- el formato (Spotless).
+
+Si el formato falla: `mvn -f backend/pom.xml spotless:apply`.
+
+El informe de cobertura total queda en `backend/server/target/site/jacoco-aggregate/index.html`.

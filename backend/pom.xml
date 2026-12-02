@@ -11,19 +11,19 @@
         <relativePath/>
     </parent>
 
-    <groupId>co.joyeriapos</groupId>
+    <groupId>co.posgomez</groupId>
     <artifactId>pos-gomez</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>POS Gomez</name>
-    <description>POS para joyerías: nube (Spring Boot + Supabase) y caja local sin conexión (SQLite).</description>
+    <description>Gold-buying POS: cloud (Spring Boot + Supabase) and offline local station (SQLite).</description>
 
     <modules>
-        <module>dominio</module>
-        <module>aplicacion</module>
-        <module>persistencia</module>
+        <module>domain</module>
+        <module>application</module>
+        <module>persistence</module>
         <module>api</module>
-        <module>servidor</module>
+        <module>server</module>
         <module>local</module>
     </modules>
 
@@ -36,29 +36,29 @@
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
-        <!-- Cobertura mínima de líneas por módulo (ver docs/decisiones/ADR-009-calidad.md) -->
-        <cobertura.minima>0.70</cobertura.minima>
+        <!-- Minimum line coverage per module (see docs/decisiones/ADR-009-calidad.md) -->
+        <coverage.minimum>0.70</coverage.minimum>
     </properties>
 
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>co.joyeriapos</groupId>
-                <artifactId>dominio</artifactId>
+                <groupId>co.posgomez</groupId>
+                <artifactId>domain</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>co.joyeriapos</groupId>
-                <artifactId>aplicacion</artifactId>
+                <groupId>co.posgomez</groupId>
+                <artifactId>application</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>co.joyeriapos</groupId>
-                <artifactId>persistencia</artifactId>
+                <groupId>co.posgomez</groupId>
+                <artifactId>persistence</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>co.joyeriapos</groupId>
+                <groupId>co.posgomez</groupId>
                 <artifactId>api</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -72,7 +72,7 @@
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
             </dependency>
-            <!-- Argon2 de Spring Security usa la implementación de BouncyCastle -->
+            <!-- Spring Security Argon2 uses the BouncyCastle implementation -->
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
@@ -81,26 +81,26 @@
         </dependencies>
     </dependencyManagement>
 
-    <!-- Calidad (ADR-009): todo corre en `mvn verify`, en local y en CI. -->
+    <!-- Quality (ADR-009): everything runs in `mvn verify`, locally and in CI. -->
     <build>
         <plugins>
-            <!-- Cobertura de pruebas: informe en target/site/jacoco y mínimo por módulo. -->
+            <!-- Test coverage: report in target/site/jacoco and a minimum per module. -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
                 <executions>
                     <execution>
-                        <id>agente</id>
+                        <id>agent</id>
                         <goals><goal>prepare-agent</goal></goals>
                     </execution>
                     <execution>
-                        <id>informe</id>
+                        <id>report</id>
                         <phase>verify</phase>
                         <goals><goal>report</goal></goals>
                     </execution>
                     <execution>
-                        <id>minimo</id>
+                        <id>minimum</id>
                         <phase>verify</phase>
                         <goals><goal>check</goal></goals>
                         <configuration>
@@ -112,7 +112,7 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>${cobertura.minima}</minimum>
+                                            <minimum>${coverage.minimum}</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -121,7 +121,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Formato: sin imports sin usar ni espacios sobrantes. Corregir con `mvn spotless:apply`. -->
+            <!-- Formatting: no unused imports or trailing whitespace. Fix with `mvn spotless:apply`. -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
@@ -140,7 +140,7 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Análisis estático: errores comunes (nulos, recursos sin cerrar, comparaciones mal hechas). -->
+            <!-- Static analysis: common bugs (nulls, unclosed resources, bad comparisons). -->
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
@@ -148,7 +148,7 @@
                 <configuration>
                     <effort>Max</effort>
                     <threshold>Medium</threshold>
-                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/calidad/spotbugs-excluir.xml</excludeFilterFile>
+                    <excludeFilterFile>${maven.multiModuleProjectDirectory}/quality/spotbugs-exclude.xml</excludeFilterFile>
                 </configuration>
                 <executions>
                     <execution>

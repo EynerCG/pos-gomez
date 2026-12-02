@@ -5,19 +5,19 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>co.joyeriapos</groupId>
+        <groupId>co.posgomez</groupId>
         <artifactId>pos-gomez</artifactId>
         <version>0.1.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>api</artifactId>
     <name>api</name>
-    <description>Adaptadores de entrada REST comunes a la nube y a la caja: tarifas, piezas y ventas.</description>
+    <description>REST input adapters shared by the cloud and the station: security, gold rates and settings.</description>
 
     <dependencies>
         <dependency>
-            <groupId>co.joyeriapos</groupId>
-            <artifactId>aplicacion</artifactId>
+            <groupId>co.posgomez</groupId>
+            <artifactId>application</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -31,7 +31,7 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-tx</artifactId>
         </dependency>
-        <!-- Seguridad: JWT (servidor de recursos OAuth2 con clave simétrica) y Argon2 -->
+        <!-- Security: JWT (OAuth2 resource server with a symmetric key) and Argon2 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
@@ -40,7 +40,7 @@
             <groupId>org.bouncycastle</groupId>
             <artifactId>bcprov-jdk18on</artifactId>
         </dependency>
-        <!-- Documentación OpenAPI y Swagger UI en /swagger-ui.html -->
+        <!-- OpenAPI docs and Swagger UI at /swagger-ui.html -->
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

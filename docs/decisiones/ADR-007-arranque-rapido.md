@@ -6,7 +6,7 @@
 
 | Arranque (PC de desarrollo, JDK 26) | Tiempo |
 |---|---|
-| Nube (`servidor`), log "Started" | 13,2 s |
+| Nube (`server`), log "Started" | 13,2 s |
 | Caja (`local`), log "Started" | 14,6 s |
 | Caja, proceso completo hasta cargar el contexto | ~17,7 s |
 | Caja, jar extraído sin caché | ~13,6–16,6 s |
@@ -17,7 +17,7 @@ Para la nube, en el desglose del log, la mayor parte del tiempo se va en Hiberna
 
 **Decisión:**
 - La caja se distribuye **extraída** (`java -Djarmode=tools -jar … extract`) y con una **caché AOT** de Java 26 (`-XX:AOTCacheOutput` en un arranque de entrenamiento con `spring.context.exit=onRefresh`; luego `-XX:AOTCache`).
-- El script es `backend/scripts/preparar-arranque-rapido.ps1`.
+- El script es `backend/scripts/prepare-fast-start.ps1`.
 - GraalVM nativo sigue siendo la meta para el instalador Tauri (ADR-003). Esta medida sirve mientras tanto y no cambia el código.
 
 **Consecuencias:**
