@@ -27,7 +27,6 @@ class SecurityDomainTest {
         assertThat(PermissionMatrix.allows(Role.ADMIN, Permission.SET_RATES)).isFalse();
         assertThat(PermissionMatrix.allows(Role.ADMIN, Permission.AUTHORIZE_EXCEPTIONS)).isFalse();
         assertThat(PermissionMatrix.allows(Role.ADMIN, Permission.MANAGE_SYSTEM)).isFalse();
-        assertThat(PermissionMatrix.allows(Role.ADMIN, Permission.DECIDE_ALERTS)).isFalse();
         assertThat(PermissionMatrix.allows(Role.ADMIN, Permission.VIEW_AUDIT)).isFalse();
     }
 

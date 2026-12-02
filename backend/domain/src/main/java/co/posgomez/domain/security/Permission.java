@@ -13,8 +13,6 @@ public enum Permission {
     SET_RATES,
     /** Settings, branches, users and stations. */
     MANAGE_SYSTEM,
-    /** Decide UIAF alerts as compliance officer. */
-    DECIDE_ALERTS,
     VIEW_REPORTS,
     VIEW_AUDIT
 }

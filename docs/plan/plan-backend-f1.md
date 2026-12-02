@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6 y 7 terminados (2026-12-02). El hito 5 (retroventa) quedó fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6 y 7 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -34,7 +34,7 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 - **Sala limpia (ADR-006):** solo se usa la especificación escrita.
 - **Cierre de cada hito:** las pruebas pasan y se hace un commit local. No se sube a GitHub hasta que lo pidas.
 - **Frontend:** solo se ajusta para que no se rompa. Las pantallas nuevas van después.
-- **Normas legales:** lo marcado con ⚖️ hay que confirmarlo con abogado o contador antes de usarlo en producción. Ejemplos: umbrales UIAF, RUCOM.
+- **Normas legales:** lo marcado con ⚖️ hay que confirmarlo con abogado o contador antes de usarlo en producción. Ejemplo: RUCOM.
 
 ## Hito 0 — Preparación
 
@@ -62,7 +62,6 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
 | Fundición y venta de lotes a la fundidora | ✅ | ✅ su sede |
 | Fijar tarifas por ley | ✅ | ❌ |
 | Configuración, sedes, usuarios y cajas | ✅ | ❌ |
-| Decidir alertas UIAF (oficial de cumplimiento ⚖️) | ✅ | ❌ (solo ve las de su sede) |
 | Dashboard y reportes | ✅ consolidado y por sede | ✅ solo su sede |
 | Auditoría | ✅ | ❌ |
 - **Acceso:** Argon2 para contraseñas, JWT corto y token de renovación por dispositivo, límite de intentos.
@@ -90,7 +89,6 @@ Cada movimiento guarda gramos brutos, ley y **gramos finos**. De ahí salen la b
     - Cada compra guarda el valor exacto, el redondeado y la diferencia, para el cuadre de caja.
   - merma tolerada de fundición,
   - antigüedad máxima de la tarifa sin conexión,
-  - umbrales de alerta ⚖️,
   - datos de la empresa para los comprobantes.
 - **Aviso de tarifa vieja** en la caja.
 
@@ -150,14 +148,9 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - **La granalla** queda registrada en el lote, no en el kardex por ley, porque mezcla leyes. Su ley real es la del ensayo.
 - **La venta a la fundidora** registra lo recibido, pero no entra al turno de efectivo, porque normalmente se paga por banco. La caja de bancos llega con la fase 3.
 
-## Hito 8 — Cumplimiento (UIAF / SAGRILAFT), base
+## Hito 8 — Cumplimiento (UIAF / SAGRILAFT)
 
-- **Señales automáticas:**
-  - compras en efectivo sobre un umbral ⚖️,
-  - frecuencia inusual de un mismo vendedor.
-  - Las señales de KYC vencido, PEP y minero sin RUCOM llegan con el hito 3.
-- **Gestión de alertas:** pendiente → operación inusual → escalada a ROS o descartada con justificación. Decide el dueño, que actúa como oficial de cumplimiento ⚖️ (confirmar si la norma exige designar a otra persona).
-- **Reportes:** exportación de las compras del periodo en el formato que exija la UIAF ⚖️.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): no se construyen alertas ni reportes de cumplimiento UIAF/SAGRILAFT en el sistema.
 
 ## Hito 9 — Dashboard básico
 
@@ -195,20 +188,18 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
   - **vigencia anual**. Una compra se bloquea o pide autorización si el KYC está vencido ⚖️.
 - **Huella o foto del vendedor:** se guarda como imagen adjunta. La captura la hace la interfaz.
 
-- **Señales de cumplimiento que dependen del KYC** (se activan aquí, no en el hito 8): KYC vencido, PEP y minero sin RUCOM vigente.
 - **Sincronización:** los datos de KYC y sus soportes se agregan a lo que sube y baja la caja.
 
 **Listo cuando:** no se puede comprar a un minero sin RUCOM vigente y se ve el historial de compras de cada tercero.
 
 ## Orden de construcción
 
-0 → 1 → 2 → (4 + 6) → 7 → 8 → 9 → 10 → **3** (el 5 quedó fuera)
+0 → 1 → 2 → (4 + 6) → 7 → 9 → 10 → **3** (el 5 y el 8 quedaron fuera)
 
 ## Fuera de la fase 1
 
 - **Fase 2:**
   - factura electrónica o documento soporte DIAN para compras a no obligados ⚖️,
-  - reportes UIAF completos,
   - consolidado diario con cierre,
   - consulta de RUCOM en línea.
 - **Fase 3:**

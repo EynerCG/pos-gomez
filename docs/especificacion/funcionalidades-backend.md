@@ -122,7 +122,6 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 - **Por decidir:**
   - documento soporte DIAN para compras a no obligados a facturar ⚖️,
   - retención en la fuente ⚖️,
-  - evaluación de cumplimiento antes de pagar.
 
 ## 5. Retroventa
 
@@ -146,13 +145,9 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - soportes.
 - **Ganancia por lote:** lo que se pagó por el oro que entró frente a lo que pagó la fundidora.
 
-## 8. Cumplimiento UIAF / SAGRILAFT (F1 base, F2 completo)
+## 8. Cumplimiento UIAF / SAGRILAFT
 
-- **Señales automáticas:**
-  - efectivo sobre umbral ⚖️ y frecuencia inusual,
-  - KYC vencido, PEP y minero sin RUCOM, que llegan con §3.
-- **Gestión de alertas:** pendiente → operación inusual → escalada a ROS, o descartada con justificación. Decide el dueño, que actúa como oficial de cumplimiento ⚖️.
-- **Reportes** en el formato que exija la UIAF ⚖️: ROS, ausencia de ROS, efectivo y anexos.
+> **Fuera del alcance** (decisión del usuario, 2026-12-02): no se construyen alertas ni reportes de cumplimiento UIAF/SAGRILAFT en el sistema.
 
 ## 9. Dashboard (F1)
 
@@ -173,7 +168,6 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
 
 - **F2:**
   - documento soporte y factura DIAN ⚖️ (si no entran en F1),
-  - reportes UIAF completos,
   - consolidado diario con cierre,
   - consulta de RUCOM en línea.
 - **F3:**

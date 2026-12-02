@@ -75,4 +75,3 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Español (negocio) | Inglés (código) |
 |---|---|
 | Debida diligencia (KYC) / PEP / RUCOM | `DueDiligence` (KYC) / `Pep` / `Rucom` |
-| Alerta UIAF / ROS | `ComplianceAlert` / `SuspiciousActivityReport` (ROS) |
