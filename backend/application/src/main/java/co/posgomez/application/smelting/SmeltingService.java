@@ -101,13 +101,13 @@ public class SmeltingService {
         SmeltingLot lot = SmeltingLot.create(where.prefix() + "-L" + String.format("%06d", numbers.next(series)),
                 where.branchId(), where.stationId(), inputs, notes, who.userId(), now);
         lots.save(lot);
-        changes.changed(ChangeLog.Entity.SMELTING_LOT, lot.id());
+        changes.changed(ChangeLog.Entity.SMELTING_LOT, lot.id(), lot.branchId());
         purchases.assignToLot(inputs.stream().map(SmeltingLot.Input::purchaseLineId).toList(), lot.id());
         for (SmeltingLot.Input i : inputs) {
             LedgerMovement out = LedgerMovement.of(lot.branchId(), i.karatId(), i.purity(), i.netGrams(), i.fineGrams(),
                     LedgerMovement.Direction.OUT, LedgerMovement.Type.SMELTING, lot.id(), now);
             ledger.save(out);
-            changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, out.id());
+            changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, out.id(), out.branchId());
         }
         audit.record(who, lot.branchId(), "CREATE_LOT", "smelting_lot", lot.id(), lot.number() + ": " + inputs.size()
                 + " piezas, " + lot.inputNetGrams().value() + " g, costo $" + lot.cost().amount());
@@ -159,7 +159,7 @@ public class SmeltingService {
 
     private void save(Scope who, SmeltingLot lot, String action, String detail) {
         lots.save(lot);
-        changes.changed(ChangeLog.Entity.SMELTING_LOT, lot.id());
+        changes.changed(ChangeLog.Entity.SMELTING_LOT, lot.id(), lot.branchId());
         audit.record(who, lot.branchId(), action, "smelting_lot", lot.id(), lot.number() + ": " + detail);
     }
 

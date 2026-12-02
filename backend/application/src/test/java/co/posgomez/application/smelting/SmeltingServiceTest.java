@@ -106,6 +106,57 @@ class SmeltingServiceTest {
         assertThat(changes.recorded).contains("SMELTING_LOT");
     }
 
+    /** In-memory change feed of the cloud. */
+    static final class Feed implements co.posgomez.application.sync.ChangeFeed {
+        final List<Entry> entries = new java.util.ArrayList<>();
+        final java.util.Map<Long, UUID> origins = new java.util.HashMap<>();
+        final java.util.Map<Long, UUID> branches = new java.util.HashMap<>();
+
+        public void record(co.posgomez.application.ChangeLog.Entity entity, UUID id, UUID branchId, UUID origin) {
+            long seq = entries.size() + 1L;
+            entries.add(new Entry(seq, entity, id));
+            origins.put(seq, origin);
+            branches.put(seq, branchId);
+        }
+
+        public List<Entry> after(UUID branchId, long cursor, UUID excludeOrigin, int limit) {
+            return entries.stream().filter(e -> e.sequence() > cursor)
+                    .filter(e -> branches.get(e.sequence()) == null || branches.get(e.sequence()).equals(branchId))
+                    .filter(e -> !excludeOrigin.equals(origins.get(e.sequence()))).limit(limit).toList();
+        }
+    }
+
+    @Test
+    void aLotWhoseItemsAreAlreadyInAnotherLotIsRejectedWithItsLedgerMovements() {
+        // Two stations put the same ring in a lot while offline; the first one to arrive wins.
+        SmeltingLot first = service.create(admin, null, List.of(lineOf(ring)), null).lot();
+        SmeltingLot second = SmeltingLot.create("C2-L000001", branch, null, first.inputs(), null, null, clock.instant());
+        co.posgomez.domain.ledger.LedgerMovement out = co.posgomez.domain.ledger.LedgerMovement.of(branch,
+                first.inputs().getFirst().karatId(), first.inputs().getFirst().purity(), first.inputs().getFirst().netGrams(),
+                first.inputs().getFirst().fineGrams(), co.posgomez.domain.ledger.LedgerMovement.Direction.OUT,
+                co.posgomez.domain.ledger.LedgerMovement.Type.SMELTING, second.id(), clock.instant());
+        Feed feed = new Feed();
+        co.posgomez.application.sync.StationUpload.Apply apply = new co.posgomez.application.sync.StationUpload.Apply(
+                new PurchaseFakes.Shifts(), new PurchaseFakes.Sellers(), purchases, cash, ledger, lots, feed);
+        co.posgomez.domain.security.Station stationB = new co.posgomez.domain.security.Station(Ids.next(), "Caja 2",
+                branch, "C2", "hash", false, clock.instant(), null);
+
+        co.posgomez.application.sync.StationUpload.Result result = apply.apply(stationB,
+                new co.posgomez.application.sync.StationUpload(null, null, null, null, List.of(out), List.of(second)));
+        assertThat(result.accepted()).isEmpty();
+        assertThat(result.rejected()).extracting(co.posgomez.application.sync.StationUpload.Rejection::id)
+                .containsExactlyInAnyOrder(second.id(), out.id());
+        assertThat(lots.data).doesNotContainKey(second.id());
+
+        // The cloud's own lot is in the feed; station B downloads it, the station that made it would not.
+        feed.record(co.posgomez.application.ChangeLog.Entity.SMELTING_LOT, first.id(), branch, null);
+        co.posgomez.application.sync.ChangeFeed.Reader reader = new co.posgomez.application.sync.ChangeFeed.Reader(feed,
+                new PurchaseFakes.Shifts(), new PurchaseFakes.Sellers(), purchases, cash, ledger, lots);
+        co.posgomez.application.sync.ChangeFeed.Download download = reader.changesFor(stationB, 0, 100);
+        assertThat(download.facts().lots()).extracting(SmeltingLot::id).containsExactly(first.id());
+        assertThat(reader.changesFor(stationB, download.cursor(), 100).facts().isEmpty()).isTrue();
+    }
+
     @Test
     void itemsMustBeInTheVaultOfTheBranch() {
         assertThatThrownBy(() -> service.create(admin, null, List.of(), null)).isInstanceOf(BusinessRuleException.class);

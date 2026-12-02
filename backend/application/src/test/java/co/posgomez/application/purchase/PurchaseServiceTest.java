@@ -182,10 +182,10 @@ class PurchaseServiceTest {
         PurchaseFakes.Purchases cloudPurchases = new PurchaseFakes.Purchases();
         PurchaseFakes.Ledger cloudLedger = new PurchaseFakes.Ledger();
         StationUpload.Apply apply = new StationUpload.Apply(cloudShifts, new PurchaseFakes.Sellers(), cloudPurchases,
-                new PurchaseFakes.Cash(), cloudLedger, new PurchaseFakes.Lots());
+                new PurchaseFakes.Cash(), cloudLedger, new PurchaseFakes.Lots(), null);
         Station st = new Station(station, "Caja 1", branch, "C1", "hash", false, clock.instant(), null);
 
-        assertThat(apply.apply(st, upload)).hasSize(5);
+        assertThat(apply.apply(st, upload).accepted()).hasSize(5);
         apply.apply(st, upload);
         assertThat(cloudPurchases.data).hasSize(1);
         assertThat(cloudLedger.balances(branch).getFirst().grams()).isEqualByComparingTo("4.900");

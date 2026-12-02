@@ -26,5 +26,5 @@ Al activar SpotBugs encontró 2 errores reales, ya corregidos:
 - se creaba un generador aleatorio en cada uso.
 
 **Deuda registrada:**
-- **La caja (`local`) tiene un mínimo de 40 %:** el ciclo de sincronización con la nube no tiene pruebas con una nube simulada. Se sube a 70 % en el hito 10.
+- ~~La caja tenía un mínimo de 40 %~~: resuelto en el hito 10 con la prueba del ciclo completo contra una nube simulada (87 %). Ahora exige el 70 % como los demás módulos.
 - **El CI nunca ha corrido:** el repositorio no está en GitHub.

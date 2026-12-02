@@ -1,6 +1,6 @@
 # Plan del backend — Fase 1 (compraventa de oro)
 
-**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6, 7 y 9 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
+**Estado:** en ejecución. Hitos 0, 1, 2, 4, 6, 7, 9 y 10 terminados (2026-12-02). Los hitos 5 (retroventa) y 8 (cumplimiento UIAF) quedaron fuera del alcance. Desde el 2026-12-02 el código, la base de datos y la API están en inglés (ADR-010 y `docs/glosario.md`).
 
 ## El negocio
 
@@ -176,6 +176,13 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
   - compra hecha con una tarifa vieja.
 - **Prueba de punta a punta:** dos cajas sin conexión que luego sincronizan.
 
+
+✅ Hecho el 2026-12-02 (detalle en ADR-003):
+- registro de cambios en la nube y cursor por caja,
+- descarga de solo lo nuevo de la sede,
+- respuesta de subida con aceptados y rechazados,
+- conflictos de lotes visibles sin bloquear la cola,
+- prueba de dos cajas en la nube y del ciclo completo de la caja contra una nube simulada.
 ## Hito 3 — Terceros y debida diligencia (KYC) · se hace al final
 
 > Por decisión del usuario (2026-12-01) este hito se construye **de último**, después del hito 10. Mientras tanto la compra usa el **vendedor básico** del hito 4.

@@ -6,16 +6,18 @@ import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.application.sync.StationUpload;
 import org.springframework.stereotype.Component;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * Builds the upload from the pending outbox rows and marks as sent what the cloud accepted.
- * A row whose entity no longer exists is marked with an error and never blocks the rest.
+ * Builds the upload from the pending outbox rows and marks as sent what the cloud accepted. What the cloud rejected
+ * (a conflict) is marked as sent with the reason, so it never blocks the rest and stays visible for review.
  */
 @Component
 public class OutboxUploader {
@@ -44,8 +46,12 @@ public class OutboxUploader {
         return outbox.countBySentAtMsIsNull();
     }
 
-    /** @param send sends the upload to the cloud and returns the accepted identifiers */
-    public void upload(Function<StationUpload, List<UUID>> send) {
+    public long rejected() {
+        return outbox.countBySentAtMsIsNotNullAndLastErrorIsNotNull();
+    }
+
+    /** @param send sends the upload to the cloud and returns what it accepted and rejected */
+    public void upload(Function<StationUpload, StationUpload.Result> send) {
         List<OutboxEntity> rows = outbox.findTop500BySentAtMsIsNullOrderByCreatedAtMsAsc();
         if (rows.isEmpty()) {
             return;
@@ -58,8 +64,11 @@ public class OutboxUploader {
                 load(rows, ChangeLog.Entity.LEDGER_MOVEMENT, ledger::byId),
                 load(rows, ChangeLog.Entity.SMELTING_LOT, lots::byId));
         Set<String> accepted = new HashSet<>();
+        Map<String, String> rejected = new HashMap<>();
         if (!upload.isEmpty()) {
-            send.apply(upload).forEach(id -> accepted.add(id.toString()));
+            StationUpload.Result result = send.apply(upload);
+            result.accepted().forEach(id -> accepted.add(id.toString()));
+            result.rejected().forEach(r -> rejected.put(r.id().toString(), r.reason()));
         }
         long now = System.currentTimeMillis();
         for (OutboxEntity row : rows) {
@@ -67,6 +76,9 @@ public class OutboxUploader {
             if (accepted.contains(row.entityId)) {
                 row.sentAtMs = now;
                 row.lastError = null;
+            } else if (rejected.containsKey(row.entityId)) {
+                row.sentAtMs = now;
+                row.lastError = "Rechazado por la nube: " + rejected.get(row.entityId);
             } else if (row.lastError == null) {
                 row.lastError = "La nube no confirmó este cambio";
             }

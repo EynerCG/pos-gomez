@@ -57,6 +57,9 @@ public final class PurchasePorts {
         void assignToLot(Collection<UUID> lineIds, UUID lotId);
 
         boolean anyLineInLot(UUID purchaseId);
+
+        /** Lot a purchased item is in; empty while it is in the vault. */
+        Optional<UUID> lotOfLine(UUID lineId);
     }
 
     /** A purchased item still in the vault. */

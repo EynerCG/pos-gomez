@@ -312,12 +312,48 @@ class ServerIntegrationTest {
             mvc.perform(post("/api/sync/upload").header("X-Station-Id", stationId).header("X-Station-Secret", secret)
                             .contentType(MediaType.APPLICATION_JSON).content(upload))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.length()").value(2));
+                    .andExpect(jsonPath("$.accepted.length()").value(2))
+                    .andExpect(jsonPath("$.rejected.length()").value(0));
         }
         String other = newBranch(owner, "Ajena");
         mvc.perform(post("/api/sync/upload").header("X-Station-Id", stationId).header("X-Station-Secret", secret)
                         .contentType(MediaType.APPLICATION_JSON).content(upload.replace(branch, other)))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void twoStationsOfABranchReceiveEachOthersChangesButNotTheirOwn() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Dos cajas");
+        String a = create(owner, "/api/stations", "{\"name\": \"Caja A\", \"branchId\": \"" + branch + "\", \"prefix\": \"DA\"}");
+        String b = create(owner, "/api/stations", "{\"name\": \"Caja B\", \"branchId\": \"" + branch + "\", \"prefix\": \"DB\"}");
+        String aId = JsonPath.read(a, "$.station.id");
+        String aSecret = JsonPath.read(a, "$.secret");
+        String bId = JsonPath.read(b, "$.station.id");
+        String bSecret = JsonPath.read(b, "$.secret");
+
+        // Station A uploads a shift opened offline.
+        String shiftId = java.util.UUID.randomUUID().toString();
+        mvc.perform(post("/api/sync/upload").header("X-Station-Id", aId).header("X-Station-Secret", aSecret)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"shifts": [{"id": "%s", "branchId": "%s", "stationId": "%s", "openingCash": {"amount": 50000},
+                                             "openedAt": "2026-12-02T13:00:00Z", "status": "OPEN"}]}"""
+                                .formatted(shiftId, branch, aId)))
+                .andExpect(jsonPath("$.accepted[0]").value(shiftId));
+
+        // Station B receives it; station A does not get its own change back.
+        String forB = mvc.perform(get("/api/sync/changes?after=0").header("X-Station-Id", bId).header("X-Station-Secret", bSecret))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.facts.shifts[?(@.id == '" + shiftId + "')]").exists())
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(get("/api/sync/changes?after=0").header("X-Station-Id", aId).header("X-Station-Secret", aSecret))
+                .andExpect(jsonPath("$.facts.shifts[?(@.id == '" + shiftId + "')]").doesNotExist());
+
+        // Asking again from B's cursor brings nothing new.
+        long cursor = ((Number) JsonPath.read(forB, "$.cursor")).longValue();
+        mvc.perform(get("/api/sync/changes?after=" + cursor).header("X-Station-Id", bId).header("X-Station-Secret", bSecret))
+                .andExpect(jsonPath("$.cursor").value(cursor))
+                .andExpect(jsonPath("$.facts.shifts.length()").value(0));
     }
 
     // ---------- Gold rates (milestone 2) ----------

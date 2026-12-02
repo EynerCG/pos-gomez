@@ -2,7 +2,10 @@ package co.posgomez.local.station;
 
 import co.posgomez.application.ChangeLog;
 import co.posgomez.application.OperatingPoint;
+import co.posgomez.application.purchase.PurchasePorts;
+import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.application.sync.StationOrganization;
+import co.posgomez.application.sync.StationUpload;
 import co.posgomez.domain.common.BusinessRuleException;
 import co.posgomez.domain.common.Ids;
 import org.springframework.context.annotation.Bean;
@@ -33,7 +36,7 @@ public class StationConfig {
 
     @Bean
     ChangeLog changeLog(OutboxJpa outbox, Clock clock) {
-        return (entity, id) -> {
+        return (entity, id, branchId) -> {
             OutboxEntity e = new OutboxEntity();
             e.id = Ids.next().toString();
             e.entity = entity.name();
@@ -46,17 +49,45 @@ public class StationConfig {
     /** Stores the station identity received from the cloud (station id, branch and receipt prefix). */
     @Bean
     IdentityStore identityStore(StationIdentityJpa identity) {
-        return organization -> {
-            StationIdentityEntity e = identity.findById(StationIdentityEntity.ID).orElseGet(StationIdentityEntity::new);
-            e.id = StationIdentityEntity.ID;
-            e.stationId = organization.stationId().toString();
-            e.branchId = organization.branch().id().toString();
-            e.prefix = organization.prefix();
-            identity.save(e);
+        return new IdentityStore() {
+            public void save(StationOrganization organization) {
+                StationIdentityEntity e = identity.findById(StationIdentityEntity.ID).orElseGet(StationIdentityEntity::new);
+                e.id = StationIdentityEntity.ID;
+                e.stationId = organization.stationId().toString();
+                e.branchId = organization.branch().id().toString();
+                e.prefix = organization.prefix();
+                identity.save(e);
+            }
+
+            public long cursor() {
+                return identity.findById(StationIdentityEntity.ID).map(e -> e.changeCursor).orElse(0L);
+            }
+
+            public void saveCursor(long cursor) {
+                identity.findById(StationIdentityEntity.ID).ifPresent(e -> {
+                    e.changeCursor = cursor;
+                    identity.save(e);
+                });
+            }
         };
+    }
+
+    /** On the station: stores what other stations of the branch did. Not written to the outbox: it is not ours. */
+    @Bean
+    StationUpload.Apply applyDownloadedChanges(PurchasePorts.ShiftRepository shifts, PurchasePorts.SellerRepository sellers,
+                                               PurchasePorts.PurchaseRepository purchases,
+                                               PurchasePorts.CashMovementRepository cash,
+                                               PurchasePorts.LedgerRepository ledger,
+                                               SmeltingService.SmeltingRepository lots) {
+        return new StationUpload.Apply(shifts, sellers, purchases, cash, ledger, lots, null);
     }
 
     public interface IdentityStore {
         void save(StationOrganization organization);
+
+        /** Last change of the cloud feed already applied; 0 before the first download. */
+        long cursor();
+
+        void saveCursor(long cursor);
     }
 }

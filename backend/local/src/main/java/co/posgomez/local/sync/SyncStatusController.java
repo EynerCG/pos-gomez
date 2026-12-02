@@ -22,7 +22,7 @@ class SyncStatusController {
 
     @GetMapping("/status")
     Status status() {
-        return new Status(true, synchronizer.pending(), status.lastSuccess(), status.lastError());
+        return new Status(true, synchronizer.pending(), synchronizer.rejected(), status.lastSuccess(), status.lastError());
     }
 
     @PostMapping("/now")
@@ -31,6 +31,7 @@ class SyncStatusController {
         return status();
     }
 
-    record Status(boolean localMode, long pendingChanges, Instant lastSync, String lastError) {
+    /** @param rejectedChanges changes the cloud rejected because of a conflict: someone must review them */
+    record Status(boolean localMode, long pendingChanges, long rejectedChanges, Instant lastSync, String lastError) {
     }
 }

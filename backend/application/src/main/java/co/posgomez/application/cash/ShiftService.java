@@ -49,7 +49,7 @@ public class ShiftService {
         }
         Shift shift = Shift.open(where.branchId(), where.stationId(), openingCash, who.userId(), clock.instant());
         shifts.save(shift);
-        changes.changed(ChangeLog.Entity.SHIFT, shift.id());
+        changes.changed(ChangeLog.Entity.SHIFT, shift.id(), shift.branchId());
         audit.record(who, shift.branchId(), "OPEN_SHIFT", "shift", shift.id(), "Base $" + openingCash.amount());
         return new Summary(shift, List.of(), openingCash);
     }
@@ -74,7 +74,7 @@ public class ShiftService {
         }
         CashMovement movement = CashMovement.of(shift, type, amount, null, note, who.userId(), clock.instant());
         cash.save(movement);
-        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, movement.id());
+        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, movement.id(), movement.branchId());
         audit.record(who, shift.branchId(), type.name(), "cash_movement", movement.id(), "$" + amount.amount() + " " + note);
         return movement;
     }
@@ -85,7 +85,7 @@ public class ShiftService {
         Money expected = CashMovement.expectedCash(shift, movements);
         Shift closed = shift.close(expected, counted, who.userId(), clock.instant());
         shifts.save(closed);
-        changes.changed(ChangeLog.Entity.SHIFT, closed.id());
+        changes.changed(ChangeLog.Entity.SHIFT, closed.id(), closed.branchId());
         audit.record(who, closed.branchId(), "CLOSE_SHIFT", "shift", closed.id(), "Esperado $" + expected.amount()
                 + ", contado $" + counted.amount() + ", diferencia $" + closed.difference());
         return new Summary(closed, movements, expected);

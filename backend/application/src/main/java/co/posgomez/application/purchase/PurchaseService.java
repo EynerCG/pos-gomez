@@ -137,11 +137,11 @@ public class PurchaseService {
         CashMovement.requireCashFor(shift, cash.byShift(shift.id()), purchase.paid());
 
         purchases.save(purchase);
-        changes.changed(ChangeLog.Entity.PURCHASE, purchase.id());
+        changes.changed(ChangeLog.Entity.PURCHASE, purchase.id(), purchase.branchId());
         CashMovement payment = CashMovement.of(shift, CashMovement.Type.PURCHASE_PAYMENT, purchase.paid(), purchase.id(),
                 purchase.number(), who.userId(), now);
         cash.save(payment);
-        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, payment.id());
+        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, payment.id(), payment.branchId());
         for (PurchaseLine line : lines) {
             recordLedger(purchase, line, LedgerMovement.Direction.IN, LedgerMovement.Type.PURCHASE, now);
         }
@@ -170,7 +170,7 @@ public class PurchaseService {
         }
         Seller seller = Seller.create(data.documentType(), data.documentNumber(), data.name(), data.phone(), true, now);
         sellers.save(seller);
-        changes.changed(ChangeLog.Entity.SELLER, seller.id());
+        changes.changed(ChangeLog.Entity.SELLER, seller.id(), null);
         audit.record(who, null, "CREATE_SELLER", "seller", seller.id(), seller.documentType() + " " + seller.documentNumber());
         return seller;
     }
@@ -192,7 +192,7 @@ public class PurchaseService {
         LedgerMovement movement = LedgerMovement.of(purchase.branchId(), line.karatId(), line.purity(), line.netGrams(),
                 line.fineGrams(), direction, type, purchase.id(), at);
         ledger.save(movement);
-        changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, movement.id());
+        changes.changed(ChangeLog.Entity.LEDGER_MOVEMENT, movement.id(), movement.branchId());
     }
 
     // ---------- Void ----------
@@ -208,11 +208,11 @@ public class PurchaseService {
         Purchase voided = purchase.voided(reason, who.userId(), now);
         Shift shift = shifts.requireOpen(who, purchase.branchId());
         purchases.save(voided);
-        changes.changed(ChangeLog.Entity.PURCHASE, voided.id());
+        changes.changed(ChangeLog.Entity.PURCHASE, voided.id(), voided.branchId());
         CashMovement back = CashMovement.of(shift, CashMovement.Type.PURCHASE_VOID_RETURN, purchase.paid(), purchase.id(),
                 "Anulación " + purchase.number(), who.userId(), now);
         cash.save(back);
-        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, back.id());
+        changes.changed(ChangeLog.Entity.CASH_MOVEMENT, back.id(), back.branchId());
         for (PurchaseLine line : purchase.lines()) {
             recordLedger(purchase, line, LedgerMovement.Direction.OUT, LedgerMovement.Type.PURCHASE_VOID, now);
         }

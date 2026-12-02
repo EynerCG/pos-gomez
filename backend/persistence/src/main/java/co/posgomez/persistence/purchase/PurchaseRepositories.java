@@ -124,6 +124,10 @@ public class PurchaseRepositories {
                 lines.assignToLot(lineIds.stream().map(UUID::toString).toList(), lotId.toString());
             }
 
+            public Optional<UUID> lotOfLine(UUID lineId) {
+                return lines.findById(lineId.toString()).map(l -> l.lotId).map(UUID::fromString);
+            }
+
             public boolean anyLineInLot(UUID purchaseId) {
                 return lines.existsByPurchaseIdAndLotIdIsNotNull(purchaseId.toString());
             }

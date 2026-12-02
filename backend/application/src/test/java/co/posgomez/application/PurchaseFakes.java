@@ -47,7 +47,7 @@ public final class PurchaseFakes {
     public static final class Changes implements ChangeLog {
         public final List<String> recorded = new ArrayList<>();
 
-        public void changed(Entity entity, UUID id) { recorded.add(entity.name()); }
+        public void changed(Entity entity, UUID id, UUID branchId) { recorded.add(entity.name()); }
     }
 
     public static final class Sellers implements PurchasePorts.SellerRepository {
@@ -82,6 +82,10 @@ public final class PurchaseFakes {
 
         public void assignToLot(java.util.Collection<UUID> lineIds, UUID lotId) {
             lineIds.forEach(id -> lotOfLine.put(id, lotId));
+        }
+
+        public Optional<UUID> lotOfLine(UUID lineId) {
+            return Optional.ofNullable(lotOfLine.get(lineId));
         }
 
         public boolean anyLineInLot(UUID purchaseId) {

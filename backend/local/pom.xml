@@ -12,11 +12,6 @@
 
     <artifactId>local</artifactId>
 
-    <properties>
-        <!-- Debt (ADR-009): the cloud sync loop has no tests against a simulated cloud yet.
-             Raised to 0.70 in milestone 10 (full sync). -->
-        <coverage.minimum>0.40</coverage.minimum>
-    </properties>
     <name>local</name>
     <description>Station server (PC): SQLite and sync with the cloud. Works without internet.</description>
 

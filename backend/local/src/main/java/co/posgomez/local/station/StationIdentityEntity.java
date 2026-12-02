@@ -24,6 +24,9 @@ public class StationIdentityEntity {
     @Column(name = "prefix", length = 6, nullable = false)
     String prefix;
 
+    @Column(name = "change_cursor", nullable = false)
+    long changeCursor;
+
     protected StationIdentityEntity() {
     }
 }
