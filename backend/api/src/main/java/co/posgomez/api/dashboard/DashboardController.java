@@ -1,9 +1,11 @@
 package co.posgomez.api.dashboard;
 
+import co.posgomez.application.dashboard.AnalyticsService;
 import co.posgomez.application.dashboard.DashboardService;
 import co.posgomez.application.gold.GoldPorts;
 import co.posgomez.application.gold.SettingsService;
 import co.posgomez.application.purchase.PurchasePorts;
+import co.posgomez.application.security.SecurityPorts;
 import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.domain.security.Scope;
 import org.springframework.context.annotation.Bean;
@@ -27,9 +29,25 @@ import java.util.UUID;
 class DashboardController {
 
     private final DashboardService dashboard;
+    private final AnalyticsService analytics;
 
-    DashboardController(DashboardService dashboard) {
+    DashboardController(DashboardService dashboard, AnalyticsService analytics) {
         this.dashboard = dashboard;
+        this.analytics = analytics;
+    }
+
+    /**
+     * Business analytics for a range of days compared with the previous range of the same length.
+     *
+     * @param branchId only for the owner; empty to add up every branch
+     */
+    @GetMapping("/analytics")
+    @Transactional(readOnly = true)
+    AnalyticsService.Analytics analytics(Scope who,
+                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                                         @RequestParam(required = false) UUID branchId) {
+        return analytics.build(who, from, to, branchId);
     }
 
     /**
@@ -72,6 +90,14 @@ class DashboardController {
                                           SmeltingService.SmeltingRepository lots, GoldPorts.KaratRepository karats,
                                           SettingsService settings, Clock clock) {
             return new DashboardService(purchases, ledger, shifts, cash, lots, karats, settings, clock);
+        }
+
+        @Bean
+        AnalyticsService analyticsService(PurchasePorts.PurchaseRepository purchases, PurchasePorts.SellerRepository sellers,
+                                          PurchasePorts.ShiftRepository shifts, PurchasePorts.CashMovementRepository cash,
+                                          SmeltingService.SmeltingRepository lots, GoldPorts.QuoteRepository quotes,
+                                          SecurityPorts.BranchRepository branches, SettingsService settings, Clock clock) {
+            return new AnalyticsService(purchases, sellers, shifts, cash, lots, quotes, branches, settings, clock);
         }
     }
 }

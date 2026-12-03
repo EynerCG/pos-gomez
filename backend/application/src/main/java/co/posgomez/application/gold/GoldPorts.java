@@ -6,6 +6,7 @@ import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.ReferenceQuote;
 import co.posgomez.domain.gold.Settings;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +34,9 @@ public final class GoldPorts {
         Optional<ReferenceQuote> byId(UUID id);
 
         Optional<ReferenceQuote> latest();
+
+        /** Quotes taken in [from, to), oldest first. */
+        List<ReferenceQuote> between(Instant from, Instant to);
     }
 
     public interface BuyRateRepository {

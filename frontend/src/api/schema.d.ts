@@ -932,6 +932,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -1868,6 +1884,151 @@ export interface components {
             karatCode?: string;
             grams?: number;
             fineGrams?: number;
+        };
+        Analytics: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: date */
+            previousFrom?: string;
+            /** Format: date */
+            previousTo?: string;
+            /** Format: uuid */
+            branchId?: string;
+            current?: components["schemas"]["Kpis"];
+            previous?: components["schemas"]["Kpis"];
+            daily?: components["schemas"]["DayPoint"][];
+            karats?: components["schemas"]["KaratMix"][];
+            goldTypes?: components["schemas"]["TypeMix"][];
+            branches?: components["schemas"]["BranchMix"][];
+            hours?: components["schemas"]["HourCell"][];
+            topSellers?: components["schemas"]["TopSeller"][];
+            smelting?: components["schemas"]["Smelting"];
+            vault?: components["schemas"]["VaultAge"][];
+            cash?: components["schemas"]["Cash"];
+            currentMarketPrice?: number;
+            /** Format: date-time */
+            generatedAt?: string;
+        };
+        BranchMix: {
+            /** Format: uuid */
+            branchId?: string;
+            branch?: string;
+            /** Format: int32 */
+            purchases?: number;
+            paid?: number;
+            fineGrams?: number;
+        };
+        Cash: {
+            /** Format: int32 */
+            openShifts?: number;
+            expectedCash?: number;
+            /** Format: int32 */
+            closedShifts?: number;
+            shortages?: number;
+            surpluses?: number;
+        };
+        DayPoint: {
+            /** Format: date */
+            day?: string;
+            /** Format: int32 */
+            purchases?: number;
+            paid?: number;
+            fineGrams?: number;
+            marketPrice?: number;
+        };
+        HourCell: {
+            /** Format: int32 */
+            weekday?: number;
+            /** Format: int32 */
+            hour?: number;
+            /** Format: int32 */
+            purchases?: number;
+            paid?: number;
+        };
+        KaratMix: {
+            karatCode?: string;
+            /** Format: int32 */
+            lines?: number;
+            netGrams?: number;
+            fineGrams?: number;
+            paid?: number;
+            paidPerNetGram?: number;
+            marginPercent?: number;
+        };
+        Kpis: {
+            /** Format: int32 */
+            purchases?: number;
+            /** Format: int32 */
+            voided?: number;
+            paid?: number;
+            netGrams?: number;
+            fineGrams?: number;
+            averageTicket?: number;
+            paidPerFineGram?: number;
+            marketValue?: number;
+            margin?: number;
+            marginPercent?: number;
+            /** Format: int32 */
+            sellers?: number;
+            /** Format: int32 */
+            newSellers?: number;
+            /** Format: int32 */
+            returningSellers?: number;
+            /** Format: int32 */
+            adjustedLines?: number;
+            averageAdjustmentPercent?: number;
+            /** Format: int32 */
+            expiredRatePurchases?: number;
+        };
+        Smelting: {
+            /** Format: int32 */
+            lots?: number;
+            /** Format: int32 */
+            inCrucible?: number;
+            /** Format: int32 */
+            smelted?: number;
+            /** Format: int32 */
+            sold?: number;
+            /** Format: int32 */
+            cancelled?: number;
+            inputNetGrams?: number;
+            grainGrams?: number;
+            averageLossPercent?: number;
+            /** Format: int32 */
+            lossAboveTolerance?: number;
+            soldCost?: number;
+            received?: number;
+            profit?: number;
+            profitPercent?: number;
+        };
+        TopSeller: {
+            /** Format: uuid */
+            sellerId?: string;
+            name?: string;
+            /** Format: int32 */
+            purchases?: number;
+            paid?: number;
+            fineGrams?: number;
+            /** Format: date-time */
+            lastPurchaseAt?: string;
+            isNew?: boolean;
+        };
+        TypeMix: {
+            /** @enum {string} */
+            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            /** Format: int32 */
+            lines?: number;
+            fineGrams?: number;
+            paid?: number;
+        };
+        VaultAge: {
+            bucket?: string;
+            /** Format: int32 */
+            items?: number;
+            fineGrams?: number;
+            cost?: number;
         };
         Me: {
             /** Format: uuid */
@@ -3425,6 +3586,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DashboardView"];
+                };
+            };
+        };
+    };
+    analytics: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                branchId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Analytics"];
                 };
             };
         };

@@ -47,7 +47,7 @@ export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: R
         <h2 className="text-[15px] font-bold text-ink">{title}</h2>
         {hint && <p className="text-sm text-ink-2 mt-0.5">{hint}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   )
 }

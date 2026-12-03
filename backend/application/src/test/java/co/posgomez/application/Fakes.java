@@ -160,6 +160,11 @@ public final class Fakes {
         public Optional<ReferenceQuote> latest() {
             return data.isEmpty() ? Optional.empty() : Optional.of(data.getLast());
         }
+
+        public List<ReferenceQuote> between(Instant from, Instant to) {
+            return data.stream().filter(q -> !q.quotedAt().isBefore(from) && q.quotedAt().isBefore(to))
+                    .sorted(Comparator.comparing(ReferenceQuote::quotedAt)).toList();
+        }
     }
 
     public static final class BuyRates implements GoldPorts.BuyRateRepository {

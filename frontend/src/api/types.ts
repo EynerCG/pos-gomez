@@ -23,6 +23,27 @@ export type CashMovement = Schemas['CashMovementView']
 export type Dashboard = Schemas['DashboardView']
 export type ReportView = Schemas['ReportView']
 
+/**
+ * The backend always sends every field of these records; OpenAPI marks them optional only because Java records carry
+ * no "required" annotation. Figures that need a quote or a sale (margin, market price, profit percent…) can be null.
+ */
+type Filled<T> = T extends (infer U)[] ? Filled<U>[] : T extends object ? { [K in keyof T]-?: Filled<NonNullable<T[K]>> } : T
+type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null }
+type AnalyticsKpis = Nullable<
+  Filled<Schemas['Kpis']>,
+  'averageTicket' | 'paidPerFineGram' | 'marketValue' | 'margin' | 'marginPercent' | 'averageAdjustmentPercent'
+>
+/** GET /api/dashboard/analytics */
+export type Analytics = Omit<Filled<Schemas['Analytics']>, 'current' | 'previous' | 'daily' | 'karats' | 'smelting' | 'currentMarketPrice' | 'topSellers'> & {
+  current: AnalyticsKpis
+  previous: AnalyticsKpis
+  daily: Nullable<Filled<Schemas['DayPoint']>, 'marketPrice'>[]
+  karats: Nullable<Filled<Schemas['KaratMix']>, 'paidPerNetGram' | 'marginPercent'>[]
+  smelting: Nullable<Filled<Schemas['Smelting']>, 'averageLossPercent' | 'profitPercent'>
+  topSellers: Nullable<Filled<Schemas['TopSeller']>, 'lastPurchaseAt'>[]
+  currentMarketPrice: number | null
+}
+
 export type GoldType = NonNullable<LineBody['goldType']>
 export type WeightUnit = NonNullable<LineBody['weightUnit']>
 export type DocumentType = NonNullable<Schemas['SellerBody']['documentType']>

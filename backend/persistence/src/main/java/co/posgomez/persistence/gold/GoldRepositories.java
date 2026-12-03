@@ -85,6 +85,11 @@ public class GoldRepositories {
             public Optional<ReferenceQuote> latest() {
                 return jpa.findFirstByOrderByQuotedAtMsDesc().map(GoldRepositories::quote);
             }
+
+            public java.util.List<ReferenceQuote> between(java.time.Instant from, java.time.Instant to) {
+                return jpa.findByQuotedAtMsGreaterThanEqualAndQuotedAtMsLessThanOrderByQuotedAtMsAsc(from.toEpochMilli(),
+                        to.toEpochMilli()).stream().map(GoldRepositories::quote).toList();
+            }
         };
     }
 

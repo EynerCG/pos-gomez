@@ -32,7 +32,7 @@ java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos e
 
 ### Frontend (Gómez Oro)
 
-Pantallas en React con la identidad «esmeralda y oro»: comprar oro (varias compras en pestañas, peso en gramos, castellanos o tomines, F2 agrega línea y Ctrl+Enter paga), turno y caja, bóveda, fundición (armar lote desde la bóveda, pesar el grano, ensayo, venta a la fundidora o C.I., anulación y trazabilidad hasta cada compra y vendedor), tablero, tarifas (el dueño consulta el mercado y aplica las tarifas) y reportes con Excel, y sedes (solo el dueño). La cinta de arriba muestra el oro fino por gramo, tomín, castellano, onza troy o libra (500 g). Se adapta a celular con menú desplegable, tiene tema claro y oscuro, y el comprobante se imprime en papel de 80 mm.
+Pantallas en React con la identidad «esmeralda y oro»: comprar oro (varias compras en pestañas, peso en gramos, castellanos o tomines, F2 agrega línea y Ctrl+Enter paga), turno y caja, bóveda, fundición (armar lote desde la bóveda, pesar el grano, ensayo, venta a la fundidora o C.I., anulación y trazabilidad hasta cada compra y vendedor), tablero (periodo comparado con el anterior, margen frente al mercado, compras por día y por ley, vendedores nuevos y recurrentes, horas de más compras, fundición, oro quieto en bóveda, caja y alertas), tarifas (el dueño consulta el mercado y aplica las tarifas) y reportes con Excel, y sedes (solo el dueño). La cinta de arriba muestra el oro fino por gramo, tomín, castellano, onza troy o libra (500 g). Se adapta a celular con menú desplegable, tiene tema claro y oscuro, y el comprobante se imprime en papel de 80 mm.
 
 ```powershell
 cd frontend; npm install
@@ -91,6 +91,7 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
   - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia), `/cancel` (deshacer antes de fundir)
 - **Dashboard:** `GET /api/dashboard?branchId=…&day=AAAA-MM-DD` (compras del día, bóveda, efectivo en turnos y último lote).
+- **Analítica del tablero:** `GET /api/dashboard/analytics?from=AAAA-MM-DD&to=AAAA-MM-DD&branchId=…` (hasta 366 días; indicadores del rango y del rango anterior de igual duración, margen valorando el oro fino al precio de referencia vigente en cada compra, serie diaria, mezcla por ley, tipo y sede, mapa día×hora, mejores vendedores, fundición, antigüedad de la bóveda y caja).
 - **Unidades de peso** (gramo, castellano, tomín, real y onza troy):
   - Todo se guarda en gramos (miligramos en la base). Las demás unidades sirven para pesar y para mostrar.
   - Equivalencias por defecto del Banco de la República: castellano 4,6 g, tomín 0,575 g, real 0,287 g. El dueño las cambia en `PUT /api/settings` (`weights`). La onza troy es fija: 31,1034768 g.
