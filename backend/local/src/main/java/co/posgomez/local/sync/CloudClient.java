@@ -1,5 +1,6 @@
 package co.posgomez.local.sync;
 
+import co.posgomez.local.station.StationCredentialsConfig;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -8,26 +9,28 @@ import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 
-/** HTTP client to the cloud API. Short timeouts: without internet it must fail fast. */
+/**
+ * HTTP client to the cloud API. Short timeouts: without internet it must fail fast. The station id and secret
+ * are read on every request from the protected store, so replacing them takes effect without a restart.
+ */
 @Component
 class CloudClient {
 
     private final RestClient client;
 
-    /**
-     * @param stationId     identifier the cloud gave when registering this station (POS_STATION_ID)
-     * @param stationSecret secret the cloud gave when registering it (POS_STATION_SECRET); without it the cloud
-     *                      answers 401
-     */
-    CloudClient(@Value("${pos.cloud.url}") String cloudUrl, @Value("${pos.station.id:}") String stationId,
-                @Value("${pos.station.secret:}") String stationSecret) {
+    CloudClient(@Value("${pos.cloud.url}") String cloudUrl, StationCredentialsConfig.Current credentials) {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(5));
         // The cloud on Render Free can take up to a minute to wake up.
         factory.setReadTimeout(Duration.ofSeconds(70));
         this.client = RestClient.builder().baseUrl(cloudUrl).requestFactory(factory)
-                .defaultHeader("X-Station-Id", stationId)
-                .defaultHeader("X-Station-Secret", stationSecret)
+                .requestInterceptor((request, body, execution) -> {
+                    credentials.get().ifPresent(c -> {
+                        request.getHeaders().set("X-Station-Id", c.stationId());
+                        request.getHeaders().set("X-Station-Secret", c.secret());
+                    });
+                    return execution.execute(request, body);
+                })
                 .build();
     }
 

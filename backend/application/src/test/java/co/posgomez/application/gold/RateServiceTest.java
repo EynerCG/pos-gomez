@@ -124,7 +124,7 @@ class RateServiceTest {
         StationRates received = new StationRates(service.karats(), List.of(rate), settings.get());
         apply.apply(received);
         apply.apply(received);
-        assertThat(stationRates.history(k18.id(), 10)).hasSize(1);
+        assertThat(stationRates.history(k18.id(), co.posgomez.application.Page.first(10))).hasSize(1);
         assertThat(stationSettings.get()).isPresent();
     }
 }

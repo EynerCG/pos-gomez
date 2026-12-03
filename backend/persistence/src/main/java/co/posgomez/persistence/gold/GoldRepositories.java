@@ -1,5 +1,6 @@
 package co.posgomez.persistence.gold;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.gold.GoldPorts;
 import co.posgomez.domain.common.Money;
 import co.posgomez.domain.common.Purity;
@@ -109,8 +110,9 @@ public class GoldRepositories {
                         .map(GoldRepositories::buyRate);
             }
 
-            public List<BuyRate> history(UUID karatId, int limit) {
-                return jpa.findByKaratIdOrderByEffectiveFromMsDescIdDesc(karatId.toString(), PageRequest.of(0, limit))
+            public List<BuyRate> history(UUID karatId, Page page) {
+                return jpa.findByKaratIdOrderByEffectiveFromMsDescIdDesc(karatId.toString(),
+                        PageRequest.of(page.number(), page.size()))
                         .stream().map(GoldRepositories::buyRate).toList();
             }
 

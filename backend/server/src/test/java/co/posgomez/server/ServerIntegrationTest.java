@@ -32,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @Testcontainers
+@org.springframework.context.annotation.Import(ServerIntegrationTest.FailingController.class)
 class ServerIntegrationTest {
 
     @Container
@@ -97,10 +98,45 @@ class ServerIntegrationTest {
             mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(wrong))
                     .andExpect(status().isUnauthorized());
         }
+        // The audit log goes page by page: page 0 and page 1 do not repeat entries.
+        String first = mvc.perform(withToken(get("/api/audit?limit=2&page=0"), owner)).andReturn().getResponse()
+                .getContentAsString();
+        String second = mvc.perform(withToken(get("/api/audit?limit=2&page=1"), owner)).andReturn().getResponse()
+                .getContentAsString();
+        List<String> firstIds = JsonPath.read(first, "$[*].id");
+        List<String> secondIds = JsonPath.read(second, "$[*].id");
+        assertThat(firstIds).hasSize(2);
+        assertThat(secondIds).hasSize(2).doesNotContainAnyElementsOf(firstIds);
+        mvc.perform(withToken(get("/api/audit?page=-1"), owner)).andExpect(status().isConflict());
         // Locked: not even the right password works.
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\": \"locked\", \"password\": \"pass-locked\"}"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void manyFailuresFromOneAddressGive429() throws Exception {
+        String wrong = "{\"username\": \"nobody-%d\", \"password\": \"incorrect\"}";
+        for (int i = 0; i < co.posgomez.application.security.LoginThrottle.MAX_FAILURES; i++) {
+            mvc.perform(post("/api/auth/login").with(from("10.20.30.40")).contentType(MediaType.APPLICATION_JSON)
+                            .content(wrong.formatted(i)))
+                    .andExpect(status().isUnauthorized());
+        }
+        // Blocked even with the right password; another address is not.
+        mvc.perform(post("/api/auth/login").with(from("10.20.30.40")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"owner\", \"password\": \"owner-password\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().exists("Retry-After"));
+        mvc.perform(post("/api/auth/login").with(from("10.20.30.41")).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\": \"owner\", \"password\": \"owner-password\"}"))
+                .andExpect(status().isOk());
+    }
+
+    static org.springframework.test.web.servlet.request.RequestPostProcessor from(String address) {
+        return request -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
     }
 
     @Test
@@ -339,6 +375,46 @@ class ServerIntegrationTest {
         String id = JsonPath.read(created, "$.id");
         mvc.perform(withToken(get("/api/purchases/" + id + "/receipt"), owner))
                 .andExpect(jsonPath("$.netWeights[0]").value("1 castellano 7 tomines"));
+    }
+
+    @Test
+    void monitoringRequestIdsAndUnexpectedErrors() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Monitoreo");
+        create(owner, "/api/stations", "{\"name\": \"Caja monitoreo\", \"branchId\": \"" + branch + "\", \"prefix\": \"MO\"}");
+
+        // The id the frontend sends comes back; without one, a new id is generated.
+        mvc.perform(withToken(get("/api/monitoring"), owner).header("X-Request-Id", "pantalla-1234"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Request-Id", "pantalla-1234"))
+                .andExpect(jsonPath("$.staleAfterHours").value(24))
+                .andExpect(jsonPath("$.attention").value(true))
+                .andExpect(jsonPath("$.stations[?(@.prefix == 'MO')].stale").value(org.hamcrest.Matchers.contains(true)));
+        mvc.perform(withToken(get("/api/monitoring"), owner).header("X-Request-Id", "abc"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Request-Id", org.hamcrest.Matchers.matchesPattern("[0-9a-f-]{36}")));
+
+        // An unexpected error answers 500 with the request id and is counted.
+        mvc.perform(withToken(get("/api/test/failure"), owner).header("X-Request-Id", "falla-0001"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.requestId").value("falla-0001"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("falla-0001")));
+        mvc.perform(withToken(get("/api/monitoring"), owner))
+                .andExpect(jsonPath("$.errorsLastDay").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.lastError.requestId").value("falla-0001"))
+                .andExpect(jsonPath("$.lastError.type").value("IllegalStateException"));
+        // Spring's own errors keep their status: a malformed id is 400, not 500.
+        mvc.perform(withToken(get("/api/purchases/no-es-un-uuid"), owner)).andExpect(status().isBadRequest());
+    }
+
+    /** Only in tests: an endpoint that always fails. */
+    @org.springframework.web.bind.annotation.RestController
+    static class FailingController {
+        @org.springframework.web.bind.annotation.GetMapping("/api/test/failure")
+        String fail() {
+            throw new IllegalStateException("falla de prueba");
+        }
     }
 
     @Test

@@ -1,5 +1,6 @@
 package co.posgomez.application.purchase;
 
+import co.posgomez.application.Page;
 import co.posgomez.domain.cash.CashMovement;
 import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.ledger.LedgerMovement;
@@ -28,7 +29,7 @@ public final class PurchasePorts {
         Optional<Seller> byDocument(Seller.DocumentType type, String number);
 
         /** Sellers whose name or document contains the text (case ignored), by name. */
-        List<Seller> search(String text, int limit);
+        List<Seller> search(String text, Page page);
     }
 
     public interface PurchaseRepository {
@@ -44,7 +45,7 @@ public final class PurchasePorts {
          *
          * @param branchId null for every branch
          */
-        List<Purchase> latest(UUID branchId, int limit);
+        List<Purchase> latest(UUID branchId, Page page);
 
         /**
          * Purchases created in [from, to).
@@ -87,7 +88,7 @@ public final class PurchasePorts {
         List<Shift> allOpen(UUID branchId);
 
         /** Open and closed shifts, most recent first. @param branchId null for every branch */
-        List<Shift> latest(UUID branchId, int limit);
+        List<Shift> latest(UUID branchId, Page page);
 
         /** Shifts opened in [from, to). @param branchId null for every branch */
         List<Shift> between(UUID branchId, Instant from, Instant to);

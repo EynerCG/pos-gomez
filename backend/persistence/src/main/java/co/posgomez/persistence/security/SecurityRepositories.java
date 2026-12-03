@@ -1,5 +1,6 @@
 package co.posgomez.persistence.security;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.security.SecurityPorts;
 import co.posgomez.domain.security.AuditEntry;
 import co.posgomez.domain.security.Branch;
@@ -153,8 +154,8 @@ public class SecurityRepositories {
                 jpa.save(e);
             }
 
-            public List<AuditEntry> latest(int limit) {
-                return jpa.findAllByOrderByOccurredAtMsDesc(PageRequest.of(0, limit)).stream()
+            public List<AuditEntry> latest(Page page) {
+                return jpa.findAllByOrderByOccurredAtMsDesc(PageRequest.of(page.number(), page.size())).stream()
                         .map(e -> new AuditEntry(uuid(e.id), instant(e.occurredAtMs), uuid(e.userId), uuid(e.branchId),
                                 e.action, e.entity, uuid(e.entityId), e.detail))
                         .toList();

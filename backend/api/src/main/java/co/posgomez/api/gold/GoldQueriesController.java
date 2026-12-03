@@ -54,8 +54,9 @@ class GoldQueriesController {
 
     @GetMapping("/gold/rates/{karatId}/history")
     @Transactional(readOnly = true)
-    List<GoldViews.RateView> history(@PathVariable UUID karatId, @RequestParam(defaultValue = "50") int limit) {
-        return rates.history(karatId, limit).stream().map(GoldViews.RateView::of).toList();
+    List<GoldViews.RateView> history(@PathVariable UUID karatId, @RequestParam(defaultValue = "50") int limit,
+                                     @RequestParam(defaultValue = "0") int page) {
+        return rates.history(karatId, page, limit).stream().map(GoldViews.RateView::of).toList();
     }
 
     @GetMapping("/gold/quotes/latest")

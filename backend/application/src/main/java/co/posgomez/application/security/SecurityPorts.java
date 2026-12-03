@@ -1,5 +1,6 @@
 package co.posgomez.application.security;
 
+import co.posgomez.application.Page;
 import co.posgomez.domain.security.AuditEntry;
 import co.posgomez.domain.security.Branch;
 import co.posgomez.domain.security.Station;
@@ -68,7 +69,7 @@ public final class SecurityPorts {
         void record(AuditEntry entry);
 
         /** Most recent first. */
-        List<AuditEntry> latest(int limit);
+        List<AuditEntry> latest(Page page);
     }
 
     /** Password hashing (Argon2 in the adapter). */

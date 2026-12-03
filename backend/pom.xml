@@ -34,6 +34,7 @@
         <bouncycastle.version>1.87</bouncycastle.version>
         <archunit.version>1.5.1</archunit.version>
         <fastexcel.version>0.20.3</fastexcel.version>
+        <jna.version>5.17.0</jna.version>
         <jacoco.version>0.8.16</jacoco.version>
         <spotless.version>3.12.0</spotless.version>
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
@@ -77,6 +78,11 @@
                 <groupId>org.dhatim</groupId>
                 <artifactId>fastexcel-reader</artifactId>
                 <version>${fastexcel.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.java.dev.jna</groupId>
+                <artifactId>jna-platform</artifactId>
+                <version>${jna.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>

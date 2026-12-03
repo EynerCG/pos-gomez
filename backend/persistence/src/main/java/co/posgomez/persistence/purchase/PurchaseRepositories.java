@@ -1,5 +1,6 @@
 package co.posgomez.persistence.purchase;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.purchase.PurchasePorts;
 import co.posgomez.domain.cash.CashMovement;
 import co.posgomez.domain.cash.Shift;
@@ -52,8 +53,8 @@ public class PurchaseRepositories {
                 return jpa.findById(id.toString()).map(PurchaseRepositories::seller);
             }
 
-            public List<Seller> search(String text, int limit) {
-                return jpa.search(text.toLowerCase(java.util.Locale.ROOT), PageRequest.of(0, limit)).stream()
+            public List<Seller> search(String text, Page page) {
+                return jpa.search(text.toLowerCase(java.util.Locale.ROOT), PageRequest.of(page.number(), page.size())).stream()
                         .map(PurchaseRepositories::seller).toList();
             }
 
@@ -103,8 +104,8 @@ public class PurchaseRepositories {
                 return jpa.findByIdempotencyKey(key.toString()).map(e -> purchase(e, lines));
             }
 
-            public List<Purchase> latest(UUID branchId, int limit) {
-                PageRequest page = PageRequest.of(0, limit);
+            public List<Purchase> latest(UUID branchId, Page p) {
+                PageRequest page = PageRequest.of(p.number(), p.size());
                 List<PurchaseEntity> found = branchId == null ? jpa.findAllByOrderByCreatedAtMsDesc(page)
                         : jpa.findByBranchIdOrderByCreatedAtMsDesc(branchId.toString(), page);
                 return found.stream().map(e -> purchase(e, lines)).toList();
@@ -175,8 +176,8 @@ public class PurchaseRepositories {
                 return jpa.findById(id.toString()).map(PurchaseRepositories::shift);
             }
 
-            public List<Shift> latest(UUID branchId, int limit) {
-                PageRequest page = PageRequest.of(0, limit);
+            public List<Shift> latest(UUID branchId, Page p) {
+                PageRequest page = PageRequest.of(p.number(), p.size());
                 return (branchId == null ? jpa.findAllByOrderByOpenedAtMsDesc(page)
                         : jpa.findByBranchIdOrderByOpenedAtMsDesc(branchId.toString(), page))
                         .stream().map(PurchaseRepositories::shift).toList();

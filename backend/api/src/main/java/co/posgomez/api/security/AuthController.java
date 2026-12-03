@@ -2,6 +2,9 @@ package co.posgomez.api.security;
 
 import co.posgomez.application.security.OrganizationService;
 import co.posgomez.application.security.SessionService;
+import co.posgomez.application.security.AuthenticationFailedException;
+import co.posgomez.application.security.LoginThrottle;
+import jakarta.servlet.http.HttpServletRequest;
 import co.posgomez.domain.security.Role;
 import co.posgomez.domain.security.Scope;
 import co.posgomez.domain.security.User;
@@ -29,16 +32,28 @@ class AuthController {
 
     private final SessionService sessions;
     private final OrganizationService organization;
+    private final LoginThrottle throttle;
 
-    AuthController(SessionService sessions, OrganizationService organization) {
+    AuthController(SessionService sessions, OrganizationService organization, LoginThrottle throttle) {
         this.sessions = sessions;
         this.organization = organization;
+        this.throttle = throttle;
     }
 
-    /** Not @Transactional: a failed login must store the attempt even though it answers 401. */
+    /**
+     * Not @Transactional: a failed login must store the attempt even though it answers 401. Too many failures
+     * from the same address answer 429 before checking the password.
+     */
     @PostMapping("/login")
-    LoginResponse login(@Valid @RequestBody Credentials body) {
-        return LoginResponse.of(sessions.login(body.username(), body.password()));
+    LoginResponse login(@Valid @RequestBody Credentials body, HttpServletRequest request) {
+        String address = request.getRemoteAddr();
+        throttle.check(address);
+        try {
+            return LoginResponse.of(sessions.login(body.username(), body.password()));
+        } catch (AuthenticationFailedException e) {
+            throttle.failed(address);
+            throw e;
+        }
     }
 
     @PostMapping("/refresh")

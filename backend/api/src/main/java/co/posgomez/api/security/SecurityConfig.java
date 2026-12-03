@@ -4,6 +4,7 @@ import co.posgomez.application.security.AuditLog;
 import co.posgomez.application.security.OrganizationService;
 import co.posgomez.application.security.SecurityPorts;
 import co.posgomez.application.security.SessionService;
+import co.posgomez.application.security.LoginThrottle;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -127,6 +128,11 @@ public class SecurityConfig {
     SessionService sessionService(SecurityPorts.UserRepository users, SecurityPorts.SessionRepository sessions,
                                   SecurityPorts.PasswordHasher hasher, SecurityPorts.TokenIssuer issuer, Clock clock) {
         return new SessionService(users, sessions, hasher, issuer, clock);
+    }
+
+    @Bean
+    LoginThrottle loginThrottle(Clock clock) {
+        return new LoginThrottle(clock);
     }
 
     @Bean

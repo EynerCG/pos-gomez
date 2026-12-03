@@ -127,8 +127,8 @@ public final class Fakes {
 
         public void record(AuditEntry e) { data.add(e); }
 
-        public List<AuditEntry> latest(int limit) {
-            return data.reversed().stream().limit(limit).toList();
+        public List<AuditEntry> latest(co.posgomez.application.Page page) {
+            return data.reversed().stream().skip(page.offset()).limit(page.size()).toList();
         }
     }
 
@@ -168,11 +168,12 @@ public final class Fakes {
         public void save(BuyRate r) { data.add(r); }
 
         public Optional<BuyRate> current(UUID karatId) {
-            return history(karatId, 1).stream().findFirst();
+            return history(karatId, co.posgomez.application.Page.first(1)).stream().findFirst();
         }
 
-        public List<BuyRate> history(UUID karatId, int limit) {
-            return data.reversed().stream().filter(r -> r.karatId().equals(karatId)).limit(limit).toList();
+        public List<BuyRate> history(UUID karatId, co.posgomez.application.Page page) {
+            return data.reversed().stream().filter(r -> r.karatId().equals(karatId)).skip(page.offset())
+                    .limit(page.size()).toList();
         }
 
         public boolean exists(UUID id) { return data.stream().anyMatch(r -> r.id().equals(id)); }

@@ -1,5 +1,6 @@
 package co.posgomez.application.gold;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.NotFoundException;
 import co.posgomez.application.security.AuditLog;
 import co.posgomez.domain.common.BusinessRuleException;
@@ -163,8 +164,13 @@ public class RateService {
     }
 
     public List<BuyRate> history(UUID karatId, int limit) {
+        return history(karatId, 0, limit);
+    }
+
+    /** Newest first, a page at a time (up to 500 per page). */
+    public List<BuyRate> history(UUID karatId, int page, int size) {
         karat(karatId);
-        return rates.history(karatId, Math.clamp(limit, 1, 500));
+        return rates.history(karatId, Page.of(page, size, 500));
     }
 
     /**

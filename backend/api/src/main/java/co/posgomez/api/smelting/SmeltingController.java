@@ -66,8 +66,8 @@ class SmeltingController {
     @GetMapping("/lots")
     @Transactional(readOnly = true)
     List<LotView> latest(Scope who, @RequestParam(required = false) UUID branchId,
-                         @RequestParam(defaultValue = "50") int limit) {
-        return smelting.latest(who, branchId, limit).stream().map(LotView::of).toList();
+                         @RequestParam(defaultValue = "50") int limit, @RequestParam(defaultValue = "0") int page) {
+        return smelting.latest(who, branchId, page, limit).stream().map(LotView::of).toList();
     }
 
     @GetMapping("/lots/{id}")

@@ -1,5 +1,6 @@
 package co.posgomez.application.purchase;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.ChangeLog;
 import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
@@ -116,11 +117,16 @@ public class PurchaseService {
 
     /** By name or document, for the counter search box. */
     public List<Seller> searchSellers(Scope who, String text, int limit) {
+        return searchSellers(who, text, 0, limit);
+    }
+
+    /** A page at a time (up to 100 per page). */
+    public List<Seller> searchSellers(Scope who, String text, int page, int size) {
         who.require(Permission.OPERATE);
         if (text == null || text.strip().length() < 2) {
             throw new BusinessRuleException("Escribe al menos 2 letras o números para buscar");
         }
-        return sellers.search(text.strip(), Math.clamp(limit, 1, 100));
+        return sellers.search(text.strip(), Page.of(page, size, 100));
     }
 
     /** Corrects the name or phone of a seller (the document does not change). */
@@ -282,11 +288,16 @@ public class PurchaseService {
 
     /** @param branchId null: the owner sees every branch, an admin always only theirs */
     public List<Purchase> latest(Scope who, UUID branchId, int limit) {
+        return latest(who, branchId, 0, limit);
+    }
+
+    /** Newest first, a page at a time (up to 500 per page). */
+    public List<Purchase> latest(Scope who, UUID branchId, int page, int size) {
         UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
         if (branch != null) {
             who.requireBranch(branch);
         }
-        return purchases.latest(branch, Math.clamp(limit, 1, 500));
+        return purchases.latest(branch, Page.of(page, size, 500));
     }
 
     /** Everything the receipt shows (80 mm or A4): the purchase, the seller and the company data. */

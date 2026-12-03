@@ -66,8 +66,9 @@ class PurchaseController {
     @GetMapping("/sellers/search")
     @Transactional(readOnly = true)
     List<PurchaseViews.SellerView> searchSellers(Scope who, @RequestParam String q,
-                                                 @RequestParam(defaultValue = "20") int limit) {
-        return purchases.searchSellers(who, q, limit).stream().map(PurchaseViews.SellerView::of).toList();
+                                                 @RequestParam(defaultValue = "20") int limit,
+                                                 @RequestParam(defaultValue = "0") int page) {
+        return purchases.searchSellers(who, q, page, limit).stream().map(PurchaseViews.SellerView::of).toList();
     }
 
     /** Corrects the name or phone; the document does not change. */
@@ -104,8 +105,9 @@ class PurchaseController {
     @GetMapping("/purchases")
     @Transactional(readOnly = true)
     List<PurchaseViews.PurchaseView> latest(Scope who, @RequestParam(required = false) UUID branchId,
-                                            @RequestParam(defaultValue = "50") int limit) {
-        return purchases.latest(who, branchId, limit).stream().map(PurchaseViews.PurchaseView::of).toList();
+                                            @RequestParam(defaultValue = "50") int limit,
+                                            @RequestParam(defaultValue = "0") int page) {
+        return purchases.latest(who, branchId, page, limit).stream().map(PurchaseViews.PurchaseView::of).toList();
     }
 
     @GetMapping("/purchases/{id}")
@@ -139,8 +141,9 @@ class PurchaseController {
     @GetMapping("/shifts")
     @Transactional(readOnly = true)
     List<PurchaseViews.ShiftView> shiftHistory(Scope who, @RequestParam(required = false) UUID branchId,
-                                               @RequestParam(defaultValue = "30") int limit) {
-        return shifts.history(who, branchId, limit).stream().map(PurchaseViews.ShiftView::of).toList();
+                                               @RequestParam(defaultValue = "30") int limit,
+                                               @RequestParam(defaultValue = "0") int page) {
+        return shifts.history(who, branchId, page, limit).stream().map(PurchaseViews.ShiftView::of).toList();
     }
 
     @GetMapping("/shifts/{id}")

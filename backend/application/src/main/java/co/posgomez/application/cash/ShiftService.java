@@ -1,5 +1,6 @@
 package co.posgomez.application.cash;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.ChangeLog;
 import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
@@ -98,12 +99,17 @@ public class ShiftService {
      * @param branchId only for the owner: null for every branch
      */
     public List<Summary> history(Scope who, UUID branchId, int limit) {
+        return history(who, branchId, 0, limit);
+    }
+
+    /** Newest first, a page at a time (up to 200 per page). */
+    public List<Summary> history(Scope who, UUID branchId, int page, int size) {
         who.require(Permission.VIEW_REPORTS);
         UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
         if (branch != null) {
             who.requireBranch(branch);
         }
-        return shifts.latest(branch, Math.clamp(limit, 1, 200)).stream().map(this::summary).toList();
+        return shifts.latest(branch, Page.of(page, size, 200)).stream().map(this::summary).toList();
     }
 
     /** One shift with all its movements. */

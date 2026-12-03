@@ -1,5 +1,6 @@
 package co.posgomez.application.security;
 
+import co.posgomez.application.Page;
 import co.posgomez.domain.security.AuditEntry;
 import co.posgomez.domain.security.Permission;
 import co.posgomez.domain.security.Scope;
@@ -24,7 +25,12 @@ public class AuditLog {
     }
 
     public List<AuditEntry> latest(Scope who, int limit) {
+        return latest(who, 0, limit);
+    }
+
+    /** Newest first, a page at a time (up to 500 per page). */
+    public List<AuditEntry> latest(Scope who, int page, int size) {
         who.require(Permission.VIEW_AUDIT);
-        return repository.latest(Math.clamp(limit, 1, 500));
+        return repository.latest(Page.of(page, size, 500));
     }
 }

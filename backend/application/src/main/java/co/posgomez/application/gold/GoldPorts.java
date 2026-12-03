@@ -1,5 +1,6 @@
 package co.posgomez.application.gold;
 
+import co.posgomez.application.Page;
 import co.posgomez.domain.gold.BuyRate;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.ReferenceQuote;
@@ -40,7 +41,7 @@ public final class GoldPorts {
         Optional<BuyRate> current(UUID karatId);
 
         /** Most recent first. */
-        List<BuyRate> history(UUID karatId, int limit);
+        List<BuyRate> history(UUID karatId, Page page);
 
         boolean exists(UUID id);
     }

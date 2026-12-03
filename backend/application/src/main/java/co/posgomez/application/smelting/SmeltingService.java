@@ -1,5 +1,6 @@
 package co.posgomez.application.smelting;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.ChangeLog;
 import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
@@ -65,7 +66,7 @@ public class SmeltingService {
         Optional<SmeltingLot> byId(UUID id);
 
         /** @param branchId null for every branch; most recent first */
-        List<SmeltingLot> latest(UUID branchId, int limit);
+        List<SmeltingLot> latest(UUID branchId, Page page);
 
         /** Highest sequence used in the lot numbers of a series (PREFIX-L000123 → 123); 0 if none. */
         long highestNumber(String series);
@@ -167,11 +168,16 @@ public class SmeltingService {
     }
 
     public List<LotView> latest(Scope who, UUID branchId, int limit) {
+        return latest(who, branchId, 0, limit);
+    }
+
+    /** Newest first, a page at a time (up to 500 per page). */
+    public List<LotView> latest(Scope who, UUID branchId, int page, int size) {
         UUID branch = who.allBranches() ? branchId : who.branchId().orElseThrow();
         if (branch != null) {
             who.requireBranch(branch);
         }
-        return lots.latest(branch, Math.clamp(limit, 1, 500)).stream().map(this::view).toList();
+        return lots.latest(branch, Page.of(page, size, 500)).stream().map(this::view).toList();
     }
 
     private SmeltingLot lot(Scope who, UUID lotId) {

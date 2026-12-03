@@ -129,8 +129,8 @@ class OrganizationController {
 
     @GetMapping("/audit")
     @Transactional(readOnly = true)
-    List<AuditEntry> audit(Scope who, @RequestParam(defaultValue = "100") int limit) {
-        return audit.latest(who, limit);
+    List<AuditEntry> audit(Scope who, @RequestParam(defaultValue = "100") int limit, @RequestParam(defaultValue = "0") int page) {
+        return audit.latest(who, page, limit);
     }
 
     record NewBranch(@NotBlank String name, String address) {

@@ -126,7 +126,7 @@ public class DashboardService {
 
     private LastLot lastLot(UUID branch) {
         BigDecimal tolerance = settings.get().smeltingLossTolerance();
-        return lots.latest(branch, 1).stream().findFirst()
+        return lots.latest(branch, co.posgomez.application.Page.first(1)).stream().findFirst()
                 .map(l -> new LastLot(l.id(), l.number(), l.status(), l.lossPercent(), l.lossAboveTolerance(tolerance),
                         l.profit()))
                 .orElse(null);

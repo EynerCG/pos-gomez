@@ -55,7 +55,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * organization, upload the outbox, download rates and the changes of other stations of the branch, and keep the
  * changes the cloud rejects visible without blocking the rest.
  */
-@SpringBootTest(properties = {"pos.sync.enabled=false", "server.port=0", "pos.station.id=x", "pos.station.secret=y"})
+@SpringBootTest(properties = {"pos.sync.enabled=false", "server.port=0", "pos.station.id=01a23931-0000-7000-8000-000000000001", "pos.station.secret=y"})
 class SyncCycleTest {
 
     static final Branch BRANCH = Branch.create("Centro", "");

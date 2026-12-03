@@ -57,10 +57,11 @@ public final class PurchaseFakes {
 
         public Optional<Seller> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
 
-        public List<Seller> search(String text, int limit) {
+        public List<Seller> search(String text, co.posgomez.application.Page page) {
             String t = text.toLowerCase(java.util.Locale.ROOT);
             return data.values().stream().filter(s -> s.name().toLowerCase(java.util.Locale.ROOT).contains(t)
-                    || s.documentNumber().toLowerCase(java.util.Locale.ROOT).contains(t)).limit(limit).toList();
+                    || s.documentNumber().toLowerCase(java.util.Locale.ROOT).contains(t))
+                    .sorted(Comparator.comparing(Seller::name)).skip(page.offset()).limit(page.size()).toList();
         }
 
         public Optional<Seller> byDocument(Seller.DocumentType type, String number) {
@@ -115,9 +116,10 @@ public final class PurchaseFakes {
             return data.values().stream().filter(p -> p.idempotencyKey().equals(key)).findFirst();
         }
 
-        public List<Purchase> latest(UUID branchId, int limit) {
+        public List<Purchase> latest(UUID branchId, co.posgomez.application.Page page) {
             return data.values().stream().filter(p -> branchId == null || p.branchId().equals(branchId))
-                    .sorted(Comparator.comparing(Purchase::createdAt).reversed()).limit(limit).toList();
+                    .sorted(Comparator.comparing(Purchase::createdAt).reversed()).skip(page.offset())
+                    .limit(page.size()).toList();
         }
     }
 
@@ -128,9 +130,10 @@ public final class PurchaseFakes {
 
         public Optional<Shift> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
 
-        public List<Shift> latest(UUID branchId, int limit) {
+        public List<Shift> latest(UUID branchId, co.posgomez.application.Page page) {
             return data.values().stream().filter(s -> branchId == null || s.branchId().equals(branchId))
-                    .sorted(Comparator.comparing(Shift::openedAt).reversed()).limit(limit).toList();
+                    .sorted(Comparator.comparing(Shift::openedAt).reversed()).skip(page.offset())
+                    .limit(page.size()).toList();
         }
 
         public List<Shift> between(UUID branchId, java.time.Instant from, java.time.Instant to) {
@@ -192,9 +195,10 @@ public final class PurchaseFakes {
 
         public Optional<co.posgomez.domain.smelting.SmeltingLot> byId(UUID id) { return Optional.ofNullable(data.get(id)); }
 
-        public List<co.posgomez.domain.smelting.SmeltingLot> latest(UUID branchId, int limit) {
+        public List<co.posgomez.domain.smelting.SmeltingLot> latest(UUID branchId, co.posgomez.application.Page page) {
             return data.values().stream().filter(l -> branchId == null || l.branchId().equals(branchId))
-                    .limit(limit).toList();
+                    .sorted(Comparator.comparing(co.posgomez.domain.smelting.SmeltingLot::createdAt).reversed())
+                    .skip(page.offset()).limit(page.size()).toList();
         }
 
         public List<co.posgomez.domain.smelting.SmeltingLot> between(UUID branchId, java.time.Instant from,

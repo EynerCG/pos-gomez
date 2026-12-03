@@ -1,5 +1,6 @@
 package co.posgomez.persistence.smelting;
 
+import co.posgomez.application.Page;
 import co.posgomez.application.smelting.SmeltingService;
 import co.posgomez.domain.common.Grams;
 import co.posgomez.domain.common.Money;
@@ -74,8 +75,8 @@ public class SmeltingRepositories {
                 return jpa.findById(id.toString()).map(e -> lot(e, inputs));
             }
 
-            public List<SmeltingLot> latest(UUID branchId, int limit) {
-                PageRequest page = PageRequest.of(0, limit);
+            public List<SmeltingLot> latest(UUID branchId, Page p) {
+                PageRequest page = PageRequest.of(p.number(), p.size());
                 return (branchId == null ? jpa.findAllByOrderByCreatedAtMsDesc(page)
                         : jpa.findByBranchIdOrderByCreatedAtMsDesc(branchId.toString(), page))
                         .stream().map(e -> lot(e, inputs)).toList();

@@ -13,6 +13,11 @@
         <Class name="~co\.posgomez\.persistence\..*Entity"/>
         <Bug pattern="UWF_UNWRITTEN_FIELD,UWF_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR,NP_UNWRITTEN_FIELD,URF_UNREAD_FIELD"/>
     </Match>
+    <!-- The request id from the client is only echoed after matching [A-Za-z0-9-]{8,64}: no header splitting. -->
+    <Match>
+        <Class name="co.posgomez.api.monitoring.RequestIdFilter"/>
+        <Bug pattern="HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+    </Match>
     <!-- Record constructors throw domain exceptions on purpose to reject invalid values. -->
     <Match>
         <Bug pattern="CT_CONSTRUCTOR_THROW"/>
