@@ -87,6 +87,11 @@ public class RateService {
         return saveQuote(who, ReferenceQuote.direct(fineGramPrice, source, clock.instant(), who.userId()));
     }
 
+    /** A quote obtained automatically from the market (no user: the audit shows it as the system). */
+    public ReferenceQuote registerSystemQuote(ReferenceQuote quote) {
+        return saveQuote(null, quote);
+    }
+
     public Optional<ReferenceQuote> latestQuote() {
         return quotes.latest();
     }

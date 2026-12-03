@@ -28,7 +28,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = {
         "pos.setup.username=owner",
         "pos.setup.password=owner-password",
-        "pos.jwt.secret=test-secret-of-at-least-thirty-two-characters"
+        "pos.jwt.secret=test-secret-of-at-least-thirty-two-characters",
+        "pos.market.enabled=false",
+        "pos.market.gold-api-url=http://127.0.0.1:9",
+        "pos.market.trm-url=http://127.0.0.1:9"
 })
 @AutoConfigureMockMvc
 @Testcontainers
@@ -434,6 +437,22 @@ class ServerIntegrationTest {
         String fail() {
             throw new IllegalStateException("falla de prueba");
         }
+    }
+
+    @Test
+    void marketPricesNeedRatesPermissionAndReportFailures() throws Exception {
+        String owner = login("owner", "owner-password");
+        // The test points the sources to a closed port: nothing is registered and the reason is shown.
+        mvc.perform(withToken(post("/api/gold/market/refresh"), owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quote").doesNotExist())
+                .andExpect(jsonPath("$.problem").value("Ninguna fuente del precio del oro respondió"))
+                .andExpect(jsonPath("$.gold[0].source").value("gold-api.com"))
+                .andExpect(jsonPath("$.trm.source").value("datos.gov.co"));
+        mvc.perform(withToken(get("/api/gold/market"), owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.problem").value("Ninguna fuente del precio del oro respondió"));
+        mvc.perform(post("/api/gold/market/refresh")).andExpect(status().isUnauthorized());
     }
 
     @Test
