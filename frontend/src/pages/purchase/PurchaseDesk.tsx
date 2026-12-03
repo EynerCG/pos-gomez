@@ -274,10 +274,9 @@ function Summary({ draft, rates, onPay, paying }: { draft: PurchaseDraft; rates:
           <div className="num mt-1 text-[32px] font-semibold leading-none text-white">{money(total)}</div>
           {Math.abs(total - exact) >= 0.5 && <div className="num mt-1.5 text-xs text-nav-ink-2">Exacto {money(exact)}</div>}
         </div>
-        <Button variant="gold" className="mt-4 h-12 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length}>
+        <Button variant="gold" className="mt-4 h-12 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length} title="Atajo: Ctrl + Enter">
           Pagar y registrar
         </Button>
-        <div className="mt-2 text-center text-xs text-ink-3">Ctrl + Enter para pagar · F2 agrega una línea</div>
       </Card>
     </div>
   )
@@ -475,9 +474,10 @@ export default function PurchaseDesk() {
                 <button
                   type="button"
                   onClick={addLine}
+                  title="Atajo: F2"
                   className="flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-sm font-semibold text-ink-2 hover:border-gold hover:text-gold-ink"
                 >
-                  <IconPlus size={18} /> Agregar otra línea (F2)
+                  <IconPlus size={18} /> Agregar otra línea
                 </button>
                 <ErrorNote error={pay.error} />
               </div>
