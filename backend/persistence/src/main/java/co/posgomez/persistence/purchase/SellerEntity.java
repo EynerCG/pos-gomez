@@ -31,6 +31,9 @@ public class SellerEntity {
     @Column(name = "created_at_ms", nullable = false)
     long createdAtMs;
 
+    @Column(name = "merged_into", length = 36)
+    String mergedInto;
+
     protected SellerEntity() {
     }
 }

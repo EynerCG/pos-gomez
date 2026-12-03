@@ -29,7 +29,7 @@ public class SettingsService {
         Settings previous = get();
         Settings saved = new Settings(next.rateRounding(), next.totalRounding(), next.buyMargin(), next.maxRateAge(),
                 next.maxAdjustment(), next.smeltingLossTolerance(), next.company(), next.receiptFormat(),
-                next.weightDecimals(), next.weights(), clock.instant());
+                next.weightDecimals(), next.weights(), next.yearlyNumbering(), clock.instant());
         repository.save(saved);
         audit.record(who, null, "UPDATE_SETTINGS", "settings", null,
                 "Antes: " + summary(previous) + " | Ahora: " + summary(saved));
@@ -48,6 +48,6 @@ public class SettingsService {
                 + ", ajuste " + s.maxAdjustment() + "%, merma " + s.smeltingLossTolerance() + "%"
                 + ", comprobante " + s.receiptFormat() + " con " + s.weightDecimals() + " decimales; castellano "
                 + s.weights().castellanoGrams() + " g, tomín " + s.weights().tominGrams() + " g, real "
-                + s.weights().realGrams() + " g";
+                + s.weights().realGrams() + " g; numeración " + (s.yearlyNumbering() ? "por año" : "continua");
     }
 }

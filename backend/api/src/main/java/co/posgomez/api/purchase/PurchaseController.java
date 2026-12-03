@@ -78,6 +78,19 @@ class PurchaseController {
         return PurchaseViews.SellerView.of(purchases.updateSeller(who, id, body.name(), body.phone()));
     }
 
+    /**
+     * Only the owner: the duplicate's purchases move to this seller and the duplicate is no longer found.
+     * Returns the seller that stays.
+     */
+    @PostMapping("/sellers/{id}/merge")
+    @Transactional
+    PurchaseViews.SellerView mergeSellers(Scope who, @PathVariable UUID id, @Valid @RequestBody MergeBody body) {
+        return PurchaseViews.SellerView.of(purchases.mergeSellers(who, id, body.duplicateId()));
+    }
+
+    record MergeBody(@NotNull UUID duplicateId) {
+    }
+
     @GetMapping("/sellers")
     @Transactional(readOnly = true)
     ResponseEntity<PurchaseViews.SellerView> findSeller(Scope who, @RequestParam Seller.DocumentType documentType,
@@ -257,8 +270,10 @@ class PurchaseController {
         @Bean
         NumberingService numberingService(PurchasePorts.ReceiptNumbers numbers, PurchasePorts.PurchaseRepository purchases,
                                           co.posgomez.application.smelting.SmeltingService.SmeltingRepository lots,
-                                          OperatingPoint operatingPoint, AuditLog audit) {
-            return new NumberingService(numbers, purchases, lots, operatingPoint, audit);
+                                          OperatingPoint operatingPoint,
+                                          co.posgomez.application.gold.SettingsService settings, AuditLog audit,
+                                          java.time.Clock clock) {
+            return new NumberingService(numbers, purchases, lots, operatingPoint, settings, audit, clock);
         }
 
         @Bean

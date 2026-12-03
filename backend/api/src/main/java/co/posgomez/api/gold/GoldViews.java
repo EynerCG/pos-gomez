@@ -120,13 +120,14 @@ public final class GoldViews {
                                Settings.ReceiptFormat receiptFormat,
                                Integer weightDecimals,
                                @Valid WeightsView weights,
+                               Boolean yearlyNumbering,
                                Instant updatedAt) {
 
         public static SettingsView of(Settings s) {
             return new SettingsView(RoundingView.of(s.rateRounding()), RoundingView.of(s.totalRounding()), s.buyMargin(),
                     Math.toIntExact(s.maxRateAge().toHours()), s.maxAdjustment(), s.smeltingLossTolerance(),
                     new CompanyView(s.company().name(), s.company().taxId(), s.company().address(), s.company().phone()),
-                    s.receiptFormat(), s.weightDecimals(), WeightsView.of(s.weights()), s.updatedAt());
+                    s.receiptFormat(), s.weightDecimals(), WeightsView.of(s.weights()), s.yearlyNumbering(), s.updatedAt());
         }
 
         public Settings toDomain(Instant now) {
@@ -134,7 +135,7 @@ public final class GoldViews {
                     Duration.ofHours(maxRateAgeHours), maxAdjustment, smeltingLossTolerance,
                     new Settings.CompanyInfo(company.name(), company.taxId(), company.address(), company.phone()),
                     receiptFormat, weightDecimals == null ? 3 : weightDecimals,
-                    weights == null ? null : weights.toDomain(), now);
+                    weights == null ? null : weights.toDomain(), Boolean.TRUE.equals(yearlyNumbering), now);
         }
     }
 }

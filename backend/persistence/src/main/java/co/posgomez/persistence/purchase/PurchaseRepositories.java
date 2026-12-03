@@ -46,6 +46,7 @@ public class PurchaseRepositories {
                 e.phone = s.phone();
                 e.dataConsent = s.dataConsent();
                 e.createdAtMs = s.createdAt().toEpochMilli();
+                e.mergedInto = s.mergedInto() == null ? null : s.mergedInto().toString();
                 jpa.save(e);
             }
 
@@ -104,6 +105,10 @@ public class PurchaseRepositories {
                 return jpa.findByIdempotencyKey(key.toString()).map(e -> purchase(e, lines));
             }
 
+            public List<Purchase> bySeller(UUID sellerId) {
+                return jpa.findBySellerId(sellerId.toString()).stream().map(e -> purchase(e, lines)).toList();
+            }
+
             public List<Purchase> latest(UUID branchId, Page p) {
                 PageRequest page = PageRequest.of(p.number(), p.size());
                 List<PurchaseEntity> found = branchId == null ? jpa.findAllByOrderByCreatedAtMsDesc(page)
@@ -138,7 +143,7 @@ public class PurchaseRepositories {
             }
 
             public long highestNumber(String prefix) {
-                String max = jpa.highestNumber(prefix);
+                String max = jpa.highestNumber(prefix, prefix.length() + 7);
                 return max == null ? 0 : Long.parseLong(max.substring(prefix.length() + 1));
             }
 
@@ -307,7 +312,7 @@ public class PurchaseRepositories {
 
     static Seller seller(SellerEntity e) {
         return new Seller(uuid(e.id), Seller.DocumentType.valueOf(e.documentType), e.documentNumber, e.name, e.phone,
-                e.dataConsent, instant(e.createdAtMs));
+                e.dataConsent, instant(e.createdAtMs), uuid(e.mergedInto));
     }
 
     static PurchaseLineEntity lineEntity(UUID purchaseId, int position, PurchaseLine l) {

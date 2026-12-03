@@ -112,7 +112,44 @@ public class PurchaseService {
 
     public Optional<Seller> findSeller(Scope who, Seller.DocumentType type, String number) {
         who.require(Permission.OPERATE);
-        return sellers.byDocument(type, Seller.normalize(number));
+        return sellers.byDocument(type, Seller.normalize(number)).map(this::active);
+    }
+
+    /** Follows merges to the seller in use today. */
+    private Seller active(Seller seller) {
+        Seller current = seller;
+        for (int i = 0; current.isMerged() && i < 10; i++) {
+            current = sellers.byId(current.mergedInto()).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        }
+        return current;
+    }
+
+    /**
+     * Merges a duplicate seller into the one that stays (only the owner): the purchases of the duplicate move to
+     * the survivor, and the duplicate is kept but is no longer found. Typical case: two stations without internet
+     * registered the same person, or a document number was typed wrong.
+     */
+    public Seller mergeSellers(Scope who, UUID survivorId, UUID duplicateId) {
+        who.require(Permission.MANAGE_SYSTEM);
+        if (survivorId.equals(duplicateId)) {
+            throw new BusinessRuleException("Elige dos vendedores distintos para unir");
+        }
+        Seller survivor = sellers.byId(survivorId).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        Seller duplicate = sellers.byId(duplicateId).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+        Seller merged = duplicate.mergedInto(survivor);
+        sellers.save(merged);
+        changes.changed(ChangeLog.Entity.SELLER, merged.id(), null);
+        int moved = 0;
+        for (Purchase p : purchases.bySeller(duplicate.id())) {
+            Purchase moved1 = p.withSeller(survivor.id());
+            purchases.save(moved1);
+            changes.changed(ChangeLog.Entity.PURCHASE, moved1.id(), moved1.branchId());
+            moved++;
+        }
+        audit.record(who, null, "MERGE_SELLERS", "seller", survivor.id(), duplicate.documentType() + " "
+                + duplicate.documentNumber() + " (" + duplicate.name() + ") unido a " + survivor.documentType() + " "
+                + survivor.documentNumber() + " (" + survivor.name() + "); " + moved + " compras movidas");
+        return survivor;
     }
 
     /** By name or document, for the counter search box. */
@@ -133,8 +170,7 @@ public class PurchaseService {
     public Seller updateSeller(Scope who, UUID sellerId, String name, String phone) {
         who.require(Permission.OPERATE);
         Seller current = sellers.byId(sellerId).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
-        Seller updated = new Seller(current.id(), current.documentType(), current.documentNumber(), name, phone,
-                current.dataConsent(), current.createdAt());
+        Seller updated = current.withContact(name, phone);
         sellers.save(updated);
         changes.changed(ChangeLog.Entity.SELLER, updated.id(), null);
         audit.record(who, null, "UPDATE_SELLER", "seller", updated.id(), current.name() + " → " + updated.name()
@@ -188,7 +224,8 @@ public class PurchaseService {
             who.require(Permission.AUTHORIZE_EXCEPTIONS);
         }
 
-        String number = where.prefix() + "-" + String.format("%06d", receiptNumbers.next(where.prefix()));
+        String series = ReceiptSeries.of(where.prefix(), current.yearlyNumbering(), clock);
+        String number = ReceiptSeries.number(series, receiptNumbers.next(series));
         Purchase purchase = Purchase.create(request.idempotencyKey(), number, where.branchId(), where.stationId(),
                 shift.id(), seller.id(), lines, current.totalRounding(), rateExpired, who.userId(), now);
         CashMovement.requireCashFor(shift, cash.byShift(shift.id()), purchase.paid());
@@ -213,14 +250,14 @@ public class PurchaseService {
             throw new BusinessRuleException("La compra necesita un vendedor");
         }
         if (data.sellerId() != null) {
-            return sellers.byId(data.sellerId()).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
+            return active(sellers.byId(data.sellerId()).orElseThrow(() -> new NotFoundException("No existe el vendedor")));
         }
         if (data.documentType() == null) {
             throw new BusinessRuleException("Indica el tipo de documento del vendedor");
         }
         Optional<Seller> existing = sellers.byDocument(data.documentType(), Seller.normalize(data.documentNumber()));
         if (existing.isPresent()) {
-            return existing.get();
+            return active(existing.get());
         }
         if (!data.dataConsent()) {
             throw new BusinessRuleException("El vendedor debe autorizar el tratamiento de sus datos (Ley 1581)");

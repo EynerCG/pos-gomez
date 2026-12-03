@@ -1,5 +1,6 @@
 package co.posgomez.application.purchase;
 
+import co.posgomez.domain.gold.Settings;
 import co.posgomez.application.Fakes;
 import co.posgomez.application.PurchaseFakes;
 import co.posgomez.application.cash.ShiftService;
@@ -79,7 +80,7 @@ class DailyOperationsTest {
         purchaseService = new PurchaseService(sellers, purchases, cash, ledger, numbers, karats, rates, settings, shifts,
                 point, audit, changes, clock);
         smelting = new SmeltingService(lots, purchases, ledger, numbers, settings, point, audit, changes, clock);
-        numbering = new NumberingService(numbers, purchases, lots, point, audit);
+        numbering = new NumberingService(numbers, purchases, lots, point, settings, audit, clock);
         k18 = rateService.createKarat(owner, "18K", "Oro 18 kilates", 750, 4);
         rateService.setManual(owner, k18.id(), Money.cop("263700"), null);
         shifts.open(owner, null, Money.cop("9000000"));
@@ -188,5 +189,86 @@ class DailyOperationsTest {
         assertThat(repaired.nextLot()).isEqualTo(2);
         Scope admin = new Scope(Ids.next(), Role.ADMIN, Optional.of(branch.id()));
         assertThatThrownBy(() -> numbering.repair(admin, null)).isInstanceOf(PermissionDeniedException.class);
+    }
+
+    Purchase buyFrom(String document, String name) {
+        return purchaseService.register(owner, new PurchaseService.Request(UUID.randomUUID(), null,
+                new PurchaseService.SellerData(null, Seller.DocumentType.CC, document, name, "", true),
+                List.of(new PurchaseService.LineData(null, k18.id(), new BigDecimal("1"), null, null))));
+    }
+
+    @Test
+    void duplicateSellersAreMergedHereAndOnTheStations() {
+        Purchase right = buyFrom("1020304050", "Ana Pérez");
+        // Typed wrong at another counter: a second seller for the same person.
+        Purchase typo = buyFrom("1020304500", "Ana Perez");
+        UUID survivor = right.sellerId();
+        UUID duplicate = typo.sellerId();
+        assertThat(duplicate).isNotEqualTo(survivor);
+
+        Seller kept = purchaseService.mergeSellers(owner, survivor, duplicate);
+        assertThat(kept.id()).isEqualTo(survivor);
+        assertThat(purchases.byId(typo.id()).orElseThrow().sellerId()).isEqualTo(survivor);
+        assertThat(sellers.byId(duplicate).orElseThrow().mergedInto()).isEqualTo(survivor);
+        // The duplicate is no longer found, and its document leads to the survivor.
+        assertThat(purchaseService.searchSellers(owner, "Ana", 10)).extracting(Seller::id).containsExactly(survivor);
+        assertThat(purchaseService.findSeller(owner, Seller.DocumentType.CC, "1020304500").orElseThrow().id())
+                .isEqualTo(survivor);
+        assertThat(buyFrom("1020304500", "Ana Perez").sellerId()).isEqualTo(survivor);
+        assertThat(purchaseService.register(owner, new PurchaseService.Request(UUID.randomUUID(), null,
+                new PurchaseService.SellerData(duplicate, null, null, null, null, false),
+                List.of(new PurchaseService.LineData(null, k18.id(), BigDecimal.ONE, null, null)))).sellerId())
+                .isEqualTo(survivor);
+
+        assertThatThrownBy(() -> purchaseService.mergeSellers(owner, survivor, survivor))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> purchaseService.mergeSellers(owner, survivor, duplicate))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> purchaseService.mergeSellers(owner, survivor, Ids.next()))
+                .isInstanceOf(co.posgomez.application.NotFoundException.class);
+        Scope admin = new Scope(Ids.next(), Role.ADMIN, Optional.of(branch.id()));
+        assertThatThrownBy(() -> purchaseService.mergeSellers(admin, survivor, duplicate))
+                .isInstanceOf(PermissionDeniedException.class);
+
+        // A station that was offline uploads a purchase for the duplicate: it goes to the survivor.
+        PurchaseLine line = typo.lines().getFirst();
+        Purchase late = Purchase.create(Ids.next(), "C1-999999", typo.branchId(), null, typo.shiftId(), duplicate,
+                List.of(PurchaseLine.create("Oro", line.karatId(), line.karatCode(), line.purity(), line.grossGrams(),
+                        null, line.ratePricePerGram(), null)),
+                co.posgomez.domain.gold.Rounding.NONE, false, owner.userId(), clock.instant());
+        StationUpload.Apply apply = new StationUpload.Apply(shiftStore, sellers, purchases, cash, ledger, lots, null);
+        apply.store(new StationUpload(null, null, List.of(late), null, null, null), Ids.next());
+        assertThat(purchases.byId(late.id()).orElseThrow().sellerId()).isEqualTo(survivor);
+        // The old version of a moved purchase, uploaded again, does not undo the move.
+        apply.store(new StationUpload(null, null, List.of(typo), null, null, null), Ids.next());
+        assertThat(purchases.byId(typo.id()).orElseThrow().sellerId()).isEqualTo(survivor);
+        // A station that receives the merge moves its own copy of the purchase.
+        PurchaseFakes.Purchases station = new PurchaseFakes.Purchases();
+        station.save(typo);
+        PurchaseFakes.Sellers stationSellers = new PurchaseFakes.Sellers();
+        new StationUpload.Apply(shiftStore, stationSellers, station, cash, ledger, lots, null).store(new StationUpload(
+                null, List.of(sellers.byId(survivor).orElseThrow(), sellers.byId(duplicate).orElseThrow()),
+                List.of(purchases.byId(typo.id()).orElseThrow()), null, null, null), null);
+        assertThat(station.byId(typo.id()).orElseThrow().sellerId()).isEqualTo(survivor);
+    }
+
+    @Test
+    void yearlyNumberingRestartsEveryYearWithoutRepeatingNumbers() {
+        assertThat(buyFrom("1020304050", "Ana").number()).isEqualTo("C1-000001");
+        Settings current = settings.get();
+        settings.update(owner, new Settings(current.rateRounding(), current.totalRounding(), current.buyMargin(),
+                current.maxRateAge(), current.maxAdjustment(), current.smeltingLossTolerance(), current.company(),
+                current.receiptFormat(), current.weightDecimals(), current.weights(), true, clock.instant()));
+        // The test clock is 2026-12-01 in Colombia.
+        assertThat(numbering.status(owner, null).series()).isEqualTo("C1-2026");
+        assertThat(buyFrom("1020304050", "Ana").number()).isEqualTo("C1-2026-000001");
+        numbering.setNextPurchaseNumber(owner, null, 50);
+        assertThat(buyFrom("1020304050", "Ana").number()).isEqualTo("C1-2026-000050");
+        numbers.setLast("C1-2026", 3);
+        assertThat(numbering.repair(owner, null).nextPurchase()).isEqualTo(51);
+        // New year in Colombia: back to 1.
+        clock.advance(java.time.Duration.ofDays(31));
+        assertThat(buyFrom("1020304050", "Ana").number()).isEqualTo("C1-2027-000001");
+        assertThat(numbering.status(owner, null).yearly()).isTrue();
     }
 }

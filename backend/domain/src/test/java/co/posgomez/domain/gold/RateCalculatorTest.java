@@ -71,7 +71,7 @@ class RateCalculatorTest {
         assertThatThrownBy(() -> new Rounding(Rounding.Mode.DOWN, Money.ZERO)).isInstanceOf(BusinessRuleException.class);
         Settings base = Settings.defaults(NOW);
         assertThatThrownBy(() -> new Settings(base.rateRounding(), base.totalRounding(), new BigDecimal("100"),
-                base.maxRateAge(), base.maxAdjustment(), base.smeltingLossTolerance(), base.company(), null, 3, null, NOW))
+                base.maxRateAge(), base.maxAdjustment(), base.smeltingLossTolerance(), base.company(), null, 3, null, false, NOW))
                 .isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> ReferenceQuote.fromMarket(BigDecimal.ZERO, BigDecimal.ONE, null, NOW, null))
                 .isInstanceOf(BusinessRuleException.class);

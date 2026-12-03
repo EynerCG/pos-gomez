@@ -61,6 +61,12 @@ public record Purchase(UUID id, UUID idempotencyKey, String number, UUID branchI
         return total.rounded();
     }
 
+    /** The same purchase attributed to another seller (when duplicate sellers are merged). */
+    public Purchase withSeller(UUID newSellerId) {
+        return new Purchase(id, idempotencyKey, number, branchId, stationId, shiftId, newSellerId, lines, total,
+                rateExpired, status, createdBy, createdAt, voidReason, voidedBy, voidedAt);
+    }
+
     public Purchase voided(String reason, UUID by, Instant at) {
         if (status == Status.VOIDED) {
             throw new BusinessRuleException("La compra " + number + " ya está anulada");

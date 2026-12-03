@@ -105,13 +105,20 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
                     accepted.add(s.id());
                 }
             }
-            for (Purchase p : upload.purchases()) {
+            for (Purchase incoming : upload.purchases()) {
+                // A purchase made offline for a seller that was merged meanwhile goes to the surviving seller,
+                // and goes back to every station (also the one that sent it) so they all agree.
+                UUID survivor = survivorOf(incoming.sellerId());
+                Purchase p = survivor.equals(incoming.sellerId()) ? incoming : incoming.withSeller(survivor);
+                boolean remapped = p != incoming;
                 Optional<Purchase> stored = purchases.byId(p.id());
-                boolean changes = stored.isEmpty()
-                        || (stored.get().status() == Purchase.Status.CONFIRMED && p.status() == Purchase.Status.VOIDED);
-                if (changes) {
+                boolean voids = stored.isPresent() && stored.get().status() == Purchase.Status.CONFIRMED
+                        && p.status() == Purchase.Status.VOIDED;
+                boolean moved = stored.isPresent() && !stored.get().sellerId().equals(p.sellerId())
+                        && survivorOf(stored.get().sellerId()).equals(p.sellerId());
+                if (stored.isEmpty() || voids || moved) {
                     purchases.save(p);
-                    stored(accepted, ChangeLog.Entity.PURCHASE, p.id(), p.branchId(), origin);
+                    stored(accepted, ChangeLog.Entity.PURCHASE, p.id(), p.branchId(), remapped ? null : origin);
                 } else {
                     accepted.add(p.id());
                 }
@@ -155,6 +162,19 @@ public record StationUpload(List<Shift> shifts, List<Seller> sellers, List<Purch
                 }
             }
             return new Result(accepted, rejected);
+        }
+
+        /** The seller in use: follows merges (at most 10 steps). */
+        private UUID survivorOf(UUID sellerId) {
+            UUID current = sellerId;
+            for (int i = 0; i < 10; i++) {
+                Optional<Seller> s = sellers.byId(current);
+                if (s.isEmpty() || !s.get().isMerged()) {
+                    return current;
+                }
+                current = s.get().mergedInto();
+            }
+            return current;
         }
 
         private void stored(List<UUID> accepted, ChangeLog.Entity entity, UUID id, UUID branchId, UUID origin) {

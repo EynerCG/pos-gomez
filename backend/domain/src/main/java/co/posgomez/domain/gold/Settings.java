@@ -20,11 +20,13 @@ import java.util.Objects;
  * @param receiptFormat         default receipt format
  * @param weightDecimals        decimals of the weights printed on the receipt (2 or 3)
  * @param weights               grams in a castellano, a tomín and a real; null means the Banco de la República values
+ * @param yearlyNumbering       purchase receipts restart every year (C1-2027-000001) instead of one continuous
+ *                              series (C1-004521); off by default
  */
 public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal buyMargin, Duration maxRateAge,
                        BigDecimal maxAdjustment, BigDecimal smeltingLossTolerance, CompanyInfo company,
                        ReceiptFormat receiptFormat, int weightDecimals, WeightEquivalences weights,
-                       Instant updatedAt) {
+                       boolean yearlyNumbering, Instant updatedAt) {
 
     public enum ReceiptFormat {
         /** 80 mm thermal ticket. */
@@ -70,7 +72,7 @@ public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal
         Rounding hundred = new Rounding(Rounding.Mode.DOWN, Money.cop("100"));
         return new Settings(hundred, hundred, new BigDecimal("12"), Duration.ofHours(24), new BigDecimal("3"),
                 new BigDecimal("1.5"), new CompanyInfo("", "", "", ""), ReceiptFormat.TICKET_80MM, 3,
-                WeightEquivalences.BANCO_DE_LA_REPUBLICA, now);
+                WeightEquivalences.BANCO_DE_LA_REPUBLICA, false, now);
     }
 
     private static void percentage(BigDecimal value, String name, boolean allowsHundred) {

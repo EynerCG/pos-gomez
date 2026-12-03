@@ -375,6 +375,25 @@ class ServerIntegrationTest {
         String id = JsonPath.read(created, "$.id");
         mvc.perform(withToken(get("/api/purchases/" + id + "/receipt"), owner))
                 .andExpect(jsonPath("$.netWeights[0]").value("1 castellano 7 tomines"));
+
+        // The same miner was registered again with a typo: the owner merges both.
+        String typo = mvc.perform(withToken(post("/api/purchases"), owner).content("""
+                        {"idempotencyKey": "%s", "branchId": "%s",
+                         "seller": {"documentType": "CC", "documentNumber": "99887767", "name": "Barequero", "dataConsent": true},
+                         "lines": [{"karatId": "%s", "grossWeight": 1, "weightUnit": "TOMIN"}]}"""
+                        .formatted(java.util.UUID.randomUUID(), branch, k18)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String survivor = JsonPath.read(created, "$.sellerId");
+        String duplicate = JsonPath.read(typo, "$.sellerId");
+        mvc.perform(withToken(post("/api/sellers/" + survivor + "/merge"), owner)
+                        .content("{\"duplicateId\": \"" + duplicate + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(survivor))
+                .andExpect(jsonPath("$.mergedInto").doesNotExist());
+        mvc.perform(withToken(get("/api/purchases/" + JsonPath.read(typo, "$.id")), owner))
+                .andExpect(jsonPath("$.sellerId").value(survivor));
+        mvc.perform(withToken(get("/api/sellers?documentType=CC&documentNumber=99887767"), owner))
+                .andExpect(jsonPath("$.id").value(survivor));
     }
 
     @Test

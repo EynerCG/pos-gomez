@@ -59,7 +59,8 @@ public final class PurchaseFakes {
 
         public List<Seller> search(String text, co.posgomez.application.Page page) {
             String t = text.toLowerCase(java.util.Locale.ROOT);
-            return data.values().stream().filter(s -> s.name().toLowerCase(java.util.Locale.ROOT).contains(t)
+            return data.values().stream().filter(s -> !s.isMerged())
+                    .filter(s -> s.name().toLowerCase(java.util.Locale.ROOT).contains(t)
                     || s.documentNumber().toLowerCase(java.util.Locale.ROOT).contains(t))
                     .sorted(Comparator.comparing(Seller::name)).skip(page.offset()).limit(page.size()).toList();
         }
@@ -96,7 +97,8 @@ public final class PurchaseFakes {
         }
 
         public long highestNumber(String prefix) {
-            return data.values().stream().map(Purchase::number).filter(n -> n.startsWith(prefix + "-"))
+            return data.values().stream().map(Purchase::number)
+                    .filter(n -> n.startsWith(prefix + "-") && n.length() == prefix.length() + 7)
                     .mapToLong(n -> Long.parseLong(n.substring(prefix.length() + 1))).max().orElse(0);
         }
 
@@ -114,6 +116,10 @@ public final class PurchaseFakes {
 
         public Optional<Purchase> byIdempotencyKey(UUID key) {
             return data.values().stream().filter(p -> p.idempotencyKey().equals(key)).findFirst();
+        }
+
+        public List<Purchase> bySeller(UUID sellerId) {
+            return data.values().stream().filter(p -> p.sellerId().equals(sellerId)).toList();
         }
 
         public List<Purchase> latest(UUID branchId, co.posgomez.application.Page page) {

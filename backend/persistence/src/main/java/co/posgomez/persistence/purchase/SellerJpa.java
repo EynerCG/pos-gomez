@@ -14,7 +14,8 @@ public interface SellerJpa extends JpaRepository<SellerEntity, String> {
 
     @Query("""
             select s from SellerEntity s
-            where lower(s.name) like concat('%', :text, '%') or lower(s.documentNumber) like concat('%', :text, '%')
+            where s.mergedInto is null
+              and (lower(s.name) like concat('%', :text, '%') or lower(s.documentNumber) like concat('%', :text, '%'))
             order by s.name
             """)
     List<SellerEntity> search(@Param("text") String text, Pageable page);

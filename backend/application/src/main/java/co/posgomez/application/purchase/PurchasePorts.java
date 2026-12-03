@@ -28,7 +28,7 @@ public final class PurchasePorts {
 
         Optional<Seller> byDocument(Seller.DocumentType type, String number);
 
-        /** Sellers whose name or document contains the text (case ignored), by name. */
+        /** Active sellers (not merged) whose name or document contains the text (case ignored), by name. */
         List<Seller> search(String text, Page page);
     }
 
@@ -39,6 +39,9 @@ public final class PurchasePorts {
         Optional<Purchase> byId(UUID id);
 
         Optional<Purchase> byIdempotencyKey(UUID key);
+
+        /** Every purchase of a seller, any branch. */
+        List<Purchase> bySeller(UUID sellerId);
 
         /**
          * Most recent first.

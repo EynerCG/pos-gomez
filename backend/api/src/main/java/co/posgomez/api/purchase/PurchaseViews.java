@@ -46,9 +46,11 @@ public final class PurchaseViews {
         }
     }
 
-    public record SellerView(UUID id, Seller.DocumentType documentType, String documentNumber, String name, String phone) {
+    /** @param mergedInto seller that replaced this one; null for an active seller */
+    public record SellerView(UUID id, Seller.DocumentType documentType, String documentNumber, String name, String phone,
+                             UUID mergedInto) {
         public static SellerView of(Seller s) {
-            return new SellerView(s.id(), s.documentType(), s.documentNumber(), s.name(), s.phone());
+            return new SellerView(s.id(), s.documentType(), s.documentNumber(), s.name(), s.phone(), s.mergedInto());
         }
     }
 

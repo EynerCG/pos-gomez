@@ -64,6 +64,9 @@ public class SettingsEntity {
     @Column(name = "real_mg", nullable = false)
     int realMg;
 
+    @Column(name = "yearly_numbering", nullable = false)
+    boolean yearlyNumbering;
+
     @Column(name = "updated_at_ms", nullable = false)
     long updatedAtMs;
 

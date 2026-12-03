@@ -149,6 +149,7 @@ public class GoldRepositories {
                 e.castellanoMg = Math.toIntExact(new Grams(s.weights().castellanoGrams()).milligrams());
                 e.tominMg = Math.toIntExact(new Grams(s.weights().tominGrams()).milligrams());
                 e.realMg = Math.toIntExact(new Grams(s.weights().realGrams()).milligrams());
+                e.yearlyNumbering = s.yearlyNumbering();
                 e.updatedAtMs = s.updatedAt().toEpochMilli();
                 jpa.save(e);
             }
@@ -183,6 +184,6 @@ public class GoldRepositories {
                 Settings.ReceiptFormat.valueOf(e.receiptFormat), e.weightDecimals,
                 new WeightEquivalences(Grams.fromMilligrams(e.castellanoMg).value(), Grams.fromMilligrams(e.tominMg).value(),
                         Grams.fromMilligrams(e.realMg).value()),
-                Instant.ofEpochMilli(e.updatedAtMs));
+                e.yearlyNumbering, Instant.ofEpochMilli(e.updatedAtMs));
     }
 }
