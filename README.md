@@ -42,7 +42,10 @@ java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos e
 | `POS_JWT_SECRET` | nube y caja | Firma de los tokens (mínimo 32 caracteres). |
 | `POS_SWAGGER` | nube y caja | `false` en producción. |
 | `POS_STATION_ID`, `POS_STATION_SECRET` | caja | Identidad de la caja. Se obtienen al registrarla con `POST /api/stations`. |
-| `POS_CLOUD_URL`, `POS_DATA` | caja | URL de la nube y carpeta de datos. |
+| `POS_CLOUD_URL`, `POS_DATA` | caja | URL de la nube y carpeta de datos. Los registros quedan en `POS_DATA/logs/pos-local.log` (10 MB por archivo, 14 archivos). |
+| `POS_STATION_STALE_HOURS` | nube | Horas sin sincronizar para que una caja aparezca como atrasada en el monitoreo (24 por defecto). |
+| `POS_MARKET_ENABLED`, `POS_MARKET_CRON` | nube | Consulta automática del precio del oro y la TRM (activa por defecto, cada hora de 8 a 18, de lunes a sábado). |
+| `POS_GOLDAPI_KEY` | nube | Opcional: clave gratuita de GoldAPI.io para tener una segunda fuente del precio del oro y compararlas. |
 
 ## API
 
@@ -88,6 +91,19 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `GET /api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD&branchId=…`: JSON con las compras línea por línea, el resumen por ley y tipo de oro, los totales, los turnos y los lotes.
   - `GET /api/reports/export.xlsx?…`: el mismo reporte en Excel, con las hojas Compras, Resumen por ley, Turnos y Lotes. Los números quedan como números para poder sumarlos.
   - El dueño ve todas las sedes o una; el administrador, solo la suya. En la caja funciona sin conexión con los datos locales.
+- **Precio internacional del oro y TRM automáticos** (solo nube, dueño):
+  - La nube consulta gold-api.com (y GoldAPI.io si hay clave) y la TRM oficial de datos.gov.co, y registra la cotización de referencia a nombre del sistema. Las cajas la reciben al sincronizar.
+  - Nada se registra si no responde ninguna fuente, si falta la TRM, si dos fuentes difieren más del 2 % o si el precio salta más del 15 % frente a la última cotización automática. En ese caso la respuesta dice por qué y la cotización manual sigue funcionando.
+  - Las tarifas de compra no cambian solas: el dueño revisa y aplica (`preview` y `auto-calculate`), como con una cotización manual.
+  - `POST /api/gold/market/refresh` (consultar ahora) y `GET /api/gold/market` (último intento, con lo que respondió cada fuente).
+- **Vendedores duplicados** (solo el dueño): `POST /api/sellers/{id}/merge` con `{"duplicateId": …}` pasa las compras del duplicado al vendedor que queda, con auditoría. El duplicado deja de salir en las búsquedas (`mergedInto`), y las compras que lleguen después desde una caja con el duplicado se pasan solas.
+- **Numeración anual** (opcional): con `yearlyNumbering` en `PUT /api/settings` los comprobantes llevan el año y reinician cada enero (`C1-2027-000001`). Sin ella siguen continuos (`C1-000123`).
+- **Paginación:** las listas largas (compras, vendedores, turnos, lotes, historial de tarifas, auditoría) aceptan `page` (desde 0) y `limit`. Si una página trae menos de `limit` elementos, es la última.
+- **Seguridad y monitoreo:**
+  - Inicio de sesión: después de 20 intentos fallidos desde la misma IP en 15 minutos, responde 429 con `Retry-After` durante 15 minutos.
+  - Caja: el secreto se guarda cifrado con la protección de datos de Windows (DPAPI) en `station-credentials.dat`. Las variables `POS_STATION_ID` y `POS_STATION_SECRET` solo hacen falta la primera vez. `GET|PUT /api/station/credentials` (administrar sistema) para verlo o cambiarlo.
+  - Cada respuesta trae `X-Request-Id`, que también aparece en los registros. Un error inesperado responde 500 con `requestId` para buscarlo.
+  - `GET /api/monitoring` (solo nube): errores de las últimas 24 horas, el último error, cajas sin sincronizar y tarifas vencidas, con `attention: true` si algo necesita revisión.
 - **Sincronización de la caja:** `GET /api/sync/organization`, `GET /api/sync/rates`, `POST /api/sync/upload` (cola de salida; responde aceptados y rechazados) y `GET /api/sync/changes?after=…` (cambios de la sede), con las cabeceras `X-Station-Id` y `X-Station-Secret`. En la caja, `GET /api/sync/status` muestra los cambios pendientes de subir y los rechazados por la nube.
 
 Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.

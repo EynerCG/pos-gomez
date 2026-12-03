@@ -98,3 +98,15 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Onza troy | `WeightUnit.TROY_OUNCE` | 31,1034768 g (fija) |
 | Equivalencias de peso | `WeightEquivalences` (`settings.weights`) | Banco de la República |
 | Desglose en castellanos y tomines | `WeightEquivalences.Breakdown` | — |
+
+| Término del negocio | En el código | En la base y la API |
+|---|---|---|
+| Consulta automática del mercado | `MarketPrices` (`GoldSource`, `TrmSource`) | `/api/gold/market` |
+| Lectura de una fuente | `MarketPrices.Reading` | `gold[]`, `trm` |
+| Unir vendedores duplicados | `PurchaseService.mergeSellers`, `Seller.mergedInto` | `sellers.merged_into`, `/api/sellers/{id}/merge` |
+| Serie del comprobante (continua o anual) | `ReceiptSeries` | `settings.yearly_numbering` |
+| Página de resultados | `Page` (`number`, `size`) | `page`, `limit` |
+| Bloqueo por intentos fallidos | `LoginThrottle` | 429, `Retry-After` |
+| Credenciales de la caja | `StationCredentials`, `CredentialStore` | `station-credentials.dat`, `/api/station/credentials` |
+| Identificador de la solicitud | `RequestIdFilter` (MDC `requestId`) | `X-Request-Id` |
+| Monitoreo | `ErrorLog`, `MonitoringController` | `/api/monitoring` |

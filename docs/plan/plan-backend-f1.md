@@ -183,6 +183,19 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - Tarifa por castellano y por tomín, simulador por unidad, conversión y desglose ("1 castellano 7 tomines").
 - Cada línea de compra congela la unidad y su equivalencia, para que el comprobante no cambie si cambian las equivalencias.
 
+### Seguridad, robustez y funciones pendientes
+
+✅ Hecho el 2026-12-02:
+- **Límite de intentos de inicio de sesión por IP:** 20 fallos en 15 minutos bloquean la IP 15 minutos (429 con `Retry-After`).
+- **Secreto de la caja protegido** con DPAPI de Windows; las variables de entorno solo sirven para la instalación.
+- **Paginación** con `page` y `limit` en las listas largas.
+- **Monitoreo:** identificador por solicitud (`X-Request-Id`), errores de las últimas 24 horas, cajas sin sincronizar y tarifas vencidas en `GET /api/monitoring`; archivo de registros rotativo en la caja.
+- **Unir vendedores duplicados**, también con compras que llegan después desde cajas sin conexión.
+- **Numeración que reinicia cada año**, opcional en la configuración.
+- **API propia de precio del oro y TRM:** gold-api.com, GoldAPI.io opcional y datos.gov.co, con mediana, control de diferencias entre fuentes (2 %) y de saltos (15 %). Registra la cotización de referencia, pero no aplica las tarifas: eso lo decide el dueño.
+- **No se hizo:** pagos por transferencia y Nequi (por ahora solo efectivo, decisión del usuario).
+- **Pendiente:** aplicar tarifas automáticamente desde la cotización automática, y alertas externas (por ejemplo UptimeRobot sobre `/api/monitoring`).
+
 ## Hito 10 — Sincronización completa
 
 - **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.
