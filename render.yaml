@@ -1,0 +1,34 @@
+# Render blueprint (Render > New > Blueprint > this repository). Database: Supabase (ADR-005).
+services:
+  - type: web
+    name: pos-gomez-server
+    runtime: docker
+    region: virginia            # same region as Supabase us-east-1
+    plan: free                  # change to starter when the first client pays
+    rootDir: backend
+    dockerContext: .
+    dockerfilePath: ./server/Dockerfile
+    healthCheckPath: /actuator/health
+    # Deploys only after GitHub CI (mvn verify) passes.
+    autoDeployTrigger: checksPass
+    envVars:
+      # Supabase > Connect > Session pooler (port 5432). User is postgres.<project-ref>.
+      - key: POS_DB_URL
+        sync: false
+      - key: POS_DB_USER
+        sync: false
+      - key: POS_DB_PASSWORD
+        sync: false
+      - key: POS_JWT_SECRET
+        generateValue: true
+      # First owner: only used while there are no users. Remove after the first login.
+      - key: POS_OWNER_USERNAME
+        sync: false
+      - key: POS_OWNER_PASSWORD
+        sync: false
+      - key: POS_CORS_ORIGINS
+        value: http://tauri.localhost,tauri://localhost
+      - key: POS_SWAGGER
+        value: "false"
+      - key: POS_GOLDAPI_KEY
+        sync: false

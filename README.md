@@ -108,6 +108,10 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
 
 Todo precio trae `exact`, `rounded` y `difference`. El redondeo (`NONE`, `DOWN` o `UP`, a un múltiplo) se configura por separado para la tarifa y para el total.
 
+## Despliegue
+
+Nube en Render (Docker, `render.yaml`) y base en Supabase: pasos en [docs/despliegue.md](docs/despliegue.md).
+
 ## Arranque rápido de la caja (ADR-007)
 
 ```powershell
