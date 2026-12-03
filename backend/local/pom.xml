@@ -15,6 +15,11 @@
     <name>local</name>
     <description>Station server (PC): SQLite and sync with the cloud. Works without internet.</description>
 
+    <properties>
+        <!-- The station is not in the aggregate report of server: only its own. -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>co.posgomez</groupId>

@@ -46,9 +46,9 @@
         <sonar.organization>eynercg</sonar.organization>
         <sonar.projectKey>EynerCG_pos-gomez</sonar.projectKey>
         <sonar.projectName>pos-gomez backend</sonar.projectName>
-        <!-- The aggregate report of server covers domain, application, persistence and api with the
-             integration tests; each module adds its own. Sonar merges them. -->
-        <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/server/target/site/jacoco-aggregate/jacoco.xml,${maven.multiModuleProjectDirectory}/domain/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/application/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/local/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <!-- Each module reads its own report and the aggregate one of server, which adds the coverage that the
+             integration tests give to domain, application, persistence and api. -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/server/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <dependencyManagement>
