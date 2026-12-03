@@ -14,6 +14,10 @@
     <name>server</name>
     <description>Cloud API (Render) on PostgreSQL (Supabase). Source of truth and sync point.</description>
 
+    <properties>
+        <!-- Sonar: the aggregate report of server has the coverage the integration tests give this module. -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.basedir}/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/server/target/site/jacoco-aggregate/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    </properties>
     <dependencies>
         <dependency>
             <groupId>co.posgomez</groupId>
