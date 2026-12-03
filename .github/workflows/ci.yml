@@ -23,12 +23,10 @@ jobs:
           java-version: '21'
           cache: maven
       # Testcontainers usa el Docker del runner para las pruebas con PostgreSQL real.
-      - run: mvn -B verify
-        working-directory: backend
-      # SonarQube Cloud: only when the SONAR_TOKEN secret exists (not in pull requests from forks).
-      - name: SonarQube Cloud
-        if: env.SONAR_TOKEN != ''
-        run: mvn -B sonar:sonar
+      # SonarQube Cloud runs in the same Maven call (it needs the reactor's compiled modules), only when the
+      # SONAR_TOKEN secret exists.
+      - name: mvn verify (+ SonarQube Cloud)
+        run: mvn -B verify ${SONAR_TOKEN:+sonar:sonar}
         working-directory: backend
 
   frontend:
