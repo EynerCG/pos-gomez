@@ -28,7 +28,9 @@ services:
         sync: false
       - key: POS_CORS_ORIGINS
         value: http://tauri.localhost,tauri://localhost
+      # Swagger UI on while the system is being tested (every endpoint still needs a session).
+      # Set "false" before real clients use it.
       - key: POS_SWAGGER
-        value: "false"
+        value: "true"
       - key: POS_GOLDAPI_KEY
         sync: false

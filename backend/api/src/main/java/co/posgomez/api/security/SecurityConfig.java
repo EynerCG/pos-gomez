@@ -48,7 +48,7 @@ public class SecurityConfig {
 
     /** Open routes: login, health and docs. Everything else requires a token. */
     static final String[] PUBLIC_PATHS = {
-            "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
+            "/", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout",
             "/actuator/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"
     };
 

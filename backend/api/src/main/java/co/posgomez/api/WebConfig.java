@@ -1,7 +1,10 @@
 package co.posgomez.api;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,10 +35,17 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST", "PUT", "DELETE");
     }
 
-    /** Shown by Swagger UI at /swagger-ui.html. */
+    /**
+     * Shown by Swagger UI at /swagger-ui.html. The "Authorize" button takes the accessToken that
+     * POST /api/auth/login returns, so every endpoint can be tried from the browser.
+     */
     @Bean
     OpenAPI apiDocumentation(@Value("${spring.application.name}") String application) {
-        return new OpenAPI().info(new Info()
+        return new OpenAPI()
+                .components(new Components().addSecuritySchemes("token", new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList("token"))
+                .info(new Info()
                 .title("POS Gómez — " + application)
                 .version("0.1.0")
                 .description("Backend API. The cloud and the station expose the same use cases; the station also syncs."));

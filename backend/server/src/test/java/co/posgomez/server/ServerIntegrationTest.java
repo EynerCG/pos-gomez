@@ -89,6 +89,9 @@ class ServerIntegrationTest {
         mvc.perform(get("/api/branches")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/sync/rates")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Servidor en línea")));
     }
 
     @Test

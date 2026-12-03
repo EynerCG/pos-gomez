@@ -29,7 +29,7 @@ No hace falta activar nada más en Supabase: el sistema no usa su API automátic
    | `POS_OWNER_USERNAME`, `POS_OWNER_PASSWORD` | Usuario y contraseña del primer dueño (mínimo 8 caracteres; mejor una frase larga). |
    | `POS_GOLDAPI_KEY` | Opcional: segunda fuente del precio del oro. Déjala vacía si no la tienes. |
 
-   `POS_JWT_SECRET` la genera Render. `POS_SWAGGER=false` y `POS_CORS_ORIGINS` ya vienen en el blueprint.
+   `POS_JWT_SECRET` la genera Render. `POS_SWAGGER` y `POS_CORS_ORIGINS` ya vienen en el blueprint. Swagger está activo (`true`) mientras se prueba el sistema; pásalo a `false` en `render.yaml` antes de que lo usen clientes reales.
 3. **Apply.** El primer despliegue tarda unos minutos: construye la imagen, arranca y crea las tablas.
 4. Verifica que `https://<servicio>.onrender.com/actuator/health` responda `{"status":"UP"}`.
 5. Inicia sesión con el dueño, cambia la contraseña (`POST /api/auth/password`) y **borra** `POS_OWNER_USERNAME` y `POS_OWNER_PASSWORD` en Render (Environment).
@@ -39,6 +39,14 @@ No hace falta activar nada más en Supabase: el sistema no usa su API automátic
 **Cajas:** en cada caja, `POS_CLOUD_URL=https://<servicio>.onrender.com`.
 
 **Web:** cuando el frontend se publique, agrega su dominio a `POS_CORS_ORIGINS`, separado por comas.
+
+## Probar la API con Swagger
+
+1. Abre `https://pos-gomez-server.onrender.com/` y comprueba que diga "Servidor en línea". Si el servicio dormía, tarda 1 a 3 minutos.
+2. Abre `https://pos-gomez-server.onrender.com/swagger-ui.html`.
+3. En **POST /api/auth/login** → **Try it out**, escribe tu usuario y contraseña y dale **Execute**. Copia el `accessToken` de la respuesta.
+4. Arriba, en **Authorize**, pega el token y confirma. Desde ahí puedes probar cualquier endpoint con **Try it out**.
+5. El token dura 15 minutos. Cuando venza (401), repite el paso 3.
 
 ## Límites del plan gratis
 
