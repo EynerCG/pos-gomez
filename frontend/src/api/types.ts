@@ -37,3 +37,6 @@ export interface MarketCheck {
   quote: ReferenceQuote | null
   problem: string | null
 }
+
+export type Lot = Schemas['LotView']
+export type VaultItem = Schemas['VaultItemView']
