@@ -133,3 +133,13 @@ Extrae el jar y genera la caché AOT de Java 26. La caja pasa de ~17,7 s a ~6,5 
 Si el formato falla: `mvn -f backend/pom.xml spotless:apply`.
 
 El informe de cobertura total queda en `backend/server/target/site/jacoco-aggregate/index.html`.
+
+### SonarQube Cloud
+
+En GitHub, después de `mvn verify`, el CI manda el análisis y la cobertura a SonarQube Cloud: organización `eynercg`, proyecto `EynerCG_pos-gomez`, plan gratis (hasta 50.000 líneas privadas; el backend tiene unas 7.500). Solo corre si existe el secreto `SONAR_TOKEN`; sin él, el paso se salta y el CI sigue igual.
+
+Para activarlo, una sola vez:
+1. Entra a https://sonarcloud.io con GitHub e importa tu cuenta `EynerCG` como organización, en el plan **Free**. Si la clave de la organización no queda como `eynercg`, cámbiala en `backend/pom.xml` (`sonar.organization`).
+2. **Analyze new project** → `pos-gomez`. Como método de análisis elige **GitHub Actions** y desactiva **Automatic Analysis** (Administration → Analysis Method), porque las dos formas no pueden ir juntas.
+3. Copia el token que te da SonarQube Cloud y guárdalo en GitHub: repositorio → Settings → Secrets and variables → Actions → **New repository secret**, con el nombre `SONAR_TOKEN`.
+4. Haz un push o vuelve a correr el CI. El resultado queda en https://sonarcloud.io/project/overview?id=EynerCG_pos-gomez.

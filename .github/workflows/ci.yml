@@ -11,8 +11,12 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # Sonar uses the full history to know what code is new
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -20,6 +24,11 @@ jobs:
           cache: maven
       # Testcontainers usa el Docker del runner para las pruebas con PostgreSQL real.
       - run: mvn -B verify
+        working-directory: backend
+      # SonarQube Cloud: only when the SONAR_TOKEN secret exists (not in pull requests from forks).
+      - name: SonarQube Cloud
+        if: env.SONAR_TOKEN != ''
+        run: mvn -B sonar:sonar
         working-directory: backend
 
   frontend:

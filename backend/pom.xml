@@ -40,6 +40,15 @@
         <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
         <!-- Minimum line coverage per module (see docs/decisiones/ADR-009-calidad.md) -->
         <coverage.minimum>0.70</coverage.minimum>
+        <!-- SonarQube Cloud (ADR-009). Runs only in CI when the SONAR_TOKEN secret exists. -->
+        <sonar-plugin.version>5.1.0.4751</sonar-plugin.version>
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>eynercg</sonar.organization>
+        <sonar.projectKey>EynerCG_pos-gomez</sonar.projectKey>
+        <sonar.projectName>pos-gomez backend</sonar.projectName>
+        <!-- The aggregate report of server covers domain, application, persistence and api with the
+             integration tests; each module adds its own. Sonar merges them. -->
+        <sonar.coverage.jacoco.xmlReportPaths>${maven.multiModuleProjectDirectory}/server/target/site/jacoco-aggregate/jacoco.xml,${maven.multiModuleProjectDirectory}/domain/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/application/target/site/jacoco/jacoco.xml,${maven.multiModuleProjectDirectory}/local/target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
     </properties>
 
     <dependencyManagement>
@@ -137,6 +146,11 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.sonarsource.scanner.maven</groupId>
+                <artifactId>sonar-maven-plugin</artifactId>
+                <version>${sonar-plugin.version}</version>
             </plugin>
             <!-- Formatting: no unused imports or trailing whitespace. Fix with `mvn spotless:apply`. -->
             <plugin>
