@@ -17,6 +17,10 @@ import {
   IconX,
 } from '@tabler/icons-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../api/client'
+import type { MarketCheck } from '../api/types'
+import { useToast } from './toast'
 import { useSession } from './session'
 import { gramsInPriceUnit, PRICE_UNITS, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
 import { dateTime, money, number } from '../lib/format'
@@ -78,6 +82,19 @@ function MarketRibbon() {
   const missing = (rates.data ?? []).some((r) => !r.rate)
   const expired = (rates.data ?? []).some((r) => r.rate && r.expired)
   const q = quote.data
+  const queries = useQueryClient()
+  const notify = useToast()
+  // Same as "Consultar ahora" in Tarifas, so the owner doesn't have to leave the screen.
+  const refresh = useMutation({
+    mutationFn: () => api<MarketCheck>('POST', '/api/gold/market/refresh'),
+    onSuccess: (check) => {
+      queries.setQueryData(['market'], check)
+      queries.invalidateQueries({ queryKey: ['quote-latest'] })
+      queries.invalidateQueries({ queryKey: ['analytics'] })
+      notify(check.quote ? 'Precio del oro actualizado' : (check.problem ?? 'No se pudo consultar el mercado'), check.quote ? 'ok' : 'error')
+    },
+    onError: () => notify('No se pudo consultar el mercado. Intenta de nuevo o regístralo a mano.', 'error'),
+  })
 
   let body: ReactNode
   if (quote.isLoading) {
@@ -141,6 +158,22 @@ function MarketRibbon() {
     <div className="flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 lg:px-6 h-10 text-[13px]">
       <span className="text-ink-3 font-semibold uppercase tracking-wide text-[11px]">Mercado</span>
       {body}
+      {isOwner && !quote.isLoading && (
+        <span className="flex items-center gap-3">
+          <button
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+            title="Consultar ahora el oro internacional y la TRM"
+            className="inline-flex items-center gap-1 font-semibold text-emerald-ink underline-offset-2 hover:underline disabled:opacity-60"
+          >
+            <IconRefresh size={14} className={refresh.isPending ? 'animate-spin' : undefined} />
+            {refresh.isPending ? 'Consultando…' : 'Actualizar'}
+          </button>
+          <Link to="/tarifas#cotizacion-manual" title="Registrar el precio a mano" className="font-semibold text-emerald-ink underline-offset-2 hover:underline">
+            A mano
+          </Link>
+        </span>
+      )}
       <span className={cx('ml-auto font-semibold', missing || expired ? 'text-warn' : 'text-ok')}>
         {rates.isLoading || rates.error ? '' : missing ? '● Faltan tarifas' : expired ? '● Hay tarifas vencidas' : '● Tarifas vigentes'}
       </span>

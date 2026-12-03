@@ -1,6 +1,7 @@
 // Rates: today's buy price per karat, the market reference (automatic or by hand) and, for the owner,
 // reviewing and applying new rates. Rates never change on their own: the owner applies them.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IconCheck, IconRefresh, IconWorld } from '@tabler/icons-react'
 import { api } from '../api/client'
@@ -68,6 +69,14 @@ function ManualQuote() {
   const notify = useToast()
   const usdProblem = amountError(usd, 'decimal')
   const trmProblem = amountError(trm, 'decimal')
+  // "A mano" in the market ribbon links here: bring the form into view and focus the first field.
+  const { hash } = useLocation()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (hash !== '#cotizacion-manual' || !box.current) return
+    box.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    box.current.querySelector('input')?.focus({ preventScroll: true })
+  }, [hash])
   const save = useMutation({
     mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { usdPerOunce: parseDecimal(usd), trm: parseDecimal(trm), source: 'Manual' } }),
     onSuccess: () => {
@@ -79,8 +88,9 @@ function ManualQuote() {
     },
   })
   return (
-    <Card>
-      <CardHeader title="Cotización a mano" hint="Si la consulta automática falla o quieres otro valor." />
+    <div id="cotizacion-manual" ref={box}>
+      <Card>
+        <CardHeader title="Cotización a mano" hint="Si la consulta automática falla o quieres otro valor." />
       <form
         className="grid grid-cols-2 gap-3 px-5 pb-5"
         noValidate
@@ -103,7 +113,8 @@ function ManualQuote() {
           Registrar cotización
         </Button>
       </form>
-    </Card>
+      </Card>
+    </div>
   )
 }
 
