@@ -49,6 +49,13 @@ public class PurchaseLineEntity {
     @Column(name = "pieces")
     Integer pieces;
 
+    @Column(name = "weight_unit", nullable = false, length = 12)
+    String weightUnit;
+
+    /** Milligrams in one weight unit when buying (0 for the troy ounce, which is exact and not stored). */
+    @Column(name = "unit_mg", nullable = false)
+    int unitMg;
+
     @Column(name = "lot_id", length = 36)
     String lotId;
 

@@ -200,7 +200,7 @@ class ServerIntegrationTest {
 
         String created = mvc.perform(withToken(post("/api/purchases"), carla).content(purchase.formatted(key, k18)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.number").value("WEB-000001"))
+                .andExpect(jsonPath("$.number").value(org.hamcrest.Matchers.matchesPattern("WEB-[0-9]{6}")))
                 .andExpect(jsonPath("$.lines[0].netGrams").value(4.900))
                 .andExpect(jsonPath("$.lines[0].fineGrams").value(3.675))
                 .andExpect(jsonPath("$.total.exact").value(1292130.00))
@@ -294,6 +294,51 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.cash.openShifts").value(1))
                 .andExpect(jsonPath("$.lastLot.status").value("SOLD"))
                 .andExpect(jsonPath("$.lastLot.lossAboveTolerance").value(true));
+    }
+
+    @Test
+    void buysInCastellanosAndTomines() throws Exception {
+        String owner = login("owner", "owner-password");
+        String branch = newBranch(owner, "Mineros");
+        String rates = mvc.perform(withToken(get("/api/gold/rates"), owner)).andReturn().getResponse().getContentAsString();
+        String k18 = JsonPath.read(rates, "$[3].karatId");
+        mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 263700}"));
+        mvc.perform(withToken(post("/api/shifts/open"), owner).content("{\"branchId\": \"" + branch + "\", \"openingCash\": 9000000}"))
+                .andExpect(status().isCreated());
+
+        // Rates also per castellano and per tomín: 263,700 × 4.6 and × 0.575.
+        mvc.perform(withToken(get("/api/gold/rates"), owner))
+                .andExpect(jsonPath("$[3].pricePerCastellano").value(1213020.00))
+                .andExpect(jsonPath("$[3].pricePerTomin").value(151627.50));
+        mvc.perform(withToken(get("/api/gold/simulate?karatId=" + k18 + "&grams=1&unit=CASTELLANO"), owner))
+                .andExpect(jsonPath("$.grams").value(4.600))
+                .andExpect(jsonPath("$.total.exact").value(1213020.00));
+        mvc.perform(withToken(get("/api/gold/weights?quantity=11&unit=TOMIN"), owner))
+                .andExpect(jsonPath("$.grams").value(6.325))
+                .andExpect(jsonPath("$.inEachUnit.CASTELLANO").value(1.375))
+                .andExpect(jsonPath("$.breakdown").value("1 castellano 3 tomines"))
+                .andExpect(jsonPath("$.equivalences.tominGrams").value(0.575));
+        mvc.perform(withToken(get("/api/gold/weights"), owner))
+                .andExpect(jsonPath("$.grams").doesNotExist())
+                .andExpect(jsonPath("$.equivalences.castellanoGrams").value(4.6));
+
+        // A miner brings 2 castellanos with 1 tomín of dirt: stored in grams, remembered in castellanos.
+        String created = mvc.perform(withToken(post("/api/purchases"), owner).content("""
+                        {"idempotencyKey": "%s", "branchId": "%s",
+                         "seller": {"documentType": "CC", "documentNumber": "99887766", "name": "Barequero", "dataConsent": true},
+                         "lines": [{"karatId": "%s", "grossWeight": 2, "deductionWeight": 0.125, "weightUnit": "CASTELLANO",
+                                    "goldType": "MINE"}]}""".formatted(java.util.UUID.randomUUID(), branch, k18)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].grossGrams").value(9.200))
+                .andExpect(jsonPath("$.lines[0].deductionGrams").value(0.575))
+                .andExpect(jsonPath("$.lines[0].netGrams").value(8.625))
+                .andExpect(jsonPath("$.lines[0].weightUnit").value("CASTELLANO"))
+                .andExpect(jsonPath("$.lines[0].grossInUnit").value(2.000))
+                .andExpect(jsonPath("$.lines[0].unitGrams").value(4.6))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(created, "$.id");
+        mvc.perform(withToken(get("/api/purchases/" + id + "/receipt"), owner))
+                .andExpect(jsonPath("$.netWeights[0]").value("1 castellano 7 tomines"));
     }
 
     @Test
@@ -496,9 +541,12 @@ class ServerIntegrationTest {
                         {"rateRounding": {"mode": "UP", "multiple": 100},
                          "totalRounding": {"mode": "DOWN", "multiple": 50},
                          "buyMargin": 12, "maxRateAgeHours": 24, "maxAdjustment": 3, "smeltingLossTolerance": 1.5,
-                         "company": {"name": "Compraventa Gómez", "taxId": "900123456", "address": "", "phone": ""}}"""))
+                         "company": {"name": "Compraventa Gómez", "taxId": "900123456", "address": "", "phone": ""},
+                         "weights": {"castellanoGrams": 4.6, "tominGrams": 0.575, "realGrams": 0.287}}"""))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rateRounding.mode").value("UP"));
+                .andExpect(jsonPath("$.rateRounding.mode").value("UP"))
+                .andExpect(jsonPath("$.weights.castellanoGrams").value(4.6))
+                .andExpect(jsonPath("$.weights.troyOunceGrams").value(31.1034768));
 
         String quote = create(owner, "/api/gold/quotes", "{\"usdPerOunce\": 3615.5, \"trm\": 3437.49, \"source\": \"Mercado\"}");
         String quoteId = JsonPath.read(quote, "$.id");

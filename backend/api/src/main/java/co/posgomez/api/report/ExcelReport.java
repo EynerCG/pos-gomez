@@ -4,6 +4,7 @@ import co.posgomez.application.dashboard.DashboardService;
 import co.posgomez.application.report.ReportService;
 import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.common.Money;
+import co.posgomez.domain.common.WeightUnit;
 import co.posgomez.domain.purchase.Purchase;
 import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.smelting.SmeltingLot;
@@ -33,6 +34,9 @@ final class ExcelReport {
             Purchase.Status.CONFIRMED, "Confirmada", Purchase.Status.VOIDED, "Anulada");
     private static final Map<PurchaseLine.GoldType, String> GOLD_TYPE = Map.of(
             PurchaseLine.GoldType.LOOSE, "Suelto", PurchaseLine.GoldType.JEWELRY, "Joya", PurchaseLine.GoldType.MINE, "Mina");
+    private static final Map<WeightUnit, String> UNIT = Map.of(WeightUnit.GRAM, "Gramos",
+            WeightUnit.CASTELLANO, "Castellanos", WeightUnit.TOMIN, "Tomines", WeightUnit.REAL, "Reales",
+            WeightUnit.TROY_OUNCE, "Onzas troy");
     private static final Map<Shift.Status, String> SHIFT_STATUS = Map.of(
             Shift.Status.OPEN, "Abierto", Shift.Status.CLOSED, "Cerrado");
     private static final Map<SmeltingLot.Status, String> LOT_STATUS = Map.of(
@@ -55,7 +59,7 @@ final class ExcelReport {
     private static void purchases(Worksheet s, List<ReportService.PurchaseRow> rows) {
         header(s, "Fecha", "Comprobante", "Sede", "Estado", "Vendedor", "Documento", "Descripción", "Tipo", "Piezas",
                 "Ley", "Peso bruto (g)", "Descuento (g)", "Peso neto (g)", "Oro fino (g)", "Precio tabla ($/g)",
-                "Precio pactado ($/g)", "Valor ($)");
+                "Precio pactado ($/g)", "Valor ($)", "Unidad de pesaje", "Peso bruto en esa unidad");
         int r = 1;
         for (ReportService.PurchaseRow row : rows) {
             PurchaseLine l = row.line();
@@ -78,6 +82,8 @@ final class ExcelReport {
             money(s, r, 14, l.ratePricePerGram());
             money(s, r, 15, l.pricePerGram());
             money(s, r, 16, l.value());
+            s.value(r, 17, UNIT.get(l.weightUnit()));
+            number(s, r, 18, l.grossInUnit(), GRAMS);
             r++;
         }
         s.freezePane(0, 1);

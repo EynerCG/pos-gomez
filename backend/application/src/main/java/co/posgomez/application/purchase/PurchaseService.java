@@ -15,6 +15,8 @@ import co.posgomez.domain.common.Money;
 import co.posgomez.domain.gold.BuyRate;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.Settings;
+import co.posgomez.domain.common.WeightUnit;
+import co.posgomez.domain.gold.WeightEquivalences;
 import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
 import co.posgomez.domain.purchase.PurchaseLine;
@@ -80,12 +82,25 @@ public class PurchaseService {
      * @param goldType     null for loose gold, the usual case
      * @param pieces       only for jewelry; null otherwise
      */
-    public record LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
-                           BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces) {
+    /**
+     * @param grossWeight     weight on the scale, in {@code weightUnit}
+     * @param deductionWeight stones or impurities, in {@code weightUnit}; null for none
+     * @param pricePerGram    agreed price, always per gram; null to use the rate
+     * @param weightUnit      grams when null; castellanos, tomines, reales or troy ounces are converted to grams with
+     *                        the equivalences in the settings
+     */
+    public record LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
+                           BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces,
+                           WeightUnit weightUnit) {
 
         public LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
                         BigDecimal pricePerGram) {
-            this(description, karatId, grossGrams, deductionGrams, pricePerGram, null, null);
+            this(description, karatId, grossGrams, deductionGrams, pricePerGram, null, null, null);
+        }
+
+        public LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
+                        BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces) {
+            this(description, karatId, grossGrams, deductionGrams, pricePerGram, goldType, pieces, null);
         }
     }
 
@@ -152,9 +167,13 @@ public class PurchaseService {
                 rateExpired = true;
             }
             Money agreed = data.pricePerGram() == null ? rate.price() : Money.cop(data.pricePerGram());
+            WeightUnit unit = data.weightUnit() == null ? WeightUnit.GRAM : data.weightUnit();
+            WeightEquivalences weights = current.weights();
+            Grams gross = weights.toGrams(data.grossWeight(), unit);
+            BigDecimal deduction = data.deductionWeight() == null ? null
+                    : weights.toGrams(data.deductionWeight(), unit).value();
             PurchaseLine line = PurchaseLine.create(data.description(), data.goldType(), data.pieces(), karat.id(),
-                    karat.code(), karat.purity(), new Grams(data.grossGrams()), data.deductionGrams(), rate.price(),
-                    agreed);
+                    karat.code(), karat.purity(), gross, deduction, rate.price(), agreed, unit, weights.gramsPer(unit));
             requireAdjustmentAllowed(who, line, current);
             lines.add(line);
         }
@@ -274,10 +293,12 @@ public class PurchaseService {
     public Receipt receipt(Scope who, UUID id) {
         Purchase purchase = get(who, id);
         Seller seller = sellers.byId(purchase.sellerId()).orElseThrow(() -> new NotFoundException("No existe el vendedor"));
-        return new Receipt(purchase, seller, settings.get().company());
+        Settings current = settings.get();
+        return new Receipt(purchase, seller, current.company(), current.weights());
     }
 
-    public record Receipt(Purchase purchase, Seller seller, Settings.CompanyInfo company) {
+    /** @param weights to show each weight also in castellanos and tomines */
+    public record Receipt(Purchase purchase, Seller seller, Settings.CompanyInfo company, WeightEquivalences weights) {
     }
 
     /** Gold in the vault: ledger balance per branch and karat. */

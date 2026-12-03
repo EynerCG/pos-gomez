@@ -48,7 +48,8 @@ class GoldQueriesController {
     @GetMapping("/gold/rates")
     @Transactional(readOnly = true)
     List<GoldViews.CurrentRateView> current() {
-        return rates.current().stream().map(GoldViews.CurrentRateView::of).toList();
+        co.posgomez.domain.gold.WeightEquivalences weights = settings.get().weights();
+        return rates.current().stream().map(c -> GoldViews.CurrentRateView.of(c, weights)).toList();
     }
 
     @GetMapping("/gold/rates/{karatId}/history")
@@ -63,11 +64,26 @@ class GoldQueriesController {
         return ResponseEntity.of(rates.latestQuote());
     }
 
-    /** Simulator: how much would be paid for a weight of gold of a karat (exact and rounded). */
+    /**
+     * Simulator: how much would be paid for a weight of gold of a karat (exact and rounded).
+     *
+     * @param grams weight in {@code unit}
+     * @param unit  GRAM (default), CASTELLANO, TOMIN, REAL or TROY_OUNCE
+     */
     @GetMapping("/gold/simulate")
     @Transactional(readOnly = true)
-    GoldViews.QuoteView simulate(@RequestParam UUID karatId, @RequestParam BigDecimal grams) {
-        return GoldViews.QuoteView.of(rates.quote(karatId, new Grams(grams)));
+    GoldViews.QuoteView simulate(@RequestParam UUID karatId, @RequestParam BigDecimal grams,
+                                 @RequestParam(required = false) co.posgomez.domain.common.WeightUnit unit) {
+        Grams weight = settings.get().weights().toGrams(grams, unit);
+        return GoldViews.QuoteView.of(rates.quote(karatId, weight));
+    }
+
+    /** Equivalences of the traditional units and a weight broken down into castellanos and tomines. */
+    @GetMapping("/gold/weights")
+    @Transactional(readOnly = true)
+    GoldViews.WeightConversionView weights(@RequestParam(required = false) BigDecimal quantity,
+                                           @RequestParam(required = false) co.posgomez.domain.common.WeightUnit unit) {
+        return GoldViews.WeightConversionView.of(settings.get().weights(), quantity, unit);
     }
 
     @GetMapping("/settings")

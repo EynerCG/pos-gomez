@@ -78,6 +78,12 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
   - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia), `/cancel` (deshacer antes de fundir)
 - **Dashboard:** `GET /api/dashboard?branchId=…&day=AAAA-MM-DD` (compras del día, bóveda, efectivo en turnos y último lote).
+- **Unidades de peso** (gramo, castellano, tomín, real y onza troy):
+  - Todo se guarda en gramos (miligramos en la base). Las demás unidades sirven para pesar y para mostrar.
+  - Equivalencias por defecto del Banco de la República: castellano 4,6 g, tomín 0,575 g, real 0,287 g. El dueño las cambia en `PUT /api/settings` (`weights`). La onza troy es fija: 31,1034768 g.
+  - En la compra, cada línea acepta `weightUnit` con `grossWeight` y `deductionWeight` en esa unidad (`grossGrams` y `deductionGrams` siguen sirviendo). La línea recuerda la unidad y su equivalencia de ese día (`weightUnit`, `grossInUnit`, `unitGrams`).
+  - `GET /api/gold/rates` trae también `pricePerCastellano` y `pricePerTomin`. `GET /api/gold/simulate` acepta `unit`. `GET /api/gold/weights?quantity=11&unit=TOMIN` convierte a todas las unidades y da "1 castellano 3 tomines".
+  - El comprobante trae `netWeights` con el peso neto en castellanos y tomines, y el Excel muestra la unidad de pesaje.
 - **Reportes por rango de fechas** (hora de Colombia, hasta 366 días):
   - `GET /api/reports/summary?from=AAAA-MM-DD&to=AAAA-MM-DD&branchId=…`: JSON con las compras línea por línea, el resumen por ley y tipo de oro, los totales, los turnos y los lotes.
   - `GET /api/reports/export.xlsx?…`: el mismo reporte en Excel, con las hojas Compras, Resumen por ley, Turnos y Lotes. Los números quedan como números para poder sumarlos.

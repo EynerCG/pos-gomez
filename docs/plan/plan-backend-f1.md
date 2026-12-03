@@ -175,6 +175,14 @@ Este hito se construye junto con el 4, porque la compra necesita un turno abiert
 - **Lotes** del rango, con merma, ley ensayada, valor recibido y ganancia.
 - Excel generado con fastexcel (Apache 2.0, liviano), sin cambios en la base de datos.
 
+### Unidades de peso tradicionales
+
+✅ Hecho el 2026-12-02:
+- Se puede pesar en gramos, castellanos, tomines, reales u onzas troy. El sistema guarda siempre gramos.
+- Equivalencias configurables por el dueño. Por defecto, las del Banco de la República (4,6 g, 0,575 g y 0,287 g).
+- Tarifa por castellano y por tomín, simulador por unidad, conversión y desglose ("1 castellano 7 tomines").
+- Cada línea de compra congela la unidad y su equivalencia, para que el comprobante no cambie si cambian las equivalencias.
+
 ## Hito 10 — Sincronización completa
 
 - **Bajar** solo los cambios (cursor por versión) y solo los datos de la sede.

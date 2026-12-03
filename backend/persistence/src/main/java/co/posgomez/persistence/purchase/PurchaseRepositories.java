@@ -6,6 +6,8 @@ import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.common.Grams;
 import co.posgomez.domain.common.Money;
 import co.posgomez.domain.common.Purity;
+import co.posgomez.domain.gold.WeightEquivalences;
+import co.posgomez.domain.common.WeightUnit;
 import co.posgomez.domain.gold.Price;
 import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
@@ -315,6 +317,8 @@ public class PurchaseRepositories {
         e.description = l.description();
         e.goldType = l.goldType().name();
         e.pieces = l.pieces();
+        e.weightUnit = l.weightUnit().name();
+        e.unitMg = l.weightUnit() == WeightUnit.TROY_OUNCE ? 0 : Math.toIntExact(new Grams(l.unitGrams()).milligrams());
         e.karatId = l.karatId().toString();
         e.karatCode = l.karatCode();
         e.purityThousandths = l.purity().thousandths();
@@ -339,7 +343,9 @@ public class PurchaseRepositories {
         return new PurchaseLine(uuid(l.id), l.description, PurchaseLine.GoldType.valueOf(l.goldType), l.pieces,
                 uuid(l.karatId), l.karatCode, new Purity(l.purityThousandths),
                 Grams.fromMilligrams(l.grossMg), BigDecimal.valueOf(l.deductionMg, 3).setScale(3, RoundingMode.UNNECESSARY),
-                Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents));
+                Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents), WeightUnit.valueOf(l.weightUnit),
+                WeightUnit.valueOf(l.weightUnit) == WeightUnit.TROY_OUNCE ? WeightEquivalences.TROY_OUNCE_GRAMS
+                        : Grams.fromMilligrams(l.unitMg).value());
     }
 
     static Shift shift(ShiftEntity e) {

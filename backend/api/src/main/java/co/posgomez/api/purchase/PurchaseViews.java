@@ -9,6 +9,7 @@ import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.purchase.Purchase;
 import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
+import co.posgomez.domain.common.WeightUnit;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,12 +25,14 @@ public final class PurchaseViews {
     public record LineView(UUID id, String description, PurchaseLine.GoldType goldType, Integer pieces, UUID karatId,
                            String karatCode, int purityThousandths,
                            BigDecimal grossGrams, BigDecimal deductionGrams, BigDecimal netGrams, BigDecimal fineGrams,
-                           BigDecimal ratePricePerGram, BigDecimal pricePerGram, BigDecimal value) {
+                           BigDecimal ratePricePerGram, BigDecimal pricePerGram, BigDecimal value,
+                           WeightUnit weightUnit, BigDecimal grossInUnit, BigDecimal unitGrams) {
         public static LineView of(PurchaseLine l) {
             return new LineView(l.id(), l.description(), l.goldType(), l.pieces(), l.karatId(), l.karatCode(),
                     l.purity().thousandths(),
                     l.grossGrams().value(), l.deductionGrams(), l.netGrams().value(), l.fineGrams().value(),
-                    l.ratePricePerGram().amount(), l.pricePerGram().amount(), l.value().amount());
+                    l.ratePricePerGram().amount(), l.pricePerGram().amount(), l.value().amount(),
+                    l.weightUnit(), l.grossInUnit(), l.unitGrams());
         }
     }
 
@@ -52,11 +55,16 @@ public final class PurchaseViews {
     public record CompanyView(String name, String taxId, String address, String phone) {
     }
 
-    /** Everything the 80 mm or A4 receipt prints. */
-    public record ReceiptView(PurchaseView purchase, SellerView seller, CompanyView company) {
+    /**
+     * Everything the 80 mm or A4 receipt prints.
+     *
+     * @param netWeights net weight of each line in castellanos and tomines ("1 castellano 3 tomines"), same order
+     */
+    public record ReceiptView(PurchaseView purchase, SellerView seller, CompanyView company, List<String> netWeights) {
         public static ReceiptView of(PurchaseService.Receipt r) {
             return new ReceiptView(PurchaseView.of(r.purchase()), SellerView.of(r.seller()),
-                    new CompanyView(r.company().name(), r.company().taxId(), r.company().address(), r.company().phone()));
+                    new CompanyView(r.company().name(), r.company().taxId(), r.company().address(), r.company().phone()),
+                    r.purchase().lines().stream().map(l -> r.weights().breakdown(l.netGrams()).text()).toList());
         }
     }
 

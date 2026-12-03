@@ -5,6 +5,7 @@ import co.posgomez.domain.common.Grams;
 import co.posgomez.domain.common.Ids;
 import co.posgomez.domain.common.Money;
 import co.posgomez.domain.common.Purity;
+import co.posgomez.domain.common.WeightUnit;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -24,10 +25,14 @@ import java.util.UUID;
  * @param deductionGrams    stones or impurities discounted from the weight (0 or more, less than the gross)
  * @param ratePricePerGram  current rate when buying (rounded rate price)
  * @param pricePerGram      price agreed with the seller (equal to the rate or adjusted)
+ * @param weightUnit        unit in which the weight was entered (grams, castellanos, tomines…); weights are always
+ *                          stored in grams
+ * @param unitGrams         grams in one {@code weightUnit} when buying, frozen so the receipt does not change if the
+ *                          equivalences are changed later
  */
 public record PurchaseLine(UUID id, String description, GoldType goldType, Integer pieces, UUID karatId,
                            String karatCode, Purity purity, Grams grossGrams, BigDecimal deductionGrams,
-                           Money ratePricePerGram, Money pricePerGram) {
+                           Money ratePricePerGram, Money pricePerGram, WeightUnit weightUnit, BigDecimal unitGrams) {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -58,6 +63,11 @@ public record PurchaseLine(UUID id, String description, GoldType goldType, Integ
         if (deductionGrams.signum() < 0 || deductionGrams.compareTo(grossGrams.value()) >= 0) {
             throw new BusinessRuleException("El descuento por piedras o impurezas debe ser 0 o más y menor que el peso bruto");
         }
+        weightUnit = weightUnit == null ? WeightUnit.GRAM : weightUnit;
+        unitGrams = weightUnit == WeightUnit.GRAM || unitGrams == null ? BigDecimal.ONE : unitGrams;
+        if (unitGrams.signum() <= 0) {
+            throw new BusinessRuleException("La equivalencia en gramos de la unidad debe ser mayor a 0");
+        }
         if (pricePerGram.amount().signum() == 0) {
             throw new BusinessRuleException("El precio por gramo debe ser mayor a 0");
         }
@@ -72,8 +82,21 @@ public record PurchaseLine(UUID id, String description, GoldType goldType, Integ
     public static PurchaseLine create(String description, GoldType goldType, Integer pieces, UUID karatId,
                                       String karatCode, Purity purity, Grams gross, BigDecimal deduction, Money ratePrice,
                                       Money agreedPrice) {
+        return create(description, goldType, pieces, karatId, karatCode, purity, gross, deduction, ratePrice,
+                agreedPrice, WeightUnit.GRAM, BigDecimal.ONE);
+    }
+
+    /** @param gross already converted to grams; {@code unit} and {@code unitGrams} only record how it was entered */
+    public static PurchaseLine create(String description, GoldType goldType, Integer pieces, UUID karatId,
+                                      String karatCode, Purity purity, Grams gross, BigDecimal deduction, Money ratePrice,
+                                      Money agreedPrice, WeightUnit unit, BigDecimal unitGrams) {
         return new PurchaseLine(Ids.next(), description, goldType, pieces, karatId, karatCode, purity, gross, deduction,
-                ratePrice, agreedPrice == null ? ratePrice : agreedPrice);
+                ratePrice, agreedPrice == null ? ratePrice : agreedPrice, unit, unitGrams);
+    }
+
+    /** Gross weight in the unit it was entered in (castellanos, tomines…), 3 decimals. */
+    public BigDecimal grossInUnit() {
+        return grossGrams.value().divide(unitGrams, 3, RoundingMode.HALF_UP);
     }
 
     /** Gold weight that is paid: gross minus the deduction. */

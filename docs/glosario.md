@@ -85,3 +85,16 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Reporte por rango de fechas | `ReportService.Report` | `/api/reports/summary` |
 | Exportar a Excel | `ExcelReport` | `/api/reports/export.xlsx` |
 | Resumen por ley | `KaratTotal` | hoja «Resumen por ley» |
+
+## Unidades de peso
+
+| Español (negocio) | Inglés (código) | Equivalencia por defecto |
+|---|---|---|
+| Unidad de peso | `WeightUnit` | — |
+| Gramo | `WeightUnit.GRAM` | 1 g |
+| Castellano | `WeightUnit.CASTELLANO` | 4,6 g (8 tomines) |
+| Tomín | `WeightUnit.TOMIN` | 0,575 g |
+| Real | `WeightUnit.REAL` | 0,287 g |
+| Onza troy | `WeightUnit.TROY_OUNCE` | 31,1034768 g (fija) |
+| Equivalencias de peso | `WeightEquivalences` (`settings.weights`) | Banco de la República |
+| Desglose en castellanos y tomines | `WeightEquivalences.Breakdown` | — |

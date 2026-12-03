@@ -12,6 +12,8 @@ import co.posgomez.application.security.AuditLog;
 import co.posgomez.domain.cash.CashMovement;
 import co.posgomez.domain.common.Money;
 import co.posgomez.domain.purchase.PurchaseLine;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import co.posgomez.domain.common.WeightUnit;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.Scope;
 import jakarta.validation.Valid;
@@ -92,8 +94,8 @@ class PurchaseController {
                 body.seller().documentType(), body.seller().documentNumber(), body.seller().name(), body.seller().phone(),
                 Boolean.TRUE.equals(body.seller().dataConsent()));
         List<PurchaseService.LineData> lines = body.lines().stream()
-                .map(l -> new PurchaseService.LineData(l.description(), l.karatId(), l.grossGrams(), l.deductionGrams(),
-                        l.pricePerGram(), l.goldType(), l.pieces()))
+                .map(l -> new PurchaseService.LineData(l.description(), l.karatId(), l.grossWeight(),
+                        l.deductionWeight(), l.pricePerGram(), l.goldType(), l.pieces(), l.weightUnit()))
                 .toList();
         return PurchaseViews.PurchaseView.of(purchases.register(who,
                 new PurchaseService.Request(body.idempotencyKey(), body.branchId(), seller, lines)));
@@ -210,9 +212,16 @@ class PurchaseController {
      * @param goldType     empty for loose gold (the usual case); JEWELRY or MINE otherwise
      * @param pieces       only for jewelry, for example 3 rings
      */
-    record LineBody(String description, @NotNull UUID karatId, @NotNull @Positive BigDecimal grossGrams,
-                    @PositiveOrZero BigDecimal deductionGrams, @Positive BigDecimal pricePerGram,
-                    PurchaseLine.GoldType goldType, @Positive Integer pieces) {
+    /**
+     * @param grossWeight     weight on the scale in {@code weightUnit} (also accepted as {@code grossGrams})
+     * @param deductionWeight stones or impurities in {@code weightUnit} (also accepted as {@code deductionGrams})
+     * @param weightUnit      GRAM (default), CASTELLANO, TOMIN, REAL or TROY_OUNCE
+     */
+    record LineBody(String description, @NotNull UUID karatId,
+                    @NotNull @Positive @JsonAlias("grossGrams") BigDecimal grossWeight,
+                    @PositiveOrZero @JsonAlias("deductionGrams") BigDecimal deductionWeight,
+                    @Positive BigDecimal pricePerGram, PurchaseLine.GoldType goldType, @Positive Integer pieces,
+                    WeightUnit weightUnit) {
     }
 
     record SellerUpdateBody(@NotBlank String name, String phone) {

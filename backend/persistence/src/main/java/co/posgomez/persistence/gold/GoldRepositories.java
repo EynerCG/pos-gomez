@@ -9,6 +9,8 @@ import co.posgomez.domain.gold.Price;
 import co.posgomez.domain.gold.ReferenceQuote;
 import co.posgomez.domain.gold.Rounding;
 import co.posgomez.domain.gold.Settings;
+import co.posgomez.domain.gold.WeightEquivalences;
+import co.posgomez.domain.common.Grams;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.PageRequest;
@@ -142,6 +144,9 @@ public class GoldRepositories {
                 e.companyPhone = s.company().phone();
                 e.receiptFormat = s.receiptFormat().name();
                 e.weightDecimals = s.weightDecimals();
+                e.castellanoMg = Math.toIntExact(new Grams(s.weights().castellanoGrams()).milligrams());
+                e.tominMg = Math.toIntExact(new Grams(s.weights().tominGrams()).milligrams());
+                e.realMg = Math.toIntExact(new Grams(s.weights().realGrams()).milligrams());
                 e.updatedAtMs = s.updatedAt().toEpochMilli();
                 jpa.save(e);
             }
@@ -173,6 +178,9 @@ public class GoldRepositories {
                 fromHundredths(e.buyMarginHundredths), Duration.ofMinutes(e.maxRateAgeMinutes),
                 fromHundredths(e.maxAdjustmentHundredths), fromHundredths(e.lossToleranceHundredths),
                 new Settings.CompanyInfo(e.companyName, e.companyTaxId, e.companyAddress, e.companyPhone),
-                Settings.ReceiptFormat.valueOf(e.receiptFormat), e.weightDecimals, Instant.ofEpochMilli(e.updatedAtMs));
+                Settings.ReceiptFormat.valueOf(e.receiptFormat), e.weightDecimals,
+                new WeightEquivalences(Grams.fromMilligrams(e.castellanoMg).value(), Grams.fromMilligrams(e.tominMg).value(),
+                        Grams.fromMilligrams(e.realMg).value()),
+                Instant.ofEpochMilli(e.updatedAtMs));
     }
 }

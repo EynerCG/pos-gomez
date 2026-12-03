@@ -55,6 +55,15 @@ public class SettingsEntity {
     @Column(name = "weight_decimals", nullable = false)
     int weightDecimals;
 
+    @Column(name = "castellano_mg", nullable = false)
+    int castellanoMg;
+
+    @Column(name = "tomin_mg", nullable = false)
+    int tominMg;
+
+    @Column(name = "real_mg", nullable = false)
+    int realMg;
+
     @Column(name = "updated_at_ms", nullable = false)
     long updatedAtMs;
 
