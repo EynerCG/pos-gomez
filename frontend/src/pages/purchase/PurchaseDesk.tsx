@@ -406,18 +406,18 @@ export default function PurchaseDesk() {
       </div>
 
       {!shift.data ? (
-        <Card>
+        <Card className="max-w-lg">
           <Empty icon={<IconCashRegister size={24} />} title="Abre el turno para empezar a comprar">
             Las compras se pagan con el efectivo del turno. Ábrelo con la base de caja del día.
             <div className="mt-4">
               <Link to="/turno" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover">
-                Ir a turno y caja
+                Abrir turno
               </Link>
             </div>
           </Empty>
         </Card>
       ) : !activeRates.length ? (
-        <Card>
+        <Card className="max-w-lg">
           <Empty icon={<IconScale size={24} />} title="No hay tarifas de compra">
             El dueño debe registrar la cotización y aplicar las tarifas antes de comprar.
           </Empty>

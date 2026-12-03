@@ -15,11 +15,12 @@ export default function ReportsPage() {
   const [from, setFrom] = useState(firstOfMonth)
   const [to, setTo] = useState(today)
   const [allBranches, setAllBranches] = useState(false)
+  const rangeProblem = !from || !to ? 'Elige las dos fechas.' : from > to ? '«Desde» no puede ser posterior a «Hasta».' : null
   const query = { from, to, branchId: allBranches ? undefined : branchId }
   const report = useQuery({
     queryKey: ['report', query],
     queryFn: () => api<ReportView>('GET', '/api/reports/summary', { query }),
-    enabled: !!from && !!to,
+    enabled: !rangeProblem,
   })
   const excel = useMutation({ mutationFn: () => download('/api/reports/export.xlsx', query, `compras-${from}-a-${to}.xlsx`) })
   const r = report.data
@@ -30,18 +31,18 @@ export default function ReportsPage() {
         title="Reportes"
         subtitle={allBranches ? 'Todas las sedes' : branchName}
         actions={
-          <Button variant="primary" icon={<IconFileSpreadsheet size={18} />} busy={excel.isPending} onClick={() => excel.mutate()}>
+          <Button variant="primary" icon={<IconFileSpreadsheet size={18} />} busy={excel.isPending} disabled={!!rangeProblem} onClick={() => excel.mutate()}>
             Descargar Excel
           </Button>
         }
       />
       <Card className="p-5 mb-5">
         <div className="flex flex-wrap items-end gap-4">
-          <Field label="Desde">
-            <Input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
+          <Field label="Desde" error={rangeProblem}>
+            <Input type="date" value={from} max={to || today()} onChange={(e) => setFrom(e.target.value)} />
           </Field>
           <Field label="Hasta">
-            <Input type="date" value={to} min={from} max={today()} onChange={(e) => setTo(e.target.value)} />
+            <Input type="date" value={to} min={from || undefined} max={today()} onChange={(e) => setTo(e.target.value)} />
           </Field>
           {isOwner && (
             <label className="flex items-center gap-2 text-sm text-ink-2 h-10">

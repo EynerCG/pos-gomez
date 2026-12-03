@@ -48,3 +48,17 @@ export function gramsPerUnit(settings: Settings | undefined) {
     TROY_OUNCE: 31.1034768,
   } as const
 }
+
+/** Units the owner can pick to read the price of fine gold. The Colombian pound (libra) is 500 g. */
+export const PRICE_UNITS = {
+  GRAM: { label: 'gramo', short: 'g' },
+  TOMIN: { label: 'tomín', short: 'tomín' },
+  CASTELLANO: { label: 'castellano', short: 'castellano' },
+  TROY_OUNCE: { label: 'onza troy', short: 'oz' },
+  POUND: { label: 'libra (500 g)', short: 'libra' },
+} as const
+export type PriceUnit = keyof typeof PRICE_UNITS
+
+export function gramsInPriceUnit(unit: PriceUnit, settings: Settings | undefined) {
+  return unit === 'POUND' ? 500 : gramsPerUnit(settings)[unit]
+}

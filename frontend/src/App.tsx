@@ -9,6 +9,8 @@ import SmeltingPage from './pages/SmeltingPage'
 import DashboardPage from './pages/DashboardPage'
 import RatesPage from './pages/RatesPage'
 import ReportsPage from './pages/ReportsPage'
+import BranchesPage from './pages/BranchesPage'
+import BranchGate from './app/BranchGate'
 
 export default function App() {
   const { session } = useSession()
@@ -16,13 +18,14 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Shell />}>
-        <Route path="/comprar" element={<PurchaseDesk />} />
-        <Route path="/turno" element={<ShiftPage />} />
-        <Route path="/boveda" element={<VaultPage />} />
-        <Route path="/fundicion" element={<SmeltingPage />} />
+        <Route path="/comprar" element={<BranchGate><PurchaseDesk /></BranchGate>} />
+        <Route path="/turno" element={<BranchGate><ShiftPage /></BranchGate>} />
+        <Route path="/boveda" element={<BranchGate><VaultPage /></BranchGate>} />
+        <Route path="/fundicion" element={<BranchGate><SmeltingPage /></BranchGate>} />
         <Route path="/tablero" element={<DashboardPage />} />
         <Route path="/tarifas" element={<RatesPage />} />
         <Route path="/reportes" element={<ReportsPage />} />
+        <Route path="/sedes" element={<BranchesPage />} />
         <Route path="*" element={<Navigate to="/comprar" replace />} />
       </Route>
     </Routes>

@@ -32,7 +32,7 @@ java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos e
 
 ### Frontend (Gómez Oro)
 
-Pantallas en React con la identidad «esmeralda y oro»: comprar oro (varias compras en pestañas, peso en gramos, castellanos o tomines, F2 agrega línea y Ctrl+Enter paga), turno y caja, bóveda, fundición (por ahora solo lista lotes), tablero, tarifas (el dueño consulta el mercado y aplica las tarifas) y reportes con Excel. Tiene tema claro y oscuro, y el comprobante se imprime en papel de 80 mm.
+Pantallas en React con la identidad «esmeralda y oro»: comprar oro (varias compras en pestañas, peso en gramos, castellanos o tomines, F2 agrega línea y Ctrl+Enter paga), turno y caja, bóveda, fundición (por ahora solo lista lotes), tablero, tarifas (el dueño consulta el mercado y aplica las tarifas) y reportes con Excel, y sedes (solo el dueño). La cinta de arriba muestra el oro fino por gramo, tomín, castellano, onza troy o libra (500 g). Se adapta a celular con menú desplegable, tiene tema claro y oscuro, y el comprobante se imprime en papel de 80 mm.
 
 ```powershell
 cd frontend; npm install

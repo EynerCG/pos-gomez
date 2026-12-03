@@ -11,6 +11,8 @@ interface SessionValue {
   me: Me | undefined
   isOwner: boolean
   branches: Branch[]
+  /** State of the owner's branch list: a failure is shown, never mistaken for "no branches". */
+  branchesStatus: { loading: boolean; error: unknown; retry: () => void }
   branchId: string | undefined
   branchName: string | undefined
   setBranchId: (id: string) => void
@@ -42,7 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const isOwner = me.data?.role === 'OWNER'
   const branches = useQuery({
     queryKey: ['branches'],
-    queryFn: () => api<Branch[]>('GET', '/api/branches').catch(() => [] as Branch[]),
+    queryFn: () => api<Branch[]>('GET', '/api/branches'),
     enabled: !!session && isOwner,
     staleTime: 60_000,
   })
@@ -59,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       me: me.data,
       isOwner,
       branches: active,
+      branchesStatus: { loading: branches.isLoading, error: branches.error, retry: () => void branches.refetch() },
       branchId,
       branchName,
       setBranchId: (id) => {
@@ -75,7 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, me.data, isOwner, branches.data, branchId, branchName],
+    [session, me.data, isOwner, branches.data, branches.isLoading, branches.error, branchId, branchName],
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

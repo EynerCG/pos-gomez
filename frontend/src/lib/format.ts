@@ -33,6 +33,37 @@ export const UNIT_LABEL: Record<WeightUnit, string> = {
 export const GOLD_TYPE_LABEL = { LOOSE: 'Oro suelto', JEWELRY: 'Joya', MINE: 'Oro de mina' } as const
 
 /** Parses what a person types: "12,35" or "12.35". */
+/**
+ * Reads a decimal written the Colombian way or the plain way: "3.651,93", "3651,93", "3651.93" or "5.000.000".
+ * Null when the text is not a number.
+ */
+export function parseDecimal(text: string): number | null {
+  let clean = text.trim().replace(/[\s$]/g, '')
+  if (!clean) return null
+  if (clean.includes(',') && clean.includes('.')) clean = clean.replace(/\./g, '').replace(',', '.')
+  else if (clean.includes(',')) clean = clean.replace(',', '.')
+  else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, '')
+  if (!/^-?\d+(\.\d+)?$/.test(clean)) return null
+  return Number(clean)
+}
+
+/** Whole pesos: "5000000", "5.000.000" or "$ 5.000.000". Null when it is not a whole number. */
+export function parsePesos(text: string): number | null {
+  const clean = text.trim().replace(/[\s$]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '')
+  if (!/^-?\d+$/.test(clean)) return null
+  return Number(clean)
+}
+
+/** Error message for an amount field, or null when it is fine. */
+export function amountError(text: string, kind: 'pesos' | 'decimal', options: { allowZero?: boolean; label?: string } = {}) {
+  if (!text.trim()) return 'Escribe un valor.'
+  const value = kind === 'pesos' ? parsePesos(text) : parseDecimal(text)
+  if (value == null) return kind === 'pesos' ? 'Escribe solo pesos enteros, por ejemplo 5.000.000.' : 'Escribe un número, por ejemplo 3.651,93.'
+  if (value < 0) return 'No puede ser negativo.'
+  if (value === 0 && !options.allowZero) return 'Debe ser mayor que cero.'
+  return null
+}
+
 export function parseAmount(text: string): number | null {
   const clean = text.trim().replace(/\s/g, '').replace(',', '.')
   if (!clean) return null

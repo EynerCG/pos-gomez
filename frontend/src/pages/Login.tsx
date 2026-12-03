@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { IconLock, IconUser } from '@tabler/icons-react'
+import { IconEye, IconEyeOff, IconLock, IconUser } from '@tabler/icons-react'
 import { useSession } from '../app/session'
 import { Button, ErrorNote, Field, Input } from '../ui/kit'
 
@@ -8,6 +8,7 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   async function submit(event: FormEvent) {
@@ -64,14 +65,33 @@ export default function Login() {
             <Field label="Contraseña">
               <div className="relative">
                 <IconLock size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
-                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10 w-full" required />
+                <Input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 pr-11 w-full"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 grid place-items-center size-8 rounded-md text-ink-3 hover:text-ink"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? <IconEyeOff size={18} /> : <IconEye size={18} />}
+                </button>
               </div>
             </Field>
             <ErrorNote error={error} />
             <Button type="submit" variant="primary" busy={busy} className="h-11 mt-1">
               Entrar
             </Button>
-            {busy && <p className="text-xs text-ink-3 text-center">Si el servidor estaba dormido puede tardar hasta un minuto.</p>}
+            {busy && <p className="text-xs text-ink-3 text-center">El primer acceso del día puede tardar unos segundos.</p>}
+            <p className="text-xs text-ink-3 text-center">
+              ¿Olvidaste tu contraseña? El dueño puede asignarte una nueva. Los administradores trabajan en la sede que el dueño les asigna.
+            </p>
           </div>
         </form>
       </div>

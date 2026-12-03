@@ -6,8 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -148,6 +150,20 @@ class MarketSources {
 
         Scheduler(MarketPrices market) {
             this.market = market;
+        }
+
+        /** On start (also when Render wakes the server up), asks the market if the latest quote is over an hour old. */
+        @EventListener(ApplicationReadyEvent.class)
+        void refreshIfStaleOnStart() {
+            Thread.ofVirtual().name("market-on-start").start(() -> {
+                try {
+                    if (market.stale(Duration.ofHours(1))) {
+                        refresh();
+                    }
+                } catch (RuntimeException e) {
+                    log.warn("No se pudo consultar el mercado al arrancar: {}", e.getMessage());
+                }
+            });
         }
 
         @Scheduled(cron = "${pos.market.cron:0 0 8-18 * * MON-SAT}", zone = "America/Bogota")

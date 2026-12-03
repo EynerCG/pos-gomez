@@ -8,7 +8,7 @@ import { useLatestQuote, useMarket, useRates, useSettings } from '../api/queries
 import type { MarketCheck, Rate, ReferenceQuote } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
-import { dateTime, money, number, parseAmount } from '../lib/format'
+import { amountError, dateTime, money, number, parseDecimal } from '../lib/format'
 import { Badge, Button, Card, CardHeader, ErrorNote, Field, Input, Loading, PageHeader } from '../ui/kit'
 
 function MarketCard() {
@@ -63,14 +63,18 @@ function MarketCard() {
 function ManualQuote() {
   const [usd, setUsd] = useState('')
   const [trm, setTrm] = useState('')
+  const [tried, setTried] = useState(false)
   const queries = useQueryClient()
   const notify = useToast()
+  const usdProblem = amountError(usd, 'decimal')
+  const trmProblem = amountError(trm, 'decimal')
   const save = useMutation({
-    mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { usdPerOunce: parseAmount(usd), trm: parseAmount(trm), source: 'Manual' } }),
+    mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { usdPerOunce: parseDecimal(usd), trm: parseDecimal(trm), source: 'Manual' } }),
     onSuccess: () => {
       notify('Cotización registrada')
       setUsd('')
       setTrm('')
+      setTried(false)
       queries.invalidateQueries({ queryKey: ['quote-latest'] })
     },
   })
@@ -79,21 +83,23 @@ function ManualQuote() {
       <CardHeader title="Cotización a mano" hint="Si la consulta automática falla o quieres otro valor." />
       <form
         className="grid grid-cols-2 gap-3 px-5 pb-5"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          save.mutate()
+          setTried(true)
+          if (!usdProblem && !trmProblem) save.mutate()
         }}
       >
-        <Field label="USD por onza">
-          <Input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} className="num" required />
+        <Field label="USD por onza" error={(tried || usd) && usdProblem ? usdProblem : null}>
+          <Input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} className="num" placeholder="3.651,93" />
         </Field>
-        <Field label="TRM">
-          <Input inputMode="decimal" value={trm} onChange={(e) => setTrm(e.target.value)} className="num" required />
+        <Field label="TRM" error={(tried || trm) && trmProblem ? trmProblem : null}>
+          <Input inputMode="decimal" value={trm} onChange={(e) => setTrm(e.target.value)} className="num" placeholder="3.468,37" />
         </Field>
         <div className="col-span-2">
           <ErrorNote error={save.error} />
         </div>
-        <Button type="submit" className="col-span-2" busy={save.isPending}>
+        <Button type="submit" className="col-span-2" busy={save.isPending} disabled={!!usdProblem || !!trmProblem}>
           Registrar cotización
         </Button>
       </form>
@@ -107,7 +113,10 @@ function ApplyRates({ quote }: { quote: ReferenceQuote }) {
   const [margin, setMargin] = useState('')
   const queries = useQueryClient()
   const notify = useToast()
-  const body = () => ({ quoteId: quote.id, margin: parseAmount(margin) ?? undefined })
+  const marginValue = margin.trim() ? parseDecimal(margin) : undefined
+  const marginProblem =
+    marginValue === null ? 'Escribe un porcentaje, por ejemplo 12,5.' : marginValue != null && (marginValue < 0 || marginValue >= 100) ? 'Debe estar entre 0 y 100.' : null
+  const body = () => ({ quoteId: quote.id, margin: marginValue ?? undefined })
   const preview = useMutation({ mutationFn: () => api<Rate[]>('POST', '/api/gold/rates/preview', { body: body() }) })
   const apply = useMutation({
     mutationFn: () => api<Rate[]>('POST', '/api/gold/rates/auto-calculate', { body: body() }),
@@ -124,10 +133,10 @@ function ApplyRates({ quote }: { quote: ReferenceQuote }) {
       <CardHeader title="Calcular tarifas con esta cotización" hint={`Gramo fino ${money(quote.fineGramPrice?.amount)} · ${quote.source ?? ''}`} />
       <div className="flex flex-col gap-3 px-5 pb-5">
         <div className="flex items-end gap-3">
-          <Field label="Margen de compra (%)" hint={`Por defecto ${number(settings.data?.buyMargin, 2)} %`}>
+          <Field label="Margen de compra (%)" error={marginProblem} hint={`Por defecto ${number(settings.data?.buyMargin, 2)} %`}>
             <Input inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder={String(settings.data?.buyMargin ?? '')} className="num w-36" />
           </Field>
-          <Button busy={preview.isPending} onClick={() => preview.mutate()}>
+          <Button busy={preview.isPending} disabled={!!marginProblem} onClick={() => preview.mutate()}>
             Ver cálculo
           </Button>
         </div>

@@ -7,7 +7,7 @@ import { useCurrentShift } from '../api/queries'
 import type { MovementType, Shift } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
-import { dateTime, money, parseAmount, time } from '../lib/format'
+import { amountError, dateTime, money, parsePesos, time } from '../lib/format'
 import { Badge, Button, Card, CardHeader, cx, Empty, ErrorNote, Field, Input, Loading, PageHeader, Stat } from '../ui/kit'
 
 const MOVEMENT_LABEL: Record<MovementType, string> = {
@@ -19,10 +19,12 @@ const MOVEMENT_LABEL: Record<MovementType, string> = {
 
 function OpenShift({ branchId }: { branchId?: string }) {
   const [cash, setCash] = useState('')
+  const [tried, setTried] = useState(false)
   const queries = useQueryClient()
   const notify = useToast()
+  const error = amountError(cash, 'pesos')
   const open = useMutation({
-    mutationFn: () => api<Shift>('POST', '/api/shifts/open', { body: { branchId, openingCash: parseAmount(cash) ?? 0 } }),
+    mutationFn: () => api<Shift>('POST', '/api/shifts/open', { body: { branchId, openingCash: parsePesos(cash) } }),
     onSuccess: () => {
       notify('Turno abierto')
       queries.invalidateQueries({ queryKey: ['shift'] })
@@ -35,16 +37,18 @@ function OpenShift({ branchId }: { branchId?: string }) {
       </Empty>
       <form
         className="flex flex-col gap-3 px-6 pb-6"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          open.mutate()
+          setTried(true)
+          if (!error && branchId) open.mutate()
         }}
       >
-        <Field label="Base de caja (pesos)">
-          <Input autoFocus inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="5000000" className="num text-lg h-12" required />
+        <Field label="Base de caja (pesos)" error={(tried || cash) && error ? error : null} hint={!error && cash ? money(parsePesos(cash)) : undefined}>
+          <Input autoFocus inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="5.000.000" className="num text-lg h-12" />
         </Field>
         <ErrorNote error={open.error} />
-        <Button type="submit" variant="primary" busy={open.isPending}>
+        <Button type="submit" variant="primary" busy={open.isPending} disabled={!!error || !branchId}>
           Abrir turno
         </Button>
       </form>
@@ -56,14 +60,18 @@ function Movement({ branchId }: { branchId?: string }) {
   const [type, setType] = useState<'CASH_IN' | 'CASH_OUT'>('CASH_IN')
   const [amount, setAmount] = useState('')
   const [note, setNote] = useState('')
+  const [tried, setTried] = useState(false)
   const queries = useQueryClient()
   const notify = useToast()
+  const amountProblem = amountError(amount, 'pesos')
+  const noteProblem = note.trim() ? null : 'Escribe el motivo.'
   const move = useMutation({
-    mutationFn: () => api('POST', '/api/shifts/current/movements', { body: { branchId, type, amount: parseAmount(amount), note: note.trim() } }),
+    mutationFn: () => api('POST', '/api/shifts/current/movements', { body: { branchId, type, amount: parsePesos(amount), note: note.trim() } }),
     onSuccess: () => {
       notify(type === 'CASH_IN' ? 'Entrada registrada' : 'Salida registrada')
       setAmount('')
       setNote('')
+      setTried(false)
       queries.invalidateQueries({ queryKey: ['shift'] })
     },
   })
@@ -72,9 +80,11 @@ function Movement({ branchId }: { branchId?: string }) {
       <CardHeader title="Entrada o salida de efectivo" hint="Por ejemplo, plata que trae el dueño o un pago de servicios." />
       <form
         className="flex flex-col gap-3 px-5 pb-5"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          move.mutate()
+          setTried(true)
+          if (!amountProblem && !noteProblem) move.mutate()
         }}
       >
         <div className="grid grid-cols-2 gap-2">
@@ -93,11 +103,11 @@ function Movement({ branchId }: { branchId?: string }) {
             </button>
           ))}
         </div>
-        <Field label="Valor">
-          <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="num" required />
+        <Field label="Valor" error={(tried || amount) && amountProblem ? amountProblem : null}>
+          <Input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} className="num" placeholder="200.000" />
         </Field>
-        <Field label="Motivo">
-          <Input value={note} onChange={(e) => setNote(e.target.value)} required placeholder="Pago de arriendo" />
+        <Field label="Motivo" error={tried ? noteProblem : null}>
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Pago de arriendo" />
         </Field>
         <ErrorNote error={move.error} />
         <Button type="submit" busy={move.isPending}>
@@ -112,10 +122,12 @@ function CloseShift({ shift, branchId }: { shift: Shift; branchId?: string }) {
   const [counted, setCounted] = useState('')
   const queries = useQueryClient()
   const notify = useToast()
-  const value = parseAmount(counted)
+  const [tried, setTried] = useState(false)
+  const problem = amountError(counted, 'pesos', { allowZero: true })
+  const value = problem ? null : parsePesos(counted)
   const difference = value == null ? null : value - (shift.expectedCash ?? 0)
   const close = useMutation({
-    mutationFn: () => api<Shift>('POST', '/api/shifts/current/close', { body: { branchId, countedCash: value ?? 0 } }),
+    mutationFn: () => api<Shift>('POST', '/api/shifts/current/close', { body: { branchId, countedCash: value } }),
     onSuccess: (closed) => {
       notify(closed.difference === 0 ? 'Turno cerrado: caja cuadrada' : `Turno cerrado con diferencia de ${money(closed.difference)}`)
       queries.invalidateQueries({ queryKey: ['shift'] })
@@ -127,13 +139,15 @@ function CloseShift({ shift, branchId }: { shift: Shift; branchId?: string }) {
       <CardHeader title="Cerrar turno" hint="Cuenta el efectivo y compáralo con el esperado." />
       <form
         className="flex flex-col gap-3 px-5 pb-5"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          close.mutate()
+          setTried(true)
+          if (!problem) close.mutate()
         }}
       >
-        <Field label="Efectivo contado">
-          <Input inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value)} className="num" required />
+        <Field label="Efectivo contado" error={(tried || counted) && problem ? problem : null}>
+          <Input inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value)} className="num" placeholder="0" />
         </Field>
         {difference != null && (
           <div className={cx('rounded-lg px-3 py-2 text-sm font-semibold', difference === 0 ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn')}>

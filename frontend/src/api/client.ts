@@ -52,8 +52,17 @@ async function refresh(): Promise<boolean> {
   return refreshing
 }
 
+const GENERIC: Record<number, string> = {
+  400: 'Revisa los datos: el servidor no los aceptó.',
+  401: 'Usuario o contraseña incorrectos, o la sesión venció.',
+  403: 'No tienes permiso para esta acción.',
+  404: 'No se encontró lo que buscabas.',
+  409: 'La operación no se puede hacer en este momento.',
+  429: 'Demasiados intentos. Espera un momento y vuelve a intentar.',
+}
+
 async function errorFrom(response: Response): Promise<ApiError> {
-  let message = `Error ${response.status}`
+  let message = GENERIC[response.status] ?? `Error ${response.status}`
   try {
     const body = await response.json()
     message = body.detail || body.title || message

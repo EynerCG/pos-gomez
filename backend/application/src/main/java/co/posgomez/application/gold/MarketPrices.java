@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -112,6 +113,14 @@ public class MarketPrices {
         Check result = new Check(now, gold, trm, usd, quote, problem);
         last.set(result);
         return result;
+    }
+
+    /**
+     * True when there is no quote or the latest one is older than {@code maxAge}. A sleeping server (Render's free
+     * plan) misses its scheduled checks, so it asks again when it wakes up.
+     */
+    public boolean stale(Duration maxAge) {
+        return rates.latestQuote().map(q -> q.quotedAt().isBefore(clock.instant().minus(maxAge))).orElse(true);
     }
 
     /** Last attempt since the cloud started; null if none yet. */

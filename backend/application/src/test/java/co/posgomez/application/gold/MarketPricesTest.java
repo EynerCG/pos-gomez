@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -74,6 +75,18 @@ class MarketPricesTest {
         assertThat(r.quote().responsibleId()).isNull();
         assertThat(rates.latestQuote()).contains(r.quote());
         assertThat(market.last(owner)).isEqualTo(r);
+    }
+
+    @Test
+    void isStaleWithoutAQuoteOrWhenTheLatestIsOld() {
+        MarketPrices market = market(trm("4000"), gold("A", "3000"));
+        assertThat(market.stale(Duration.ofHours(1))).isTrue();
+
+        market.refresh(owner);
+        assertThat(market.stale(Duration.ofHours(1))).isFalse();
+
+        clock.advance(Duration.ofMinutes(61));
+        assertThat(market.stale(Duration.ofHours(1))).isTrue();
     }
 
     @Test

@@ -1,4 +1,5 @@
 // Small building blocks with the "esmeralda y oro" identity.
+import { cloneElement, isValidElement, useId } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
 
@@ -51,19 +52,34 @@ export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: R
   )
 }
 
-export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
+export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode }) {
+  const id = useId()
+  const control = isValidElement<{ 'aria-invalid'?: boolean; 'aria-describedby'?: string }>(children)
+    ? cloneElement(children, { 'aria-invalid': error ? true : undefined, 'aria-describedby': error || hint ? id : undefined })
+    : children
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-semibold text-ink-2">{label}</span>
-      {children}
-      {error ? <span className="text-danger text-xs">{error}</span> : hint && <span className="text-ink-3 text-xs">{hint}</span>}
+      {control}
+      {error ? (
+        <span id={id} className="text-danger text-xs font-semibold">
+          {error}
+        </span>
+      ) : (
+        hint && (
+          <span id={id} className="text-ink-3 text-xs">
+            {hint}
+          </span>
+        )
+      )}
     </label>
   )
 }
 
 const inputStyle =
   'h-10 rounded-lg border border-line-strong bg-surface px-3 text-ink placeholder:text-ink-3 outline-none ' +
-  'focus:border-gold focus:ring-2 focus:ring-gold/25 transition'
+  'focus:border-gold focus:ring-2 focus:ring-gold/25 transition ' +
+  'aria-[invalid=true]:border-danger aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger/15'
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...rest} className={cx(inputStyle, className)} />

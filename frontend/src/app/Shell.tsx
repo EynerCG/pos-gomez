@@ -1,24 +1,35 @@
-// Frame of the app: emerald sidebar, market ribbon on top, and the page.
-import { NavLink, Outlet } from 'react-router-dom'
+// Frame of the app: emerald sidebar (a drawer on phones), market ribbon on top, and the page.
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   IconBuildingBank,
+  IconBuildingStore,
   IconCashRegister,
   IconChartPie,
   IconCoins,
   IconFlame,
   IconLogout,
+  IconMenu2,
   IconMoon,
+  IconRefresh,
   IconReportAnalytics,
   IconScale,
   IconSun,
+  IconX,
 } from '@tabler/icons-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSession } from './session'
-import { useLatestQuote, useRates } from '../api/queries'
+import { gramsInPriceUnit, PRICE_UNITS, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
 import { dateTime, money, number } from '../lib/format'
 import { cx } from '../ui/kit'
 
-const sections: { title: string; items: { to: string; label: string; icon: ReactNode; ownerOnly?: boolean }[] }[] = [
+interface NavItem {
+  to: string
+  label: string
+  icon: ReactNode
+  ownerOnly?: boolean
+}
+
+const sections: { title: string; items: NavItem[] }[] = [
   {
     title: 'Operación',
     items: [
@@ -36,6 +47,10 @@ const sections: { title: string; items: { to: string; label: string; icon: React
       { to: '/reportes', label: 'Reportes', icon: <IconReportAnalytics size={19} /> },
     ],
   },
+  {
+    title: 'Administración',
+    items: [{ to: '/sedes', label: 'Sedes', icon: <IconBuildingStore size={19} />, ownerOnly: true }],
+  },
 ]
 
 function useTheme() {
@@ -50,111 +65,248 @@ function useTheme() {
 function MarketRibbon() {
   const quote = useLatestQuote()
   const rates = useRates()
+  const { isOwner } = useSession()
+  const settings = useSettings()
+  const [unit, setUnit] = useState<PriceUnit>(() => {
+    const saved = localStorage.getItem('pos.price-unit')
+    return saved && saved in PRICE_UNITS ? (saved as PriceUnit) : 'GRAM'
+  })
+  const pickUnit = (u: PriceUnit) => {
+    localStorage.setItem('pos.price-unit', u)
+    setUnit(u)
+  }
   const missing = (rates.data ?? []).some((r) => !r.rate)
   const expired = (rates.data ?? []).some((r) => r.rate && r.expired)
   const q = quote.data
+
+  let body: ReactNode
+  if (quote.isLoading) {
+    body = <span className="text-ink-3">Cargando la cotización…</span>
+  } else if (quote.error) {
+    body = (
+      <span className="flex items-center gap-2 text-danger font-semibold">
+        No se pudo cargar la cotización.
+        <button onClick={() => quote.refetch()} className="inline-flex items-center gap-1 underline underline-offset-2">
+          <IconRefresh size={14} /> Reintentar
+        </button>
+      </span>
+    )
+  } else if (!q) {
+    body = (
+      <span className="text-ink-2">
+        Aún no hay cotización registrada.
+        {isOwner && (
+          <Link to="/tarifas" className="ml-2 font-semibold text-emerald-ink underline underline-offset-2">
+            Consultarla en Tarifas
+          </Link>
+        )}
+      </span>
+    )
+  } else {
+    body = (
+      <>
+        <span>
+          Oro <b className="num text-gold-ink font-semibold">USD {number(q.usdPerOunce, 1)}</b>
+          <span className="text-ink-3">/oz</span>
+        </span>
+        <span>
+          TRM <b className="num font-semibold">{number(q.trm, 2)}</b>
+        </span>
+        <span className="flex items-center gap-1.5">
+          Oro fino por
+          <select
+            value={unit}
+            onChange={(e) => pickUnit(e.target.value as PriceUnit)}
+            aria-label="Unidad para ver el precio del oro fino"
+            className="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] font-semibold text-ink outline-none focus:border-gold"
+          >
+            {Object.entries(PRICE_UNITS).map(([key, u]) => (
+              <option key={key} value={key}>
+                {u.label}
+              </option>
+            ))}
+          </select>
+          <b className="num text-gold-ink font-semibold">
+            {q.fineGramPrice?.amount != null ? money(q.fineGramPrice.amount * gramsInPriceUnit(unit, settings.data)) : '—'}
+          </b>
+        </span>
+        <span className="text-ink-3" title={q.source ?? undefined}>
+          {dateTime(q.quotedAt)} · {q.source?.startsWith('Automático') ? 'automática' : 'a mano'}
+        </span>
+      </>
+    )
+  }
+
   return (
-    <div className="flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-6 h-10 text-[13px]">
+    <div className="flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 lg:px-6 h-10 text-[13px]">
       <span className="text-ink-3 font-semibold uppercase tracking-wide text-[11px]">Mercado</span>
-      <span>
-        Oro <b className="num text-gold-ink font-semibold">USD {q?.usdPerOunce != null ? number(q.usdPerOunce, 1) : '—'}</b>
-        <span className="text-ink-3">/oz</span>
-      </span>
-      <span>
-        TRM <b className="num font-semibold">{q?.trm != null ? number(q.trm, 2) : '—'}</b>
-      </span>
-      <span>
-        Gramo fino <b className="num text-gold-ink font-semibold">{money(q?.fineGramPrice?.amount)}</b>
-      </span>
-      {q?.quotedAt && <span className="text-ink-3">{dateTime(q.quotedAt)}</span>}
+      {body}
       <span className={cx('ml-auto font-semibold', missing || expired ? 'text-warn' : 'text-ok')}>
-        {rates.isLoading ? '' : missing ? '● Faltan tarifas' : expired ? '● Hay tarifas vencidas' : '● Tarifas vigentes'}
+        {rates.isLoading || rates.error ? '' : missing ? '● Faltan tarifas' : expired ? '● Hay tarifas vencidas' : '● Tarifas vigentes'}
       </span>
     </div>
   )
 }
 
+/** The owner always sees where they are working, including while loading, on failure and with no branches. */
+function BranchPicker({ onDone }: { onDone: () => void }) {
+  const { isOwner, me, branches, branchesStatus, branchId, branchName, setBranchId } = useSession()
+  const label = <div className="text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">Sede</div>
+
+  if (!isOwner) {
+    return (
+      <div className="px-4 pb-3">
+        {label}
+        <div className="mt-1 text-sm font-semibold text-white">{branchName ?? (me ? 'Tu sede asignada' : '…')}</div>
+      </div>
+    )
+  }
+  let content: ReactNode
+  if (branchesStatus.loading) {
+    content = (
+      <div className="mt-1 h-9 rounded-lg bg-white/10 animate-pulse px-3 text-xs leading-9 text-nav-ink-2" role="status">
+        Cargando sedes…
+      </div>
+    )
+  } else if (branchesStatus.error) {
+    content = (
+      <div className="mt-1 rounded-lg bg-white/10 px-3 py-2 text-xs text-white" role="alert">
+        No se pudieron cargar las sedes.
+        <button onClick={branchesStatus.retry} className="mt-1 flex items-center gap-1 font-semibold text-gold">
+          <IconRefresh size={14} /> Reintentar
+        </button>
+      </div>
+    )
+  } else if (!branches.length) {
+    content = (
+      <div className="mt-1 rounded-lg bg-white/5 px-3 py-2 text-xs">
+        No hay sedes activas.
+        <Link to="/sedes" onClick={onDone} className="mt-1 block font-semibold text-gold">
+          Crear una sede
+        </Link>
+      </div>
+    )
+  } else {
+    content = (
+      <select
+        value={branchId ?? ''}
+        onChange={(e) => setBranchId(e.target.value)}
+        aria-label="Sede en la que trabajas"
+        className="mt-1 w-full h-9 rounded-lg bg-nav-2 text-white text-sm px-2 border border-white/10 outline-none focus:border-gold"
+      >
+        {branches.map((b) => (
+          <option key={b.id} value={b.id}>
+            {b.name}
+          </option>
+        ))}
+      </select>
+    )
+  }
+  return (
+    <div className="px-4 pb-3">
+      {label}
+      {content}
+    </div>
+  )
+}
+
 export default function Shell() {
-  const { me, session, isOwner, branches, branchId, setBranchId, signOut } = useSession()
+  const { me, session, isOwner, signOut } = useSession()
   const [theme, toggleTheme] = useTheme()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
   const user = session?.user
+  const role = me?.role === 'OWNER' ? 'Dueño · ve todas las sedes' : 'Administrador · trabaja en su sede'
+
+  useEffect(() => setMenuOpen(false), [location.pathname])
 
   return (
-    <div className="grid h-dvh overflow-hidden grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="flex flex-col bg-nav text-nav-ink">
+    <div className="h-dvh overflow-hidden lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      <a
+        href="#contenido"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-2 focus:font-semibold focus:text-ink"
+      >
+        Saltar al contenido
+      </a>
+
+      {menuOpen && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
+
+      <aside
+        aria-label="Menú principal"
+        className={cx(
+          'fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col bg-nav text-nav-ink transition-transform lg:static lg:w-auto lg:translate-x-0',
+          menuOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
         <div className="flex items-center gap-2.5 px-5 h-16">
           <img src="/favicon.svg" alt="" className="size-8" />
-          <div className="leading-tight">
+          <div className="leading-tight flex-1">
             <div className="font-extrabold text-[15px] text-white">Gómez Oro</div>
             <div className="text-[11px] text-nav-ink-2">Compraventa de oro</div>
           </div>
+          <button onClick={() => setMenuOpen(false)} className="lg:hidden grid place-items-center size-9 rounded-lg hover:bg-white/10" aria-label="Cerrar menú">
+            <IconX size={20} />
+          </button>
         </div>
 
-        {isOwner && branches.length > 0 && (
-          <div className="px-4 pb-3">
-            <label className="text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">Sede</label>
-            <select
-              value={branchId ?? ''}
-              onChange={(e) => setBranchId(e.target.value)}
-              className="mt-1 w-full h-9 rounded-lg bg-nav-2 text-white text-sm px-2 border border-white/10 outline-none focus:border-gold"
-            >
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+        <BranchPicker onDone={() => setMenuOpen(false)} />
 
-        <nav className="flex-1 overflow-y-auto px-3 py-2">
-          {sections.map((section) => (
-            <div key={section.title} className="mb-4">
-              <div className="px-2 pb-1.5 text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">{section.title}</div>
-              {section.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    cx(
-                      'flex items-center gap-3 rounded-lg px-3 h-10 text-sm font-semibold transition',
-                      isActive ? 'bg-nav-2 text-white shadow-[inset_3px_0_0_var(--c-gold)]' : 'hover:bg-white/5',
-                    )
-                  }
-                >
-                  {item.icon}
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
+        <nav aria-label="Secciones" className="flex-1 overflow-y-auto px-3 py-2">
+          {sections.map((section) => {
+            const items = section.items.filter((i) => !i.ownerOnly || isOwner)
+            if (!items.length) return null
+            return (
+              <div key={section.title} className="mb-4">
+                <div className="px-2 pb-1.5 text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">{section.title}</div>
+                {items.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    className={({ isActive }) =>
+                      cx(
+                        'flex items-center gap-3 rounded-lg px-3 h-10 text-sm font-semibold transition',
+                        isActive ? 'bg-nav-2 text-white shadow-[inset_3px_0_0_var(--c-gold)]' : 'hover:bg-white/5',
+                      )
+                    }
+                  >
+                    {item.icon}
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="border-t border-white/10 px-4 py-3">
           <div className="text-sm font-semibold text-white truncate">{user?.name ?? user?.username}</div>
-          <div className="text-xs text-nav-ink-2">{me?.role === 'OWNER' ? 'Dueño' : 'Administrador'}</div>
+          <div className="text-xs text-nav-ink-2">{me ? role : ''}</div>
           <div className="mt-2 flex gap-1">
             <button
               onClick={toggleTheme}
               className="grid place-items-center size-9 rounded-lg hover:bg-white/10"
               title={theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
-              aria-label="Cambiar tema"
+              aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
             >
               {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
             </button>
-            <button
-              onClick={signOut}
-              className="flex items-center gap-2 rounded-lg px-3 h-9 text-sm hover:bg-white/10"
-            >
+            <button onClick={signOut} className="flex items-center gap-2 rounded-lg px-3 h-9 text-sm hover:bg-white/10">
               <IconLogout size={18} /> Salir
             </button>
           </div>
         </div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
+        <header className="flex items-center gap-3 bg-nav px-3 h-14 text-white lg:hidden">
+          <button onClick={() => setMenuOpen(true)} className="grid place-items-center size-10 rounded-lg hover:bg-white/10" aria-label="Abrir menú">
+            <IconMenu2 size={22} />
+          </button>
+          <img src="/favicon.svg" alt="" className="size-7" />
+          <span className="font-extrabold">Gómez Oro</span>
+        </header>
         <MarketRibbon />
-        <main className="flex-1 overflow-y-auto px-6 py-6">
+        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6 outline-none">
           <Outlet />
         </main>
       </div>
