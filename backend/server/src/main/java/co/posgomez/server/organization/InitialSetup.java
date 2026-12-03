@@ -27,7 +27,7 @@ class InitialSetup implements ApplicationRunner {
 
     InitialSetup(OrganizationService organization, SecurityPorts.UserRepository users,
                  @Value("${pos.setup.username:}") String username,
-                 @Value("${pos.setup.name:Dueño}") String name,
+                 @Value("${pos.setup.name:}") String name,
                  @Value("${pos.setup.password:}") String password) {
         this.organization = organization;
         this.users = users;
@@ -46,7 +46,8 @@ class InitialSetup implements ApplicationRunner {
             log.warn("No users yet. Set POS_OWNER_USERNAME and POS_OWNER_PASSWORD to create the owner.");
             return;
         }
-        organization.setUpOwner(username, name, password);
+        // Without POS_OWNER_NAME the owner is shown by their username (never a generic "Dueño").
+        organization.setUpOwner(username, name.isBlank() ? username : name.strip(), password);
         log.info("Initial owner created: {}. Change the password and remove POS_OWNER_PASSWORD.", username);
     }
 }
