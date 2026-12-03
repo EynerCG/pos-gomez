@@ -1,1 +1,161 @@
 @import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Visual identity "esmeralda y oro": deep emerald for navigation and main actions, gold only for money and
+ * fine gold, warm ivory surfaces that read well under the bright light of a counter. Weights and prices use
+ * a monospaced font with tabular figures, like a scale display.
+ */
+:root {
+  --c-bg: #f7f3ea;
+  --c-surface: #ffffff;
+  --c-surface-2: #fbf8f1;
+  --c-line: #e4dccb;
+  --c-line-strong: #cfc4ad;
+  --c-ink: #1f2a27;
+  --c-ink-2: #5e6b66;
+  --c-ink-3: #8a928e;
+  --c-nav: #0e3b33;
+  --c-nav-2: #1b5246;
+  --c-nav-ink: #d8e6e0;
+  --c-nav-ink-2: #7fa89c;
+  --c-primary: #0e3b33;
+  --c-primary-hover: #1b5246;
+  --c-on-primary: #ffffff;
+  --c-emerald-soft: #e3efea;
+  --c-emerald-ink: #0e5a49;
+  --c-gold: #c99a2e;
+  --c-gold-ink: #7a5710;
+  --c-gold-soft: #f6ebcf;
+  --c-ok: #1e7a55;
+  --c-ok-soft: #e1f2e9;
+  --c-warn: #9a5f06;
+  --c-warn-soft: #fbefd9;
+  --c-danger: #b23a2e;
+  --c-danger-soft: #f8e3e0;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --c-bg: #0f1513;
+  --c-surface: #161e1b;
+  --c-surface-2: #1b2521;
+  --c-line: #2a3632;
+  --c-line-strong: #3a4843;
+  --c-ink: #ece7dc;
+  --c-ink-2: #a8b3ae;
+  --c-ink-3: #7c8783;
+  --c-nav: #0a2924;
+  --c-nav-2: #134a3e;
+  --c-nav-ink: #d8e6e0;
+  --c-nav-ink-2: #6f978b;
+  --c-primary: #2b7f69;
+  --c-primary-hover: #33937a;
+  --c-on-primary: #ffffff;
+  --c-emerald-soft: #17322b;
+  --c-emerald-ink: #8fd0bb;
+  --c-gold: #e3b95b;
+  --c-gold-ink: #e8c375;
+  --c-gold-soft: #33291a;
+  --c-ok: #6cc59c;
+  --c-ok-soft: #173327;
+  --c-warn: #e8b058;
+  --c-warn-soft: #362816;
+  --c-danger: #ee8b80;
+  --c-danger-soft: #3a1f1c;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-nav: var(--c-nav);
+  --color-nav-2: var(--c-nav-2);
+  --color-nav-ink: var(--c-nav-ink);
+  --color-nav-ink-2: var(--c-nav-ink-2);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-on-primary: var(--c-on-primary);
+  --color-emerald-soft: var(--c-emerald-soft);
+  --color-emerald-ink: var(--c-emerald-ink);
+  --color-gold: var(--c-gold);
+  --color-gold-ink: var(--c-gold-ink);
+  --color-gold-soft: var(--c-gold-soft);
+  --color-ok: var(--c-ok);
+  --color-ok-soft: var(--c-ok-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-soft: var(--c-danger-soft);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Weights and money: monospaced with tabular figures, so columns line up and digits do not jump. */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--c-gold);
+    outline-offset: 2px;
+  }
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Printing: only the receipt, sized for an 80 mm thermal printer. */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+
+  .print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    color: #000;
+    background: #fff;
+  }
+}

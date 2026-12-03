@@ -1,10 +1,12 @@
 package co.posgomez.api;
 
+import co.posgomez.domain.security.Scope;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +18,11 @@ import java.time.Clock;
 /** Web setup shared by the cloud and the station: clock, CORS and the Swagger UI description. */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
+    static {
+        // Scope (who is calling) comes from the session token, not from the request: hide it in Swagger.
+        SpringDocUtils.getConfig().addRequestWrapperToIgnore(Scope.class);
+    }
 
     private final String[] origins;
 

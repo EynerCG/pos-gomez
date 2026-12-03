@@ -30,7 +30,17 @@ java -jar server/target/server-0.1.0-SNAPSHOT.jar      # API nube en :8080
 java -jar local/target/local-0.1.0-SNAPSHOT.jar        # caja en :17801 (datos en ~/.pos-gomez/pos.db)
 ```
 
-> El frontend todavía usa la API vieja de la fase 0. Se rehace después del backend.
+### Frontend (Gómez Oro)
+
+Pantallas en React con la identidad «esmeralda y oro»: comprar oro (varias compras en pestañas, peso en gramos, castellanos o tomines, F2 agrega línea y Ctrl+Enter paga), turno y caja, bóveda, fundición (por ahora solo lista lotes), tablero, tarifas (el dueño consulta el mercado y aplica las tarifas) y reportes con Excel. Tiene tema claro y oscuro, y el comprobante se imprime en papel de 80 mm.
+
+```powershell
+cd frontend; npm install
+npm run dev                                 # http://localhost:5173 contra la API de Render
+$env:POS_API_TARGET="http://localhost:8080"; npm run dev   # contra la API local
+```
+
+En desarrollo, Vite reenvía `/api` a `POS_API_TARGET`, así que no hace falta configurar CORS. Para un build servido desde otro dominio se pone `VITE_API_URL` (ver `frontend/.env.example`). Los tipos de la API salen de OpenAPI con la API local arrancada: `npx openapi-typescript http://localhost:8080/v3/api-docs -o src/api/schema.d.ts`.
 
 ## Variables de entorno
 

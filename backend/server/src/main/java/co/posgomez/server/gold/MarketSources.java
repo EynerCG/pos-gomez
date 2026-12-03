@@ -152,7 +152,7 @@ class MarketSources {
 
         @Scheduled(cron = "${pos.market.cron:0 0 8-18 * * MON-SAT}", zone = "America/Bogota")
         void refresh() {
-            MarketPrices.Result r = market.refreshAutomatically();
+            MarketPrices.Check r = market.refreshAutomatically();
             if (r.registered()) {
                 log.info("Referencia del mercado registrada: USD/oz {} y TRM {}", r.usdPerOunce(), r.trm().value());
             } else {

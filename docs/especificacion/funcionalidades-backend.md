@@ -70,7 +70,7 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - cada cambio es un registro nuevo, así queda el historial.
 - **Precio de referencia del gramo fino:**
   - `USD por onza troy × TRM ÷ 31,1035`.
-  - En F1 se escriben a mano el precio internacional y la TRM, o el valor del 24K.
+  - El sistema consulta el precio internacional y la TRM cada hora (de 8 a 18, lunes a sábado); también se pueden escribir a mano. Las tarifas no cambian solas: el dueño las aplica.
   - En F3 la consulta es automática y programada, y el dueño confirma antes de aplicar.
 - **Autocálculo en el dominio:**
   - precio de cada ley = referencia × pureza × (1 − margen de compra),
@@ -155,7 +155,6 @@ De ahí salen la bóveda, el cuadre diario, la merma y la ganancia por lote.
   - documento soporte y factura DIAN ⚖️ (si no entran en F1),
   - consolidado diario con cierre,
 - **F3:**
-  - precio internacional y TRM automáticos,
   - OCR de cédula,
   - SaaS para varias empresas.
 - **Aparte:**

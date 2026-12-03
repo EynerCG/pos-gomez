@@ -23,14 +23,14 @@ class MarketController {
     }
 
     @PostMapping("/refresh")
-    MarketPrices.Result refresh(Scope who) {
+    MarketPrices.Check refresh(Scope who) {
         return market.refresh(who);
     }
 
     /** 204 when nothing was asked since the cloud started. */
     @GetMapping
-    ResponseEntity<MarketPrices.Result> last(Scope who) {
-        MarketPrices.Result last = market.last(who);
+    ResponseEntity<MarketPrices.Check> last(Scope who) {
+        MarketPrices.Check last = market.last(who);
         return last == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(last);
     }
 }

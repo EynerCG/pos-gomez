@@ -65,7 +65,7 @@ class MarketPricesTest {
     @Test
     void registersTheMedianOfTheSourcesAsASystemQuote() {
         MarketPrices market = market(trm("4000"), gold("A", "3000"), gold("B", "3010"), gold("C", "3020"));
-        MarketPrices.Result r = market.refresh(owner);
+        MarketPrices.Check r = market.refresh(owner);
 
         assertThat(r.registered()).isTrue();
         assertThat(r.problem()).isNull();
@@ -78,7 +78,7 @@ class MarketPricesTest {
 
     @Test
     void anUnavailableSourceIsSkippedAndAnEvenCountAveragesTheMiddle() {
-        MarketPrices.Result r = market(trm("4000"), gold("A", "3000"), gold("B", null), gold("C", "3020"))
+        MarketPrices.Check r = market(trm("4000"), gold("A", "3000"), gold("B", null), gold("C", "3020"))
                 .refreshAutomatically();
         assertThat(r.registered()).isTrue();
         assertThat(r.usdPerOunce()).isEqualByComparingTo("3010");
@@ -103,7 +103,7 @@ class MarketPricesTest {
     void aBigJumpFromTheLastMarketQuoteNeedsAPerson() {
         assertThat(market(trm("4000"), gold("A", "3000")).refreshAutomatically().registered()).isTrue();
         assertThat(market(trm("4000"), gold("A", "3400")).refreshAutomatically().registered()).isTrue();
-        MarketPrices.Result jump = market(trm("4000"), gold("A", "4000")).refreshAutomatically();
+        MarketPrices.Check jump = market(trm("4000"), gold("A", "4000")).refreshAutomatically();
         assertThat(jump.registered()).isFalse();
         assertThat(jump.problem()).contains("regístralo a mano");
     }

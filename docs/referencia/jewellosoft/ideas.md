@@ -44,3 +44,16 @@
 - **Oro viejo como parte de pago de una joya nueva** (sus tres casos de liquidación): no vendemos joyas.
 - **Cuenta corriente del cliente y anticipos:** no hay ventas a crédito ni apartados.
 - **IVA (GST) de la India y tarifa por cada 10 g:** no aplican en Colombia.
+
+## Frontend (revisado 2026-12-03, solo ideas; la copia se borró)
+
+Su frontend es React 19 + Vite, JavaScript y CSS propio, con tema oscuro negro y dorado (genérico "lujo"). **No tomamos su aspecto**: pos-gomez tendrá identidad visual propia. Ideas de organización que sí valen:
+
+| Idea | Cómo la usamos |
+|---|---|
+| **Pestañas tipo navegador** dentro de la app: varias facturas abiertas a la vez, cada una con su estado y un botón "+" | Varias compras abiertas a la vez (un vendedor espera mientras se pesa lo de otro). |
+| **Barra lateral por secciones** (Principal, Registros, Gestión, Sistema) | Operación, Registros, Oro y precios, Administración. |
+| **Barra superior con las tarifas del día** y accesos rápidos | Cinta con USD/oz, TRM y gramo fino, con aviso si la tarifa venció. |
+| **Tablero** con indicadores, últimos documentos y acciones rápidas | Igual, con bóveda por ley y efectivo en caja. |
+| **Un manejador de errores por pestaña**, avisos tipo toast, indicador de conexión | Igual, más el estado de sincronización de la caja. |
+| **Tema guardado** en el navegador para que no parpadee al abrir | Claro y oscuro. |

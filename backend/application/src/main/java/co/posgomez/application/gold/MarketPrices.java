@@ -64,7 +64,7 @@ public class MarketPrices {
      * @param usdPerOunce price used (median of the gold sources); null if none answered
      * @param problem     why nothing was registered; null when it was
      */
-    public record Result(Instant at, List<Reading> gold, Reading trm, BigDecimal usdPerOunce, ReferenceQuote quote,
+    public record Check(Instant at, List<Reading> gold, Reading trm, BigDecimal usdPerOunce, ReferenceQuote quote,
                          String problem) {
         public boolean registered() {
             return quote != null;
@@ -75,7 +75,7 @@ public class MarketPrices {
     private final TrmSource trmSource;
     private final RateService rates;
     private final Clock clock;
-    private final AtomicReference<Result> last = new AtomicReference<>();
+    private final AtomicReference<Check> last = new AtomicReference<>();
 
     public MarketPrices(List<GoldSource> goldSources, TrmSource trmSource, RateService rates, Clock clock) {
         this.goldSources = List.copyOf(goldSources);
@@ -85,13 +85,13 @@ public class MarketPrices {
     }
 
     /** Asked by the owner from the rates screen. */
-    public Result refresh(Scope who) {
+    public Check refresh(Scope who) {
         who.require(Permission.SET_RATES);
         return refreshAutomatically();
     }
 
     /** Called by the scheduler (no user): the quote is registered by the system. */
-    public Result refreshAutomatically() {
+    public Check refreshAutomatically() {
         Instant now = clock.instant();
         List<Reading> gold = new ArrayList<>();
         for (GoldSource s : goldSources) {
@@ -109,13 +109,13 @@ public class MarketPrices {
                 quote = rates.registerSystemQuote(candidate);
             }
         }
-        Result result = new Result(now, gold, trm, usd, quote, problem);
+        Check result = new Check(now, gold, trm, usd, quote, problem);
         last.set(result);
         return result;
     }
 
     /** Last attempt since the cloud started; null if none yet. */
-    public Result last(Scope who) {
+    public Check last(Scope who) {
         who.require(Permission.SET_RATES);
         return last.get();
     }

@@ -1,0 +1,143 @@
+// Small building blocks with the "esmeralda y oro" identity.
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
+
+const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold'
+  busy?: boolean
+  icon?: ReactNode
+}
+
+export function Button({ variant = 'secondary', busy, icon, className, children, disabled, ...rest }: ButtonProps) {
+  const styles = {
+    primary: 'bg-primary text-on-primary hover:bg-primary-hover',
+    gold: 'bg-gold text-[#2b1d03] hover:brightness-105',
+    secondary: 'bg-surface text-ink border border-line-strong hover:bg-surface-2',
+    ghost: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
+    danger: 'bg-danger-soft text-danger border border-danger/30 hover:brightness-95',
+  }[variant]
+  return (
+    <button
+      {...rest}
+      disabled={disabled || busy}
+      className={cx(
+        'inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-10 text-sm font-semibold transition',
+        'disabled:opacity-60 disabled:cursor-not-allowed active:scale-[0.98]',
+        styles,
+        className,
+      )}
+    >
+      {busy ? <IconLoader2 size={18} className="animate-spin" /> : icon}
+      {children}
+    </button>
+  )
+}
+
+export function Card({ className, children }: { className?: string; children: ReactNode }) {
+  return <section className={cx('rounded-2xl border border-line bg-surface', className)}>{children}</section>
+}
+
+export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+      <div>
+        <h2 className="text-[15px] font-bold text-ink">{title}</h2>
+        {hint && <p className="text-sm text-ink-2 mt-0.5">{hint}</p>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-sm">
+      <span className="font-semibold text-ink-2">{label}</span>
+      {children}
+      {error ? <span className="text-danger text-xs">{error}</span> : hint && <span className="text-ink-3 text-xs">{hint}</span>}
+    </label>
+  )
+}
+
+const inputStyle =
+  'h-10 rounded-lg border border-line-strong bg-surface px-3 text-ink placeholder:text-ink-3 outline-none ' +
+  'focus:border-gold focus:ring-2 focus:ring-gold/25 transition'
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...rest} className={cx(inputStyle, className)} />
+}
+
+export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select {...rest} className={cx(inputStyle, 'pr-8', className)}>
+      {children}
+    </select>
+  )
+}
+
+export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'ok' | 'warn' | 'danger' | 'gold' | 'emerald'; children: ReactNode }) {
+  const styles = {
+    neutral: 'bg-surface-2 text-ink-2 border-line',
+    ok: 'bg-ok-soft text-ok border-ok/25',
+    warn: 'bg-warn-soft text-warn border-warn/25',
+    danger: 'bg-danger-soft text-danger border-danger/25',
+    gold: 'bg-gold-soft text-gold-ink border-gold/30',
+    emerald: 'bg-emerald-soft text-emerald-ink border-emerald-ink/20',
+  }[tone]
+  return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold', styles)}>{children}</span>
+}
+
+export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'gold' }) {
+  return (
+    <div className="rounded-2xl border border-line bg-surface px-5 py-4">
+      <div className="text-xs font-semibold uppercase tracking-wide text-ink-3">{label}</div>
+      <div className={cx('num mt-1.5 text-2xl font-semibold', tone === 'gold' ? 'text-gold-ink' : 'text-ink')}>{value}</div>
+      {hint && <div className="mt-1 text-xs text-ink-2">{hint}</div>}
+    </div>
+  )
+}
+
+export function ErrorNote({ error }: { error: unknown }) {
+  if (!error) return null
+  const message = error instanceof Error ? error.message : String(error)
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+      <IconAlertTriangle size={18} className="mt-0.5 shrink-0" />
+      <span>{message}</span>
+    </div>
+  )
+}
+
+export function Loading({ label = 'Cargando…' }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-2 py-10 justify-center text-ink-2 text-sm">
+      <IconLoader2 size={18} className="animate-spin" /> {label}
+    </div>
+  )
+}
+
+export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center text-center gap-2 py-10 px-6">
+      <div className="grid place-items-center size-12 rounded-2xl bg-emerald-soft text-emerald-ink">{icon}</div>
+      <div className="font-bold text-ink">{title}</div>
+      {children && <div className="text-sm text-ink-2 max-w-sm">{children}</div>}
+    </div>
+  )
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+      <div>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{title}</h1>
+        {subtitle && <p className="text-sm text-ink-2 mt-1">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex gap-2">{actions}</div>}
+    </div>
+  )
+}
+
+export { cx }
