@@ -499,7 +499,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
             hint={
               single
                 ? 'Elige un periodo más largo para ver la tendencia.'
-                : `Compras en ${activeDays} de ${count(a.daily.length, 'día', 'días')}${activeDays < a.daily.length ? `; los días sin barra no tuvieron compras` : ''}. Pasa el cursor para ver el detalle.`
+                : `Compras en ${activeDays} de ${count(a.daily.length, 'día', 'días')}${activeDays < a.daily.length ? `; los días sin barra no tuvieron compras` : ''}.`
             }
           />
           <div className="px-3 pb-4">
@@ -526,7 +526,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
           </div>
         </Card>
         <Card>
-          <CardHeader title="Precio del gramo fino" hint="Referencia del mercado al cierre de cada día." />
+          <CardHeader title="Precio del gramo fino" />
           <div className="px-3 pb-4">
             {quoted.length ? (
               <>
@@ -560,7 +560,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
       {/* Karat mix + sellers */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
-          <CardHeader title="Compras por ley" hint="Oro fino comprado, precio promedio por gramo neto y margen frente al mercado." />
+          <CardHeader title="Compras por ley" />
           <div className="px-5 pb-5">
             {a.karats.length ? (
               <>
@@ -602,7 +602,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
         </Card>
 
         <Card>
-          <CardHeader title="Vendedores" hint="Quién te vende más. «Nuevo» = no te vendió en los 12 meses anteriores." />
+          <CardHeader title="Vendedores" />
           <div className="px-5 pb-5">
             <div className="grid grid-cols-3 gap-2">
               <Metric label="Total" value={c.sellers} />
@@ -642,7 +642,11 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
                         <td className="py-2 pr-3">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-ink">{s.name}</span>
-                            {s.isNew && <Badge tone="gold">Nuevo</Badge>}
+                            {s.isNew && (
+                              <span title="No te vendió en los 12 meses anteriores">
+                                <Badge tone="gold">Nuevo</Badge>
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-ink-3">Última: {dateTime(s.lastPurchaseAt)}</div>
                         </td>
@@ -662,7 +666,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
       {/* When + branches */}
       <div className={cx('grid grid-cols-1 gap-5', showBranches && a.branches.length > 1 && 'xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]')}>
         <Card>
-          <CardHeader title="¿Cuándo llegan los vendedores?" hint="Compras por día de la semana y hora. Úsalo para planear el personal y la caja." />
+          <CardHeader title="¿Cuándo llegan los vendedores?" />
           <div className="px-5 pb-5">
             {c.purchases ? (
               <Heatmap
@@ -684,7 +688,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
         </Card>
         {showBranches && a.branches.length > 1 && (
           <Card>
-            <CardHeader title="Por sede" hint="Pesos pagados y oro fino por sede." />
+            <CardHeader title="Por sede" />
             <div className="px-5 pb-5">
               <HBars
                 data={a.branches}
@@ -710,7 +714,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
       {/* Crucible, vault, cash */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
-          <CardHeader title="Fundición" hint="Lotes creados en el periodo." action={<Link to="/fundicion" className="text-sm font-semibold text-emerald-ink hover:underline">Ver lotes</Link>} />
+          <CardHeader title="Fundición" action={<Link to="/fundicion" className="text-sm font-semibold text-emerald-ink hover:underline">Ver lotes</Link>} />
           <div className="px-5 pb-5">
             <div className="mb-3 flex flex-wrap gap-1.5">
               <Badge tone="emerald">
@@ -735,7 +739,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
         </Card>
 
         <Card>
-          <CardHeader title="Bóveda" hint="Oro que aún no se ha fundido, por antigüedad." action={<Link to="/boveda" className="text-sm font-semibold text-emerald-ink hover:underline">Ver bóveda</Link>} />
+          <CardHeader title="Bóveda" action={<Link to="/boveda" className="text-sm font-semibold text-emerald-ink hover:underline">Ver bóveda</Link>} />
           <div className="px-5 pb-5">
             <div className="mb-4 grid grid-cols-2 gap-2">
               <Metric label="Oro fino" value={grams(vaultFine)} tone="gold" />
@@ -761,7 +765,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
         </Card>
 
         <Card>
-          <CardHeader title="Caja" hint="Turnos abiertos ahora y cierres del periodo." action={<Link to="/turno" className="text-sm font-semibold text-emerald-ink hover:underline">Ver turno</Link>} />
+          <CardHeader title="Caja" action={<Link to="/turno" className="text-sm font-semibold text-emerald-ink hover:underline">Ver turno</Link>} />
           <div className="px-5 pb-5">
             <div className="grid grid-cols-2 gap-2">
               <Metric label="Turnos abiertos" value={a.cash.openShifts} />

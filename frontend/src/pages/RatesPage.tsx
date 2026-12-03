@@ -29,7 +29,7 @@ function MarketCard() {
     <Card>
       <CardHeader
         title="Precio del mercado"
-        hint="Oro internacional y TRM oficial, consultados por el sistema."
+       
         action={
           <Button icon={<IconRefresh size={17} />} busy={refresh.isPending} onClick={() => refresh.mutate()}>
             Consultar ahora
@@ -90,7 +90,7 @@ function ManualQuote() {
   return (
     <div id="cotizacion-manual" ref={box}>
       <Card>
-        <CardHeader title="Cotización a mano" hint="Si la consulta automática falla o quieres otro valor." />
+        <CardHeader title="Cotización a mano" />
       <form
         className="grid grid-cols-2 gap-3 px-5 pb-5"
         noValidate
@@ -189,7 +189,7 @@ export default function RatesPage() {
 
   return (
     <div className="mx-auto max-w-[1180px]">
-      <PageHeader title="Tarifas" subtitle="Precio de compra por gramo según la ley." />
+      <PageHeader title="Tarifas" />
       {rates.isLoading ? (
         <Loading />
       ) : (

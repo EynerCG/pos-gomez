@@ -73,14 +73,12 @@ function BuildLot({ branchId }: { branchId?: string }) {
 
   return (
     <Card>
-      <CardHeader title="Armar un lote" hint="Marca las piezas de la bóveda que van juntas al crisol." />
+      <CardHeader title="Armar un lote" />
       <ErrorNote error={items.error} />
       {items.isLoading ? (
         <Loading />
       ) : !list.length ? (
-        <Empty icon={<IconScale size={24} />} title="La bóveda está vacía">
-          Las compras pagadas aparecen aquí hasta que entren a un lote.
-        </Empty>
+        <Empty icon={<IconScale size={24} />} title="La bóveda está vacía" />
       ) : (
         <>
           <div className="overflow-x-auto border-t border-line">
@@ -560,7 +558,7 @@ export default function SmeltingPage() {
       </div>
       <BuildLot branchId={branchId} />
       <Card>
-        <CardHeader title="Lotes" hint="Toca un lote para ver de dónde salió el oro y registrar el siguiente paso." />
+        <CardHeader title="Lotes" />
         <ErrorNote error={lots.error} />
         {lots.isLoading ? (
           <Loading />
@@ -596,9 +594,7 @@ export default function SmeltingPage() {
             })}
           </div>
         ) : (
-          <Empty icon={<IconFlame size={24} />} title="Todavía no hay lotes">
-            Marca piezas de la bóveda arriba y envíalas al crisol.
-          </Empty>
+          <Empty icon={<IconFlame size={24} />} title="Todavía no hay lotes" />
         )}
       </Card>
     </div>

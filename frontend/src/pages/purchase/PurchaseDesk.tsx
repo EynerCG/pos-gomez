@@ -136,7 +136,7 @@ function LineEditor({
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 content-start">
-          <Field label={`Descuento (${UNIT_LABEL[line.unit]})`} hint="Piedras, soldadura, suciedad.">
+          <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
             <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
           </Field>
           <Field label="Precio por gramo" hint={rate?.rate ? `Tarifa ${money(calc.ratePrice)}` : 'Sin tarifa'}>

@@ -32,9 +32,7 @@ function OpenShift({ branchId }: { branchId?: string }) {
   })
   return (
     <Card className="max-w-lg">
-      <Empty icon={<IconCashRegister size={24} />} title="No hay turno abierto">
-        Cuenta el efectivo con el que empiezas el día y escríbelo como base.
-      </Empty>
+      <Empty icon={<IconCashRegister size={24} />} title="No hay turno abierto" />
       <form
         className="flex flex-col gap-3 px-6 pb-6"
         noValidate
@@ -77,7 +75,7 @@ function Movement({ branchId }: { branchId?: string }) {
   })
   return (
     <Card>
-      <CardHeader title="Entrada o salida de efectivo" hint="Por ejemplo, plata que trae el dueño o un pago de servicios." />
+      <CardHeader title="Entrada o salida de efectivo" />
       <form
         className="flex flex-col gap-3 px-5 pb-5"
         noValidate
@@ -136,7 +134,7 @@ function CloseShift({ shift, branchId }: { shift: Shift; branchId?: string }) {
   })
   return (
     <Card>
-      <CardHeader title="Cerrar turno" hint="Cuenta el efectivo y compáralo con el esperado." />
+      <CardHeader title="Cerrar turno" />
       <form
         className="flex flex-col gap-3 px-5 pb-5"
         noValidate

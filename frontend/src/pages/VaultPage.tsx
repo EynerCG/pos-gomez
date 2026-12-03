@@ -44,7 +44,7 @@ export default function VaultPage() {
             ))}
           </div>
           <Card className="mt-5">
-            <CardHeader title="Piezas por fundir" hint="Cada línea comprada que sigue en la bóveda." />
+            <CardHeader title="Piezas por fundir" />
             {items.data?.length ? (
               <div className="overflow-x-auto border-t border-line">
                 <table className="w-full text-sm">
@@ -71,9 +71,7 @@ export default function VaultPage() {
                 </table>
               </div>
             ) : (
-              <Empty icon={<IconBuildingBank size={24} />} title="No hay oro por fundir">
-                Lo que compres aparece aquí hasta que lo pongas en un lote de fundición.
-              </Empty>
+              <Empty icon={<IconBuildingBank size={24} />} title="No hay oro por fundir" />
             )}
           </Card>
         </>

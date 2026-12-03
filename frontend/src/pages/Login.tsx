@@ -38,12 +38,8 @@ export default function Login() {
           <p className="text-4xl font-extrabold leading-tight text-white">
             Cada gramo, <span className="text-gold">bien pesado</span> y bien pagado.
           </p>
-          <p className="mt-4 text-nav-ink-2">
-            Compra por gramo, castellano o tomín, con la tarifa del día, el turno cuadrado y la bóveda al día, con o sin
-            internet.
-          </p>
         </div>
-        <div className="text-xs text-nav-ink-2">Precio internacional del oro y TRM oficial del Banco de la República.</div>
+        <div />
         <svg aria-hidden className="absolute -right-24 -bottom-24 size-[420px] opacity-[0.09]" viewBox="0 0 100 100">
           <path d="M20 38 32 20h36l12 18-30 50z" fill="none" stroke="#E3B95B" strokeWidth="2.5" strokeLinejoin="round" />
           <path d="M20 38h60M38 38l12 50 12-50M32 20l6 18 12-18 12 18 6-18" fill="none" stroke="#E3B95B" strokeWidth="1.6" strokeLinejoin="round" />
@@ -53,10 +49,9 @@ export default function Login() {
       <div className="flex items-center justify-center p-6">
         <form onSubmit={submit} className="w-full max-w-sm">
           <img src="/favicon.svg" alt="" className="size-11 lg:hidden mb-6" />
-          <h1 className="text-2xl font-extrabold text-ink">Iniciar sesión</h1>
-          <p className="text-sm text-ink-2 mt-1 mb-7">Entra con tu usuario de la compraventa.</p>
+          <h1 className="mb-7 text-2xl font-extrabold text-ink">Iniciar sesión</h1>
           <div className="flex flex-col gap-4">
-            <Field label="Usuario" hint="Distingue mayúsculas y minúsculas.">
+            <Field label="Usuario">
               <div className="relative">
                 <IconUser size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
                 <Input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className="pl-10 w-full" required />
@@ -90,7 +85,7 @@ export default function Login() {
             </Button>
             {busy && <p className="text-xs text-ink-3 text-center">El primer acceso del día puede tardar unos segundos.</p>}
             <p className="text-xs text-ink-3 text-center">
-              ¿Olvidaste tu contraseña? El dueño puede asignarte una nueva. Los administradores trabajan en la sede que el dueño les asigna.
+              ¿Olvidaste tu contraseña? Pídele al dueño una nueva.
             </p>
           </div>
         </form>

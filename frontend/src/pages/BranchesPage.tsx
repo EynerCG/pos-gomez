@@ -40,7 +40,7 @@ function BranchForm({ branch, onDone }: { branch?: Branch; onDone: () => void })
       <Field label="Nombre" error={nameError}>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Sede centro" autoFocus />
       </Field>
-      <Field label="Dirección" hint="Opcional; sale en el comprobante.">
+      <Field label="Dirección">
         <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Calle 10 # 5-20" />
       </Field>
       <div className="flex gap-2 sm:mt-[26px]">
@@ -111,7 +111,7 @@ export default function BranchesPage() {
     <div className="mx-auto max-w-[900px]">
       <PageHeader
         title="Sedes"
-        subtitle="El dueño elige la sede en el menú; cada administrador trabaja siempre en la suya."
+       
         actions={
           !adding && (
             <Button variant="primary" icon={<IconPlus size={17} />} onClick={() => setAdding(true)}>
