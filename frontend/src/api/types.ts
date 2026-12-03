@@ -39,7 +39,9 @@ export type Analytics = Omit<Filled<Schemas['Analytics']>, 'current' | 'previous
   previous: AnalyticsKpis
   daily: Nullable<Filled<Schemas['DayPoint']>, 'marketPrice'>[]
   karats: Nullable<Filled<Schemas['KaratMix']>, 'paidPerNetGram' | 'marginPercent'>[]
-  smelting: Nullable<Filled<Schemas['Smelting']>, 'averageLossPercent' | 'profitPercent'>
+  smelting: Omit<Nullable<Filled<Schemas['Smelting']>, 'averageLossPercent' | 'profitPercent'>, 'lossLots'> & {
+    lossLots: Nullable<Filled<Schemas['LossLot']>, 'smeltedAt' | 'createdBy'>[]
+  }
   topSellers: Nullable<Filled<Schemas['TopSeller']>, 'lastPurchaseAt'>[]
   currentMarketPrice: number | null
 }

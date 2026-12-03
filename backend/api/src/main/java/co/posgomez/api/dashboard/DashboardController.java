@@ -96,8 +96,9 @@ class DashboardController {
         AnalyticsService analyticsService(PurchasePorts.PurchaseRepository purchases, PurchasePorts.SellerRepository sellers,
                                           PurchasePorts.ShiftRepository shifts, PurchasePorts.CashMovementRepository cash,
                                           SmeltingService.SmeltingRepository lots, GoldPorts.QuoteRepository quotes,
-                                          SecurityPorts.BranchRepository branches, SettingsService settings, Clock clock) {
-            return new AnalyticsService(purchases, sellers, shifts, cash, lots, quotes, branches, settings, clock);
+                                          SecurityPorts.BranchRepository branches, SecurityPorts.UserRepository users,
+                                          SettingsService settings, Clock clock) {
+            return new AnalyticsService(purchases, sellers, shifts, cash, lots, quotes, branches, users, settings, clock);
         }
     }
 }

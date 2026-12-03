@@ -10,6 +10,7 @@ import {
   IconLogout,
   IconMenu2,
   IconMoon,
+  IconPencil,
   IconRefresh,
   IconReportAnalytics,
   IconScale,
@@ -64,6 +65,16 @@ function useTheme() {
     localStorage.setItem('pos.theme', theme)
   }, [theme])
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))] as const
+}
+
+/** One figure of the market ribbon: a small label over its value, with a divider on the left. */
+function Figure({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <span className="flex flex-col justify-center border-l border-line pl-4 leading-tight">
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">{label}</span>
+      <span>{children}</span>
+    </span>
+  )
 }
 
 function MarketRibbon() {
@@ -122,55 +133,67 @@ function MarketRibbon() {
   } else {
     body = (
       <>
-        <span>
-          Oro <b className="num text-gold-ink font-semibold">USD {number(q.usdPerOunce, 1)}</b>
-          <span className="text-ink-3">/oz</span>
-        </span>
-        <span>
-          TRM <b className="num font-semibold">{number(q.trm, 2)}</b>
-        </span>
-        <span className="flex items-center gap-1.5">
-          Oro fino por
-          <select
-            value={unit}
-            onChange={(e) => pickUnit(e.target.value as PriceUnit)}
-            aria-label="Unidad para ver el precio del oro fino"
-            className="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-[13px] font-semibold text-ink outline-none focus:border-gold"
-          >
-            {Object.entries(PRICE_UNITS).map(([key, u]) => (
-              <option key={key} value={key}>
-                {u.label}
-              </option>
-            ))}
-          </select>
-          <b className="num text-gold-ink font-semibold">
+        <Figure label="Oro USD/oz">
+          <b className="num font-semibold text-gold-ink">{number(q.usdPerOunce, 2)}</b>
+        </Figure>
+        <Figure label="TRM">
+          <b className="num font-semibold">${number(q.trm, 2)}</b>
+        </Figure>
+        <Figure
+          label={
+            <span className="flex items-center gap-1">
+              Oro fino por
+              <select
+                value={unit}
+                onChange={(e) => pickUnit(e.target.value as PriceUnit)}
+                aria-label="Unidad para ver el precio del oro fino"
+                className="h-5 rounded border border-line-strong bg-surface px-1 text-[11px] font-semibold normal-case tracking-normal text-ink outline-none focus:border-gold"
+              >
+                {Object.entries(PRICE_UNITS).map(([key, u]) => (
+                  <option key={key} value={key}>
+                    {u.label}
+                  </option>
+                ))}
+              </select>
+            </span>
+          }
+        >
+          <b className="num font-semibold text-gold-ink">
             {q.fineGramPrice?.amount != null ? money(q.fineGramPrice.amount * gramsInPriceUnit(unit, settings.data)) : '—'}
           </b>
-        </span>
-        <span className="text-ink-3" title={q.source ?? undefined}>
-          {dateTime(q.quotedAt)} · {q.source?.startsWith('Automático') ? 'automática' : 'a mano'}
-        </span>
+        </Figure>
+        <Figure label={q.source?.startsWith('Automático') ? 'Consulta automática' : 'Registrada a mano'}>
+          <span className="text-ink-2" title={q.source ?? undefined}>
+            {dateTime(q.quotedAt)}
+          </span>
+        </Figure>
       </>
     )
   }
 
   return (
-    <div className="flex items-center gap-5 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 lg:px-6 h-10 text-[13px]">
-      <span className="text-ink-3 font-semibold uppercase tracking-wide text-[11px]">Mercado</span>
+    <div className="flex h-12 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-6">
+      <span className="order-[-2] text-[11px] font-semibold uppercase tracking-wide text-ink-3 lg:order-none">Mercado</span>
       {body}
       {isOwner && !quote.isLoading && (
-        <span className="flex items-center gap-3">
+        // On phones the actions come first so they are not hidden at the end of the scrolling ribbon.
+        <span className="order-[-1] flex items-center gap-1.5 lg:order-none">
           <button
+            type="button"
             onClick={() => refresh.mutate()}
             disabled={refresh.isPending}
             title="Consultar ahora el oro internacional y la TRM"
-            className="inline-flex items-center gap-1 font-semibold text-emerald-ink underline-offset-2 hover:underline disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[13px] font-semibold text-on-primary hover:opacity-90 disabled:cursor-wait disabled:opacity-70"
           >
-            <IconRefresh size={14} className={refresh.isPending ? 'animate-spin' : undefined} />
+            <IconRefresh size={15} className={refresh.isPending ? 'animate-spin' : undefined} />
             {refresh.isPending ? 'Consultando…' : 'Actualizar'}
           </button>
-          <Link to="/tarifas#cotizacion-manual" title="Registrar el precio a mano" className="font-semibold text-emerald-ink underline-offset-2 hover:underline">
-            A mano
+          <Link
+            to="/tarifas#cotizacion-manual"
+            title="Registrar el precio a mano"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink hover:border-emerald-ink hover:text-emerald-ink"
+          >
+            <IconPencil size={15} /> A mano
           </Link>
         </span>
       )}

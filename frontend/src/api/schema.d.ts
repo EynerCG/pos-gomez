@@ -1982,6 +1982,17 @@ export interface components {
             /** Format: int32 */
             expiredRatePurchases?: number;
         };
+        LossLot: {
+            /** Format: uuid */
+            lotId?: string;
+            number?: string;
+            lossPercent?: number;
+            lossGrams?: number;
+            estimatedLoss?: number;
+            /** Format: date-time */
+            smeltedAt?: string;
+            createdBy?: string;
+        };
         Smelting: {
             /** Format: int32 */
             lots?: number;
@@ -2002,6 +2013,7 @@ export interface components {
             received?: number;
             profit?: number;
             profitPercent?: number;
+            lossLots?: components["schemas"]["LossLot"][];
         };
         TopSeller: {
             /** Format: uuid */

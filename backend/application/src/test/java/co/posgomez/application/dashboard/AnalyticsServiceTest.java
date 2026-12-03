@@ -8,14 +8,18 @@ import co.posgomez.application.gold.SettingsService;
 import co.posgomez.application.purchase.PurchaseService;
 import co.posgomez.application.security.AuditLog;
 import co.posgomez.domain.common.BusinessRuleException;
+import co.posgomez.domain.common.Grams;
 import co.posgomez.domain.common.Ids;
 import co.posgomez.domain.common.Money;
+import co.posgomez.domain.common.Purity;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.ReferenceQuote;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.Branch;
 import co.posgomez.domain.security.Role;
 import co.posgomez.domain.security.Scope;
+import co.posgomez.domain.security.User;
+import co.posgomez.domain.smelting.SmeltingLot;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -47,6 +51,7 @@ class AnalyticsServiceTest {
     final PurchaseFakes.Shifts shiftStore = new PurchaseFakes.Shifts();
     final PurchaseFakes.Cash cash = new PurchaseFakes.Cash();
     final PurchaseFakes.Lots lots = new PurchaseFakes.Lots();
+    final Fakes.Users users = new Fakes.Users();
     final PurchaseFakes.Numbers numbers = new PurchaseFakes.Numbers();
     final PurchaseFakes.Changes changes = new PurchaseFakes.Changes();
     final PurchaseFakes.FixedPoint point = new PurchaseFakes.FixedPoint(branch, null, "WEB");
@@ -54,7 +59,7 @@ class AnalyticsServiceTest {
     final PurchaseService purchaseService = new PurchaseService(sellers, purchases, cash, ledger, numbers, karats, rates,
             settings, shifts, point, audit, changes, clock);
     final AnalyticsService analytics = new AnalyticsService(purchases, sellers, shiftStore, cash, lots, quotes, branches,
-            settings, clock);
+            users, settings, clock);
 
     final Scope owner = new Scope(Ids.next(), Role.OWNER, Optional.empty());
     final Scope admin = new Scope(Ids.next(), Role.ADMIN, Optional.of(branch));
@@ -118,6 +123,32 @@ class AnalyticsServiceTest {
         assertThat(day2.previous().purchases()).isEqualTo(2);
         assertThat(day2.topSellers()).filteredOn(AnalyticsService.TopSeller::isNew)
                 .extracting(AnalyticsService.TopSeller::name).containsExactly("Beto");
+    }
+
+    @Test
+    void lotsThatLostMoreThanTheToleranceComeWithTheirDetail() {
+        branches.save(center);
+        User maker = new User(Ids.next(), "ana", "Ana Dueña", "x", Role.OWNER, null, true, 0, null, clock.instant());
+        users.save(maker);
+        SmeltingLot.Input input = new SmeltingLot.Input(Ids.next(), Ids.next(), Ids.next(), new Purity(750),
+                Grams.of("10"), Grams.of("7.5"), Money.cop("2000000"));
+        SmeltingLot lot = SmeltingLot.create("F-1", branch, null, List.of(input), "", maker.id(), clock.instant())
+                .smelted(Grams.of("9.5"), clock.instant());
+        lots.save(lot);
+
+        LocalDate day = LocalDate.ofInstant(clock.instant(), java.time.ZoneId.of("America/Bogota"));
+        AnalyticsService.Smelting smelting = analytics.build(owner, day, day, null).smelting();
+
+        assertThat(smelting.lossAboveTolerance()).isEqualTo(1);
+        // 0,5 g of 10 g = 5 %; 5 % of what the lot cost (2.000.000) = 100.000.
+        assertThat(smelting.lossLots()).singleElement().satisfies(l -> {
+            assertThat(l.number()).isEqualTo("F-1");
+            assertThat(l.lossPercent()).isEqualByComparingTo("5");
+            assertThat(l.lossGrams()).isEqualByComparingTo("0.5");
+            assertThat(l.estimatedLoss()).isEqualByComparingTo("100000");
+            assertThat(l.createdBy()).isEqualTo("Ana Dueña");
+            assertThat(l.smeltedAt()).isEqualTo(clock.instant());
+        });
     }
 
     @Test

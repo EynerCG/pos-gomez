@@ -59,13 +59,15 @@ public class AnalyticsService {
     private final SmeltingService.SmeltingRepository lots;
     private final GoldPorts.QuoteRepository quotes;
     private final SecurityPorts.BranchRepository branches;
+    private final SecurityPorts.UserRepository users;
     private final SettingsService settings;
     private final Clock clock;
 
     public AnalyticsService(PurchasePorts.PurchaseRepository purchases, PurchasePorts.SellerRepository sellers,
                             PurchasePorts.ShiftRepository shifts, PurchasePorts.CashMovementRepository cash,
                             SmeltingService.SmeltingRepository lots, GoldPorts.QuoteRepository quotes,
-                            SecurityPorts.BranchRepository branches, SettingsService settings, Clock clock) {
+                            SecurityPorts.BranchRepository branches, SecurityPorts.UserRepository users,
+                            SettingsService settings, Clock clock) {
         this.purchases = purchases;
         this.sellers = sellers;
         this.shifts = shifts;
@@ -73,6 +75,7 @@ public class AnalyticsService {
         this.lots = lots;
         this.quotes = quotes;
         this.branches = branches;
+        this.users = users;
         this.settings = settings;
         this.clock = clock;
     }
@@ -112,7 +115,16 @@ public class AnalyticsService {
 
     public record Smelting(int lots, int inCrucible, int smelted, int sold, int cancelled, BigDecimal inputNetGrams,
                            BigDecimal grainGrams, BigDecimal averageLossPercent, int lossAboveTolerance,
-                           BigDecimal soldCost, BigDecimal received, BigDecimal profit, BigDecimal profitPercent) {
+                           BigDecimal soldCost, BigDecimal received, BigDecimal profit, BigDecimal profitPercent,
+                           List<LossLot> lossLots) {
+    }
+
+    /**
+     * A lot that lost more than the tolerance in the crucible: what it lost and what that gold cost (cost of the lot
+     * times the loss percent), when it was smelted and who created it.
+     */
+    public record LossLot(UUID lotId, String number, BigDecimal lossPercent, BigDecimal lossGrams,
+                          BigDecimal estimatedLoss, Instant smeltedAt, String createdBy) {
     }
 
     /** Gold still in the vault by how long ago it was bought. */
@@ -315,7 +327,18 @@ public class AnalyticsService {
                 smeltedInput.signum() == 0 ? null : percent(smeltedInput.subtract(grain), smeltedInput),
                 (int) smelted.stream().filter(l -> l.lossAboveTolerance(tolerance)).count(),
                 money(soldCost), money(received), money(profit),
-                soldCost.signum() == 0 ? null : percent(profit, soldCost));
+                soldCost.signum() == 0 ? null : percent(profit, soldCost), lossLots(smelted, tolerance));
+    }
+
+    private List<LossLot> lossLots(List<SmeltingLot> smelted, BigDecimal tolerance) {
+        return smelted.stream().filter(l -> l.lossAboveTolerance(tolerance))
+                .sorted(Comparator.comparing(SmeltingLot::lossPercent).reversed())
+                .map(l -> new LossLot(l.id(), l.number(), l.lossPercent().setScale(2, RoundingMode.HALF_UP),
+                        grams(l.lossGrams()),
+                        money(l.cost().amount().multiply(l.lossPercent()).divide(BigDecimal.valueOf(100), 2,
+                                RoundingMode.HALF_UP)),
+                        l.smeltedAt(), users.byId(l.createdBy()).map(u -> u.name()).orElse(null)))
+                .toList();
     }
 
     /** Ages: 0–7, 8–15, 16–30 and more than 30 days. */

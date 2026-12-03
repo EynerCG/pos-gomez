@@ -1,6 +1,7 @@
 // Smelting: pick bought pieces from the vault, send them to the crucible, weigh the grain, record the assay and
 // sell the lot to a refinery or C.I. Each lot keeps the purchases (and sellers) it came from.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconChevronDown, IconChevronRight, IconFlame, IconFlask, IconScale, IconTruckDelivery, IconX } from '@tabler/icons-react'
 import { api } from '../api/client'
@@ -535,8 +536,16 @@ function LotDetail({ lot }: { lot: Lot }) {
 export default function SmeltingPage() {
   const { branchId, branchName } = useSession()
   const lots = useQuery({ queryKey: ['lots', branchId], queryFn: () => api<Lot[]>('GET', '/api/smelting/lots', { query: { branchId, limit: 30 } }) })
-  const [openId, setOpenId] = useState<string | null>(null)
+  // ?lote=<id> (from the dashboard alert) opens that lot and brings it into view.
+  const [params] = useSearchParams()
+  const linked = params.get('lote')
+  const [openId, setOpenId] = useState<string | null>(linked)
   const list = lots.data ?? []
+  useEffect(() => {
+    if (!linked || !lots.data) return
+    setOpenId(linked)
+    document.getElementById(`lote-${linked}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [linked, lots.data])
   const inCrucible = list.filter((l) => l.status === 'IN_CRUCIBLE' || l.status === 'SMELTED' || l.status === 'ASSAYED')
   const sold = list.filter((l) => l.status === 'SOLD')
   const profit = sold.reduce((s, l) => s + (l.profit ?? 0), 0)
@@ -561,7 +570,7 @@ export default function SmeltingPage() {
               const status = lot.status ?? 'IN_CRUCIBLE'
               const open = openId === lot.id
               return (
-                <div key={lot.id}>
+                <div key={lot.id} id={`lote-${lot.id}`} className="scroll-mt-14">
                   <button
                     onClick={() => setOpenId(open ? null : (lot.id ?? null))}
                     aria-expanded={open}

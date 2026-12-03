@@ -353,19 +353,35 @@ export function Heatmap({
 }
 
 /** Change against the previous range: arrow, percent and whether it is good news. */
-export function Delta({ now, before, goodWhenUp = true, className }: { now?: number | null; before?: number | null; goodWhenUp?: boolean; className?: string }) {
+export function Delta({
+  now,
+  before,
+  goodWhenUp = true,
+  className,
+  vs,
+}: {
+  now?: number | null
+  before?: number | null
+  goodWhenUp?: boolean
+  className?: string
+  /** Text after the change, such as "vs. periodo anterior". */
+  vs?: string
+}) {
   if (now == null || before == null) return null
+  const tail = vs ? <span className="font-normal text-ink-3">{vs}</span> : null
   if (before === 0) {
-    if (now === 0) return <span className={cx('text-xs text-ink-3', className)}>sin cambio</span>
-    return <span className={cx('text-xs font-semibold text-ink-2', className)}>nuevo</span>
+    return <span className={cx('text-xs text-ink-3', className)}>{now === 0 ? 'Sin cambio' : 'Sin datos en el periodo anterior'}</span>
   }
   const change = ((now - before) / Math.abs(before)) * 100
   const flat = Math.abs(change) < 0.5
   const good = change > 0 === goodWhenUp
   const tone = flat ? 'text-ink-3' : good ? 'text-ok' : 'text-danger'
   return (
-    <span className={cx('num inline-flex items-center gap-0.5 text-xs font-semibold', tone, className)}>
-      {flat ? '●' : change > 0 ? '▲' : '▼'} {Math.abs(change).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %
+    <span className={cx('num inline-flex items-center gap-1 text-xs font-semibold', tone, className)}>
+      <span>
+        {flat ? '●' : change > 0 ? '▲' : '▼'} {flat ? 'Igual' : `${Math.abs(change).toLocaleString('es-CO', { maximumFractionDigits: 1 })} %`}
+      </span>
+      {tail}
     </span>
   )
 }
