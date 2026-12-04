@@ -1,6 +1,6 @@
 // Buying gold: several purchases open in tabs (one seller waits while another one's gold is weighed), a
 // large weight field in grams, castellanos or tomines, and the amount to pay always in sight.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IconAlertTriangle, IconArrowBackUp, IconCashRegister, IconCircleCheckFilled, IconCoins, IconLock, IconPencil, IconPlus, IconReceipt, IconRefresh, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
@@ -35,6 +35,7 @@ function LineEditor({
   onRemove,
   canRemove,
   autoFocus,
+  showTotals,
 }: {
   line: LineDraft
   index: number
@@ -43,6 +44,8 @@ function LineEditor({
   onRemove: () => void
   canRemove: boolean
   autoFocus: boolean
+  /** With several lines each one shows its own totals; with one, the settlement already does. */
+  showTotals: boolean
 }) {
   const { data: settings } = useSettings()
   const { isOwner } = useSession()
@@ -115,7 +118,7 @@ function LineEditor({
         </p>
       )}
 
-      <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1.5fr)_130px_minmax(0,1fr)_minmax(0,1.2fr)] @2xl:items-start">
+      <div className="grid gap-3 @md:grid-cols-2 @md:items-start @2xl:grid-cols-[minmax(0,1.5fr)_130px_minmax(0,1fr)_minmax(0,1.2fr)]">
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-semibold text-ink-2">Peso bruto</span>
           <span
@@ -222,14 +225,12 @@ function LineEditor({
               )}
             </span>
           )}
-          <span id={errorId('price')} className={errorOf('price') ? 'text-xs font-semibold text-danger' : 'text-xs text-ink-3'}>
-            {errorOf('price') ??
-              (editing && calc.ratePrice != null
-                ? `Base ${money(calc.ratePrice)}${adjustment != null ? ` · ${adjustment > 0 ? '+' : '−'}${number(Math.abs(adjustment), 2)} %` : ''}${!isOwner && limit != null ? ` · sin el dueño hasta ${number(limit, 1)} %` : ''}`
-                : k.purity != null && !k.invalid && calc.ratePrice != null
-                  ? 'Calculado con la ley y la base'
-                  : '')}
-          </span>
+          {(errorOf('price') || (editing && calc.ratePrice != null)) && (
+            <span id={errorId('price')} className={errorOf('price') ? 'text-xs font-semibold text-danger' : 'text-xs text-ink-3'}>
+              {errorOf('price') ??
+                `Base ${money(calc.ratePrice)}${adjustment != null ? ` · ${adjustment > 0 ? '+' : '−'}${number(Math.abs(adjustment), 2)} %` : ''}${!isOwner && limit != null ? ` · sin el dueño hasta ${number(limit, 1)} %` : ''}`}
+            </span>
+          )}
         </div>
       </div>
       {editing && (
@@ -251,6 +252,7 @@ function LineEditor({
         </div>
       )}
 
+      {showTotals && (
       <div className="mt-3 grid grid-cols-3 divide-x divide-line rounded-xl bg-surface-2 px-1 py-2.5">
         <div className="px-4" title={breakdown ?? undefined}>
           <div className="text-xs text-ink-2">Peso neto</div>
@@ -265,6 +267,7 @@ function LineEditor({
           <div className="num text-lg font-bold">{calc.value != null ? money(calc.value) : '—'}</div>
         </div>
       </div>
+      )}
     </Card>
   )
 }
@@ -373,11 +376,11 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
   )
 }
 
-function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
+function Row({ label, value, strong, tone }: { label: ReactNode; value: string; strong?: boolean; tone?: string }) {
   return (
-    <div className="flex justify-between gap-3">
+    <div className="flex items-baseline justify-between gap-3">
       <span className={strong ? 'font-semibold' : 'text-ink-2'}>{label}</span>
-      <span className={cx('num', strong && 'font-bold', tone)}>{value}</span>
+      <span className={cx('num whitespace-nowrap', strong && 'font-bold', tone)}>{value}</span>
     </div>
   )
 }
@@ -427,13 +430,24 @@ function Summary({
         <div className="flex flex-col gap-1.5 text-sm">
           {one ? (
             <>
-              <Row label="Peso bruto" value={grams(one.grossGrams)} />
-              <Row label={`Descuento${one.discountPercent ? ` (${number(one.discountPercent, 2)} %)` : ''}`} value={grams(one.deductionGrams)} />
-              <div className="my-1 border-t border-line" />
+              {one.discountPercent > 0 && (
+                <>
+                  <Row label="Peso bruto" value={grams(one.grossGrams)} />
+                  <Row label={`Descuento (${number(one.discountPercent, 2)} %)`} value={grams(one.deductionGrams)} />
+                </>
+              )}
               <Row label="Peso neto" value={grams(one.netGrams)} strong />
-              <Row label="Ley del oro" value={one.purity != null ? String(one.purity) : '—'} strong />
               <Row label="Oro fino" value={grams(one.fineGrams)} strong tone="text-gold-ink" />
-              <Row label={`Precio aplicado · ${one.manual ? 'Manual' : 'Base activa'}`} value={one.price != null ? `${money(one.price)} / g` : '—'} strong />
+              <Row
+                label={
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    Precio por gramo
+                    {one.price != null && <Badge tone={one.manual ? 'warn' : 'emerald'}>{one.manual ? 'Manual' : 'Base activa'}</Badge>}
+                  </span>
+                }
+                value={one.price != null ? money(one.price) : '—'}
+                strong
+              />
             </>
           ) : (
             <>
@@ -458,24 +472,16 @@ function Summary({
             {ready.length ? money(total) : '—'}
           </span>
         </div>
-      </Card>
-
-      <Card className="p-4">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <IconCashRegister size={21} className="text-emerald-ink" /> Caja del turno
-        </h2>
-        <div className="flex flex-col gap-1.5 text-sm">
-          <Row label="Disponible" value={money(cash)} />
-          <Row label="Total de la compra" value={ready.length ? money(total) : '—'} />
-          <div className="my-1 border-t border-line" />
-          {missing > 0 ? (
-            <Row label="Faltante para pagar" value={money(missing)} strong tone="text-danger" />
-          ) : (
-            <div className="flex justify-between gap-3">
-              <span className="font-semibold">Queda en caja</span>
-              <span className="num text-lg font-bold">{money(-missing)}</span>
-            </div>
-          )}
+        <div className="mt-2.5 flex flex-col gap-1 text-sm">
+          <Row
+            label={
+              <span className="flex items-center gap-1.5">
+                <IconCashRegister size={16} aria-hidden /> Disponible en caja
+              </span>
+            }
+            value={money(cash)}
+          />
+          {missing > 0 ? <Row label="Faltante para pagar" value={money(missing)} strong tone="text-danger" /> : <Row label="Queda en caja" value={money(-missing)} strong />}
         </div>
         {missing > 0 && (
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">
@@ -885,6 +891,7 @@ export default function PurchaseDesk() {
                     rates={pricing}
                     autoFocus={focusLine === line.key}
                     canRemove={draft.lines.length > 1}
+                    showTotals={draft.lines.length > 1}
                     onRemove={() => change((d) => ({ ...d, lines: d.lines.filter((l) => l.key !== line.key) }))}
                     onChange={(patch) => change((d) => ({ ...d, lines: d.lines.map((l) => (l.key === line.key ? { ...l, ...patch } : l)) }))}
                   />

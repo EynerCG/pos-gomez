@@ -84,9 +84,21 @@ export function ActiveBaseCard({ canSetBase, onPrices, onNewBase }: { canSetBase
             {status !== 'Vigente' && <Badge tone="warn">{status}</Badge>}
           </div>
           {base && (
-            <div className="mt-0.5 text-xs text-ink-2">
-              {base.source}
-              {base.margin != null && <> · Margen {number(base.margin, 1)} %</>} · {when(base.stamp)}
+            <div className="mt-0.5 flex flex-col items-start gap-1 text-xs text-ink-2">
+              <span>
+                {base.source}
+                {base.margin != null && <> · Margen {number(base.margin, 1)} %</>} · {when(base.stamp)}
+              </span>
+              {newer && quote.data && (
+                <span role="status" className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn" title={`Cotización de ${when(quote.data.quotedAt)}`}>
+                  <IconAlertTriangle size={13} aria-hidden /> Cotización más reciente
+                  {canSetBase && (
+                    <button type="button" onClick={onNewBase} className="ml-1 underline underline-offset-2 before:absolute before:-inset-3 relative">
+                      Revisar
+                    </button>
+                  )}
+                </span>
+              )}
             </div>
           )}
         </div>
@@ -112,20 +124,6 @@ export function ActiveBaseCard({ canSetBase, onPrices, onNewBase }: { canSetBase
           )}
         </div>
       </div>
-      {newer && quote.data && (
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-1 border-t border-line bg-warn-soft px-4 py-2 text-sm text-warn sm:items-center" role="status">
-          <IconAlertTriangle size={17} className="mt-0.5 shrink-0 sm:mt-0" />
-          <span className="min-w-0 flex-1">
-            <b>Hay una cotización más reciente</b> ({when(quote.data.quotedAt)}).{' '}
-            {canSetBase ? 'La base no cambia hasta que la apliques.' : 'La base no cambia hasta que el dueño la aplique.'}
-          </span>
-          {canSetBase && (
-            <button type="button" onClick={onNewBase} className="ml-auto min-h-11 font-semibold underline underline-offset-2">
-              Revisar base
-            </button>
-          )}
-        </div>
-      )}
     </section>
   )
 }
