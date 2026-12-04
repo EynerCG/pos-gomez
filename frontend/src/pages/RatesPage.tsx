@@ -339,6 +339,7 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
     onSuccess: () => {
       notify('Base aplicada')
       setPrice('')
+      setConfirming(false)
       queries.invalidateQueries({ queryKey: ['rates'] })
       queries.invalidateQueries({ queryKey: ['quote-latest'] })
       queries.invalidateQueries({ queryKey: ['analytics'] })
@@ -356,6 +357,12 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   const usedMargin = marginValue ?? settings.data?.buyMargin
   const topPurity = row(top?.karatId)?.purityThousandths
   const newFine = manual ? fine : autoQuote?.fineGramPrice?.amount
+  // A very high margin or a big jump is usually a typo (90 instead of 9): it needs a second click.
+  const highMargin = usedMargin != null && usedMargin > 30
+  const bigJump = change != null && topNow ? Math.abs(change) / topNow > 0.25 : false
+  const risky = highMargin || bigJump
+  const [confirming, setConfirming] = useState(false)
+  useEffect(() => setConfirming(false), [margin, price, source])
   const nowFine =
     topNow != null && topPurity && currentMargin != null ? Math.round(topNow / ((topPurity / 1000) * (1 - currentMargin / 100)) / 100) * 100 : null
 
@@ -465,12 +472,25 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
               </tbody>
             </table>
           )}
+          {risky && next.length > 0 && (
+            <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">
+              {highMargin
+                ? `Un margen de ${number(usedMargin, 1)} % es muy alto: pagarías ${money(topNew)} por un gramo de ${row(top?.karatId)?.code ?? ''} que vale cerca de ${money(newFine != null && topPurity ? (newFine * topPurity) / 1000 : null)}. Revisa el valor.`
+                : `El precio de compra cambia ${number((Math.abs(change!) / topNow!) * 100, 1)} % frente a la base vigente. Revisa antes de aplicar.`}
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Button disabled={!next.length} onClick={() => setFull((f) => !f)}>
               {full ? 'Ocultar cálculo' : 'Ver cálculo completo'}
             </Button>
-            <Button variant="primary" icon={<IconCheck size={17} />} busy={apply.isPending} disabled={!next.length || !!marginProblem} onClick={() => apply.mutate()}>
-              Aplicar esta base
+            <Button
+              variant={confirming ? 'danger' : 'primary'}
+              icon={<IconCheck size={17} />}
+              busy={apply.isPending}
+              disabled={!next.length || !!marginProblem}
+              onClick={() => (risky && !confirming ? setConfirming(true) : apply.mutate())}
+            >
+              {confirming ? 'Sí, aplicar igual' : 'Aplicar esta base'}
             </Button>
           </div>
         </div>
