@@ -135,7 +135,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
           <thead className="text-left text-xs uppercase tracking-wide text-ink-3">
             <tr>
               <th className="px-5 py-2.5 font-semibold">Ley</th>
-              <th className="px-3 py-2.5 font-semibold">Milésimas</th>
+              <th className="px-3 py-2.5 font-semibold">Pureza</th>
               {units.map(([label]) => (
                 <th key={label} className="px-3 py-2.5 text-right font-semibold last:pr-5">
                   {label}
