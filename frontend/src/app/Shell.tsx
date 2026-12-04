@@ -74,9 +74,9 @@ function useTheme() {
 /** One figure of the market ribbon: a small label over its value, with a divider on the left. */
 function Figure({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <span className="flex flex-col justify-center border-l border-line pl-4 leading-tight">
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">{label}</span>
-      <span>{children}</span>
+    <span className="flex flex-col justify-center leading-tight md:border-l md:border-line md:pl-4">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-3 md:text-[10px]">{label}</span>
+      <span className="text-[15px] md:text-[13px]">{children}</span>
     </span>
   )
 }
@@ -159,7 +159,8 @@ function MarketRibbon() {
   } else {
     body = (
       <>
-        <span className="flex flex-col justify-center gap-0.5 leading-tight">
+        {/* On narrow screens only the fine gold price stays, at a readable size; the rest is on wider ones. */}
+        <span className="hidden flex-col justify-center gap-0.5 leading-tight md:flex">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">Oro USD/oz</span>
           <b className="num font-semibold text-gold-ink">{number(q.usdPerOunce, 2)}</b>
           <span className="flex h-[3px] w-full overflow-hidden rounded-full" aria-hidden>
@@ -168,7 +169,7 @@ function MarketRibbon() {
             <span className="w-1/4 bg-[#CE1126]" />
           </span>
         </span>
-        <span className="flex items-center gap-2 border-l border-line pl-4">
+        <span className="hidden items-center gap-2 border-l border-line pl-4 md:flex">
           <ColombiaFlag />
           <span className="flex flex-col justify-center leading-tight">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">TRM</span>
@@ -198,7 +199,7 @@ function MarketRibbon() {
             </span>
           </span>
         </Figure>
-        <span className="flex items-center gap-2 border-l border-line pl-4" title={`${q.source ?? ''} · ${dateTime(q.quotedAt)}`}>
+        <span className="hidden items-center gap-2 border-l border-line pl-4 lg:flex" title={`${q.source ?? ''} · ${dateTime(q.quotedAt)}`}>
           <IconClock size={17} className="text-ink-3" />
           <span className="flex flex-col justify-center leading-tight">
             <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">Última actualización</span>
@@ -214,7 +215,7 @@ function MarketRibbon() {
       {body}
       {isOwner && !quote.isLoading && (
         // On phones the actions come first so they are not hidden at the end of the scrolling ribbon.
-        <span className="order-[-1] flex items-center gap-1.5 lg:order-none lg:ml-auto">
+        <span className="order-1 ml-auto flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => refresh.mutate()}

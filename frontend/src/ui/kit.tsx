@@ -1,5 +1,5 @@
 // Small building blocks with the "esmeralda y oro" identity.
-import { cloneElement, isValidElement, useId } from 'react'
+import { cloneElement, isValidElement, useEffect, useId, useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
 
@@ -126,20 +126,45 @@ export function ErrorNote({ error }: { error: unknown }) {
   )
 }
 
-export function Loading({ label = 'Cargando…' }: { label?: string }) {
+/**
+ * Spinner. After a few seconds it says why it may take long (the server wakes up after a while idle) and, with
+ * {@code onRetry}, offers to try again.
+ */
+export function Loading({ label = 'Cargando…', onRetry }: { label?: string; onRetry?: () => void }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 6000)
+    return () => clearTimeout(t)
+  }, [])
   return (
-    <div className="flex items-center gap-2 py-10 justify-center text-ink-2 text-sm">
-      <IconLoader2 size={18} className="animate-spin" /> {label}
+    <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-ink-2" role="status">
+      <span className="flex items-center gap-2">
+        <IconLoader2 size={18} className="animate-spin" /> {label}
+      </span>
+      {slow && (
+        <span className="max-w-sm text-ink-3">
+          El servidor está tardando en responder; si estuvo inactivo puede demorar hasta un minuto.
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="ml-1 font-semibold text-emerald-ink underline underline-offset-2">
+              Reintentar
+            </button>
+          )}
+        </span>
+      )}
     </div>
   )
 }
 
-export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
+/** Short empty state: what is missing, why, and (with {@code action}) what to do next. */
+export function Empty({ icon, title, children, action }: { icon: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center text-center gap-2 py-10 px-6">
-      <div className="grid place-items-center size-12 rounded-2xl bg-emerald-soft text-emerald-ink">{icon}</div>
-      <div className="font-bold text-ink">{title}</div>
-      {children && <div className="text-sm text-ink-2 max-w-sm">{children}</div>}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-5">
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-soft text-emerald-ink">{icon}</div>
+      <div className="min-w-[12rem] flex-1">
+        <div className="font-bold text-ink">{title}</div>
+        {children && <div className="text-sm text-ink-2">{children}</div>}
+      </div>
+      {action && <div className="shrink-0 max-sm:pl-14">{action}</div>}
     </div>
   )
 }

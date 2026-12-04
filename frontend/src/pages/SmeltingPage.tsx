@@ -1,7 +1,7 @@
 // Smelting: pick bought pieces from the vault, send them to the crucible, weigh the grain, record the assay and
 // sell the lot to a refinery or C.I. Each lot keeps the purchases (and sellers) it came from.
 import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconChevronDown, IconChevronRight, IconFlame, IconFlask, IconScale, IconTruckDelivery, IconX } from '@tabler/icons-react'
 import { api } from '../api/client'
@@ -78,7 +78,17 @@ function BuildLot({ branchId }: { branchId?: string }) {
       {items.isLoading ? (
         <Loading />
       ) : !list.length ? (
-        <Empty icon={<IconScale size={24} />} title="La bóveda está vacía" />
+        <Empty
+          icon={<IconScale size={20} />}
+          title="No hay oro en la bóveda para fundir"
+          action={
+            <Link to="/comprar" className="text-sm font-semibold text-emerald-ink hover:underline">
+              Comprar oro
+            </Link>
+          }
+        >
+          Lo que compras entra a la bóveda y desde aquí lo juntas en un lote.
+        </Empty>
       ) : (
         <>
           <div className="overflow-x-auto border-t border-line">
@@ -591,7 +601,18 @@ export default function SmeltingPage() {
     <div className="mx-auto max-w-[1180px] flex flex-col gap-5">
       <PageHeader title="Fundición" subtitle={branchName} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Lotes en proceso" value={inCrucible.length} hint={grams(inCrucible.reduce((s, l) => s + (l.inputGrams ?? 0), 0))} />
+        <Stat
+          label="Lotes sin vender"
+          value={inCrucible.length}
+          hint={`${[
+            [inCrucible.filter((l) => l.status === 'IN_CRUCIBLE').length, 'en crisol'],
+            [inCrucible.filter((l) => l.status === 'SMELTED').length, 'fundidos'],
+            [inCrucible.filter((l) => l.status === 'ASSAYED').length, 'ensayados'],
+          ]
+            .filter(([n]) => n)
+            .map(([n, what]) => `${n} ${what}`)
+            .join(' · ')}${inCrucible.length ? ' · ' : ''}${grams(inCrucible.reduce((s, l) => s + (l.inputGrams ?? 0), 0))}`}
+        />
         <Stat label="Lotes vendidos" value={sold.length} />
         <Stat label="Ganancia de lo vendido" value={money(profit)} tone="gold" />
       </div>
@@ -633,7 +654,9 @@ export default function SmeltingPage() {
             })}
           </div>
         ) : (
-          <Empty icon={<IconFlame size={24} />} title="Todavía no hay lotes" />
+          <Empty icon={<IconFlame size={20} />} title="Todavía no hay lotes">
+            Marca arriba el oro de la bóveda que vas a fundir y pulsa «Enviar al crisol».
+          </Empty>
         )}
       </Card>
     </div>

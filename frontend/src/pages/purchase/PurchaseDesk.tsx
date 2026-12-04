@@ -486,7 +486,17 @@ export default function PurchaseDesk() {
   }, [])
   useEffect(() => pay.reset(), [activeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (rates.isLoading || shift.isLoading || settings.isLoading) return <Loading />
+  if (rates.isLoading || shift.isLoading || settings.isLoading)
+    return (
+      <Loading
+        label="Preparando la compra…"
+        onRetry={() => {
+          rates.refetch()
+          shift.refetch()
+          settings.refetch()
+        }}
+      />
+    )
   if (rates.error) return <ErrorNote error={rates.error} />
 
   const tabTitle = (d: PurchaseDraft, i: number) => d.seller.name.trim().split(' ').slice(0, 2).join(' ') || `Compra ${i + 1}`

@@ -1,5 +1,6 @@
 // Vault: gold bought and not yet smelted, by karat and piece by piece.
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { IconBuildingBank } from '@tabler/icons-react'
 import { api } from '../api/client'
 import { useRates } from '../api/queries'
@@ -71,7 +72,17 @@ export default function VaultPage() {
                 </table>
               </div>
             ) : (
-              <Empty icon={<IconBuildingBank size={24} />} title="No hay oro por fundir" />
+              <Empty
+                icon={<IconBuildingBank size={20} />}
+                title="No hay oro por fundir"
+                action={
+                  <Link to="/comprar" className="text-sm font-semibold text-emerald-ink hover:underline">
+                    Comprar oro
+                  </Link>
+                }
+              >
+                El oro comprado aparece aquí hasta que lo pongas en un lote de Fundición.
+              </Empty>
             )}
           </Card>
         </>
