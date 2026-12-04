@@ -283,7 +283,7 @@ function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; 
   const missing = total - cash
 
   return (
-    <div className="lg:sticky lg:top-0 flex flex-col gap-4">
+    <div className="lg:sticky lg:top-0 flex flex-col gap-3">
       <Card className="p-4">
         <h2 className="mb-2 text-lg font-bold">Liquidación</h2>
         <div className="flex flex-col gap-2 text-sm">
@@ -337,16 +337,16 @@ function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; 
             </div>
             <div className="mt-2 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">
               <IconAlertTriangle size={18} className="mt-px shrink-0" />
-              No hay efectivo suficiente para completar la compra.
+              <span>
+                No hay efectivo suficiente. Registra una entrada de efectivo en Turno y caja.
+              </span>
             </div>
             <Link to="/turno" className="mt-3 flex h-11 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-on-primary hover:bg-primary-hover">
               Ir a Turno y caja
             </Link>
-            <p className="mt-1 text-center text-xs text-ink-2">Registra una entrada de efectivo para continuar.</p>
-            <Button variant="secondary" className="mt-3 h-11 w-full text-base" disabled>
+            <Button variant="secondary" className="mt-2 h-11 w-full text-base" disabled title="Se habilita cuando la caja tenga saldo suficiente">
               <IconLock size={17} /> Pagar y registrar
             </Button>
-            <p className="mt-1 text-center text-xs text-ink-2">Se habilitará cuando la caja tenga saldo suficiente.</p>
           </>
         ) : (
           <>
