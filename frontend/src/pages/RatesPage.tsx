@@ -197,8 +197,8 @@ function History({ onClose }: { onClose: () => void }) {
                         {r.margin != null && ` · margen ${number(r.margin, 1)} %`}
                       </td>
                       <td className="num px-3 py-2.5 text-right font-semibold text-gold-ink">{money(now)}</td>
-                      <td className={diff == null || diff === 0 ? 'num px-5 py-2.5 text-right text-ink-3' : diff > 0 ? 'num px-5 py-2.5 text-right text-ok' : 'num px-5 py-2.5 text-right text-danger'}>
-                        {diff == null ? '' : `${diff > 0 ? '+' : ''}${money(diff)}`}
+                      <td className={diff == null || diff === 0 ? 'num whitespace-nowrap px-5 py-2.5 text-right text-ink-3' : 'num whitespace-nowrap px-5 py-2.5 text-right text-ink-2'}>
+                        {diff == null ? '' : diff === 0 ? 'Igual' : `${diff > 0 ? '+' : '−'} ${money(Math.abs(diff))}`}
                       </td>
                     </tr>
                   )
