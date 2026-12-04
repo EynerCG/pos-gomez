@@ -127,6 +127,13 @@ public class AnalyticsService {
                           BigDecimal estimatedLoss, Instant smeltedAt, String createdBy) {
     }
 
+    /**
+     * Capital in the smelting: lots not yet sold nor cancelled, whatever their date. Fine grams are the assay when
+     * there is one, otherwise the estimate (never more than the grain).
+     */
+    public record InProcess(int lots, BigDecimal fineGrams, BigDecimal cost) {
+    }
+
     /** Gold still in the vault by how long ago it was bought. */
     public record VaultAge(String bucket, int items, BigDecimal fineGrams, BigDecimal cost) {
     }
@@ -138,7 +145,7 @@ public class AnalyticsService {
     public record Analytics(LocalDate from, LocalDate to, LocalDate previousFrom, LocalDate previousTo, UUID branchId,
                             Kpis current, Kpis previous, List<DayPoint> daily, List<KaratMix> karats,
                             List<TypeMix> goldTypes, List<BranchMix> branches, List<HourCell> hours,
-                            List<TopSeller> topSellers, Smelting smelting, List<VaultAge> vault, Cash cash,
+                            List<TopSeller> topSellers, Smelting smelting, InProcess inProcess, List<VaultAge> vault, Cash cash,
                             BigDecimal currentMarketPrice, Instant generatedAt) {
     }
 
@@ -185,7 +192,7 @@ public class AnalyticsService {
         return new Analytics(from, to, prevFrom, prevTo, branch, current, previous, daily(confirmed, from, to, book),
                 karats(confirmed, book), goldTypes(confirmed), branchMix(confirmed, branchNames), hours(confirmed),
                 topSellers(confirmed, earlierSellers), smelting(lots.between(branch, start, end)),
-                vault(branch, branchNames.keySet()), cash(branch, start, end),
+                inProcess(lots.unsold(branch)), vault(branch, branchNames.keySet()), cash(branch, start, end),
                 quotes.latest().map(q -> q.fineGramPrice().amount()).orElse(null), clock.instant());
     }
 
@@ -339,6 +346,11 @@ public class AnalyticsService {
                                 RoundingMode.HALF_UP)),
                         l.smeltedAt(), users.byId(l.createdBy()).map(u -> u.name()).orElse(null)))
                 .toList();
+    }
+
+    private static InProcess inProcess(List<SmeltingLot> unsold) {
+        return new InProcess(unsold.size(), grams(sum(unsold, l -> l.fineGrams().value())),
+                money(sum(unsold, l -> l.cost().amount())));
     }
 
     /** Ages: 0–7, 8–15, 16–30 and more than 30 days. */

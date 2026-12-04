@@ -1913,6 +1913,7 @@ export interface components {
             hours?: components["schemas"]["HourCell"][];
             topSellers?: components["schemas"]["TopSeller"][];
             smelting?: components["schemas"]["Smelting"];
+            inProcess?: components["schemas"]["InProcess"];
             vault?: components["schemas"]["VaultAge"][];
             cash?: components["schemas"]["Cash"];
             currentMarketPrice?: number;
@@ -2042,6 +2043,12 @@ export interface components {
             lines?: number;
             fineGrams?: number;
             paid?: number;
+        };
+        InProcess: {
+            /** Format: int32 */
+            lots?: number;
+            fineGrams?: number;
+            cost?: number;
         };
         VaultAge: {
             bucket?: string;

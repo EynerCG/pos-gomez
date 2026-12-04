@@ -152,6 +152,28 @@ class AnalyticsServiceTest {
     }
 
     @Test
+    void capitalInTheSmeltingCountsUnsoldLotsOfAnyDate() {
+        branches.save(center);
+        SmeltingLot.Input input = new SmeltingLot.Input(Ids.next(), Ids.next(), Ids.next(), new Purity(750),
+                Grams.of("10"), Grams.of("7.5"), Money.cop("2000000"));
+        SmeltingLot.Input other = new SmeltingLot.Input(Ids.next(), Ids.next(), Ids.next(), new Purity(750),
+                Grams.of("4"), Grams.of("3"), Money.cop("800000"));
+        // Made long before the range and still in the crucible: it is capital all the same.
+        lots.save(SmeltingLot.create("F-1", branch, null, List.of(input), "", null,
+                clock.instant().minus(java.time.Duration.ofDays(60))));
+        SmeltingLot cancelled = SmeltingLot.create("F-2", branch, null, List.of(other), "", null, clock.instant())
+                .cancelled("Error", null, clock.instant());
+        lots.save(cancelled);
+
+        LocalDate day = LocalDate.ofInstant(clock.instant(), java.time.ZoneId.of("America/Bogota"));
+        AnalyticsService.InProcess inProcess = analytics.build(owner, day, day, null).inProcess();
+
+        assertThat(inProcess.lots()).isEqualTo(1);
+        assertThat(inProcess.fineGrams()).isEqualByComparingTo("7.5");
+        assertThat(inProcess.cost()).isEqualByComparingTo("2000000");
+    }
+
+    @Test
     void rejectsAnInvertedRange() {
         assertThatThrownBy(() -> analytics.build(owner, LocalDate.of(2026, 12, 2), LocalDate.of(2026, 12, 1), null))
                 .isInstanceOf(BusinessRuleException.class);

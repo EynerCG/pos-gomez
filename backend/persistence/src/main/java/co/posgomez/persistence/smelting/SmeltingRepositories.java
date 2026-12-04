@@ -90,6 +90,14 @@ public class SmeltingRepositories {
                         .stream().map(e -> lot(e, inputs)).toList();
             }
 
+            public List<SmeltingLot> unsold(UUID branchId) {
+                List<String> open = List.of(SmeltingLot.Status.IN_CRUCIBLE.name(), SmeltingLot.Status.SMELTED.name(),
+                        SmeltingLot.Status.ASSAYED.name());
+                return (branchId == null ? jpa.findByStatusIn(open)
+                        : jpa.findByBranchIdAndStatusIn(branchId.toString(), open))
+                        .stream().map(e -> lot(e, inputs)).toList();
+            }
+
             public long highestNumber(String series) {
                 String max = jpa.highestNumber(series);
                 return max == null ? 0 : Long.parseLong(max.substring(series.length()));

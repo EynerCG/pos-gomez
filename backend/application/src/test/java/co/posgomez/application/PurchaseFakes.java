@@ -213,6 +213,12 @@ public final class PurchaseFakes {
                     && !l.createdAt().isBefore(from) && l.createdAt().isBefore(to)).toList();
         }
 
+        public List<co.posgomez.domain.smelting.SmeltingLot> unsold(UUID branchId) {
+            return data.values().stream().filter(l -> (branchId == null || l.branchId().equals(branchId))
+                    && l.status() != co.posgomez.domain.smelting.SmeltingLot.Status.SOLD
+                    && l.status() != co.posgomez.domain.smelting.SmeltingLot.Status.CANCELLED).toList();
+        }
+
         public long highestNumber(String series) {
             return data.values().stream().map(l -> l.number()).filter(n -> n.startsWith(series))
                     .mapToLong(n -> Long.parseLong(n.substring(series.length()))).max().orElse(0);

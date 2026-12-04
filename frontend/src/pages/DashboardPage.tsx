@@ -746,6 +746,24 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
               <Metric label="Oro fino" value={grams(vaultFine)} tone="gold" />
               <Metric label="Capital quieto" value={money(vaultCost)} />
             </div>
+            {a.inProcess.lots > 0 && (
+              <div className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="text-ink-2">
+                    En fundición · {count(a.inProcess.lots, 'lote', 'lotes')} sin vender
+                  </span>
+                  <span className="num font-semibold">{money(a.inProcess.cost)}</span>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-ink-2">Oro fino en esos lotes</span>
+                  <span className="num font-semibold text-gold-ink">{grams(a.inProcess.fineGrams)}</span>
+                </div>
+                <div className="mt-2 flex justify-between gap-3 border-t border-line pt-2">
+                  <span className="font-semibold">Capital parado en total</span>
+                  <span className="num font-bold">{money(vaultCost + a.inProcess.cost)}</span>
+                </div>
+              </div>
+            )}
             {vaultFine > 0 ? (
               <HBars
                 data={a.vault}

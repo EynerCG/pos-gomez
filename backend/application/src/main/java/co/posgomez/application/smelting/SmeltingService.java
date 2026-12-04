@@ -73,6 +73,9 @@ public class SmeltingService {
 
         /** Lots created in [from, to). @param branchId null for every branch */
         List<SmeltingLot> between(UUID branchId, Instant from, Instant to);
+
+        /** Lots not yet sold nor cancelled (in the crucible, smelted or assayed), of any date. */
+        List<SmeltingLot> unsold(UUID branchId);
     }
 
     /** @param lossAboveTolerance the crucible lost more than the configured tolerance: review it */

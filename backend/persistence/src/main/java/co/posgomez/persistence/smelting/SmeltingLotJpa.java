@@ -15,6 +15,10 @@ public interface SmeltingLotJpa extends JpaRepository<SmeltingLotEntity, String>
 
     List<SmeltingLotEntity> findByCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(long from, long to);
 
+    List<SmeltingLotEntity> findByStatusIn(java.util.Collection<String> statuses);
+
+    List<SmeltingLotEntity> findByBranchIdAndStatusIn(String branchId, java.util.Collection<String> statuses);
+
     List<SmeltingLotEntity> findByBranchIdAndCreatedAtMsGreaterThanEqualAndCreatedAtMsLessThan(String branchId, long from,
                                                                                               long to);
 
