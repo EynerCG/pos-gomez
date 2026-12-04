@@ -126,7 +126,8 @@ export function BarChart<T>({
                   />
                 )}
                 {(i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)) && (
-                  <text x={i === data.length - 1 ? Math.min(cx0, width - AXIS.right) : cx0} y={height - 8} textAnchor={i === data.length - 1 && cx0 > width - 40 ? 'end' : 'middle'} className="fill-ink-3 text-[10px]">
+                  // Centered under its own bar; anchoring the last one to the right edge put it under the day before.
+                  <text x={Math.min(cx0, width - 22)} y={height - 8} textAnchor="middle" className="fill-ink-3 text-[10px]">
                     {label(d)}
                   </text>
                 )}
