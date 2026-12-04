@@ -46,8 +46,8 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Vendedor (quien le vende oro al negocio) | `Seller` | `sellers`, `/api/sellers` |
 | Autorización de datos (Ley 1581) | `dataConsent` | — |
 | Compra de oro / línea de compra | `Purchase` / `PurchaseLine` | `purchases`, `purchase_lines`, `/api/purchases` |
-| Tipo de oro: suelto o chatarra / joya / de mina | `GoldType` (`LOOSE`, `JEWELRY`, `MINE`) | `gold_type` |
-| Número de piezas (solo joyas) | `pieces` | — |
+| Tipo de oro: suelto (incluye chatarra y joyas) / fundido | `GoldType` (`LOOSE`, `SMELTED`) | `gold_type` |
+| Número de piezas (opcional, la pantalla de compra ya no lo pide) | `pieces` | — |
 | Peso bruto / descuento / peso neto / gramos finos | `grossGrams` / `deductionGrams` / `netGrams` / `fineGrams` | — |
 | Precio de la tarifa / precio acordado | `ratePricePerGram` / `pricePerGram` | — |
 | Clave de idempotencia | `idempotencyKey` | — |
@@ -95,6 +95,7 @@ El código, la base de datos y la API usan estos nombres (ADR-010). Agrega aquí
 | Castellano | `WeightUnit.CASTELLANO` | 4,6 g (8 tomines) |
 | Tomín | `WeightUnit.TOMIN` | 0,575 g |
 | Real | `WeightUnit.REAL` | 0,287 g |
+| Grano | `WeightUnit.GRAIN` | 1/12 tomín: 0,048 g |
 | Onza troy | `WeightUnit.TROY_OUNCE` | 31,1034768 g (fija) |
 | Equivalencias de peso | `WeightEquivalences` (`settings.weights`) | Banco de la República |
 | Desglose en castellanos y tomines | `WeightEquivalences.Breakdown` | — |

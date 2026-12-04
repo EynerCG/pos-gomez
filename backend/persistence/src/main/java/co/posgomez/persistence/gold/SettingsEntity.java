@@ -64,6 +64,9 @@ public class SettingsEntity {
     @Column(name = "real_mg", nullable = false)
     int realMg;
 
+    @Column(name = "grain_mg", nullable = false)
+    int grainMg;
+
     @Column(name = "yearly_numbering", nullable = false)
     boolean yearlyNumbering;
 

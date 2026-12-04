@@ -173,8 +173,8 @@ function summaryOf(a: Analytics, period: string, rates: RatesState): string[] {
     out.push(Math.abs(change) < 0.5 ? 'El precio del oro se mantuvo estable.' : `El precio del gramo fino ${change > 0 ? 'subió' : 'bajó'} ${number(Math.abs(change), 1)} % en el periodo.`)
   }
   if (rates === 'ok') out.push('Las tarifas están vigentes.')
-  else if (rates === 'expired') out.push('Hay tarifas vencidas: revísalas antes de comprar.')
-  else if (rates === 'missing') out.push('Faltan tarifas por definir.')
+  else if (rates === 'expired') out.push('La base está vencida: revísala antes de comprar.')
+  else if (rates === 'missing') out.push('Falta definir la base.')
   return out
 }
 

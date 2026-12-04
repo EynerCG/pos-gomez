@@ -99,13 +99,15 @@ public final class GoldViews {
 
     /** Grams in each traditional unit; the troy ounce is fixed (31.1034768 g). */
     public record WeightsView(@NotNull @Positive BigDecimal castellanoGrams, @NotNull @Positive BigDecimal tominGrams,
-                              @NotNull @Positive BigDecimal realGrams, BigDecimal troyOunceGrams) {
+                              @NotNull @Positive BigDecimal realGrams, @Positive BigDecimal grainGrams,
+                              BigDecimal troyOunceGrams) {
         public static WeightsView of(WeightEquivalences w) {
-            return new WeightsView(w.castellanoGrams(), w.tominGrams(), w.realGrams(), WeightEquivalences.TROY_OUNCE_GRAMS);
+            return new WeightsView(w.castellanoGrams(), w.tominGrams(), w.realGrams(), w.grainGrams(),
+                    WeightEquivalences.TROY_OUNCE_GRAMS);
         }
 
         WeightEquivalences toDomain() {
-            return new WeightEquivalences(castellanoGrams, tominGrams, realGrams);
+            return new WeightEquivalences(castellanoGrams, tominGrams, realGrams, grainGrams);
         }
     }
 

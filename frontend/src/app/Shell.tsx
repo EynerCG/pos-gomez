@@ -198,7 +198,7 @@ function MarketRibbon() {
         </span>
       )}
       <span className={cx('ml-auto font-semibold', missing || expired ? 'text-warn' : 'text-ok')}>
-        {rates.isLoading || rates.error ? '' : missing ? '● Faltan tarifas' : expired ? '● Hay tarifas vencidas' : '● Tarifas vigentes'}
+        {rates.isLoading || rates.error ? '' : missing ? '● Falta base' : expired ? '● Base vencida' : '● Base vigente'}
       </span>
     </div>
   )

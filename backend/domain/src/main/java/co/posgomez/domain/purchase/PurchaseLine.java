@@ -36,14 +36,12 @@ public record PurchaseLine(UUID id, String description, GoldType goldType, Integ
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
-    /** Most purchases are loose gold by weight; jewelry is occasional. */
+    /** How the gold arrives: loose (the usual case) or already smelted. */
     public enum GoldType {
-        /** Loose gold or scrap (oro suelto, chatarra): the default. */
+        /** Loose gold or scrap (oro suelto, chatarra, joyas): the default. */
         LOOSE,
-        /** Jewelry (rings, chains…): may have stones and a number of pieces. */
-        JEWELRY,
-        /** Mine gold (oro de mina). */
-        MINE
+        /** Smelted gold (oro fundido): bars or buttons. */
+        SMELTED
     }
 
     public PurchaseLine {

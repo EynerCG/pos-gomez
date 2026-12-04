@@ -98,7 +98,7 @@ class DailyOperationsTest {
         assertThat(loose.lines().getFirst().goldType()).isEqualTo(PurchaseLine.GoldType.LOOSE);
         assertThat(loose.lines().getFirst().description()).isEqualTo("Oro");
         Purchase rings = buy(new PurchaseService.LineData("Anillos", k18.id(), new BigDecimal("12.4"),
-                new BigDecimal("0.4"), null, PurchaseLine.GoldType.JEWELRY, 3));
+                new BigDecimal("0.4"), null, PurchaseLine.GoldType.SMELTED, 3));
         assertThat(rings.lines().getFirst().pieces()).isEqualTo(3);
     }
 

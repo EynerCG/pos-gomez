@@ -1017,6 +1017,7 @@ export interface components {
             castellanoGrams: number;
             tominGrams: number;
             realGrams: number;
+            grainGrams?: number;
             troyOunceGrams?: number;
         };
         SellerUpdateBody: {
@@ -1233,7 +1234,7 @@ export interface components {
             id?: string;
             description?: string;
             /** @enum {string} */
-            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
             pieces?: number;
             /** Format: uuid */
@@ -1245,7 +1246,7 @@ export interface components {
             ratePricePerGram?: components["schemas"]["Money"];
             pricePerGram?: components["schemas"]["Money"];
             /** @enum {string} */
-            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "TROY_OUNCE";
+            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
             unitGrams?: number;
         };
         Sale: {
@@ -1497,11 +1498,11 @@ export interface components {
             deductionWeight?: number;
             pricePerGram?: number;
             /** @enum {string} */
-            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
             pieces?: number;
             /** @enum {string} */
-            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "TROY_OUNCE";
+            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
         };
         PurchaseBody: {
             /** Format: uuid */
@@ -1526,7 +1527,7 @@ export interface components {
             id?: string;
             description?: string;
             /** @enum {string} */
-            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
             pieces?: number;
             /** Format: uuid */
@@ -1542,7 +1543,7 @@ export interface components {
             pricePerGram?: number;
             value?: number;
             /** @enum {string} */
-            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "TROY_OUNCE";
+            weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
             grossInUnit?: number;
             unitGrams?: number;
         };
@@ -1704,6 +1705,7 @@ export interface components {
             castellanoGrams?: number;
             tominGrams?: number;
             realGrams?: number;
+            grainGrams?: number;
         };
         StationOrganization: {
             /** Format: uuid */
@@ -1740,7 +1742,7 @@ export interface components {
         KaratTotalView: {
             karatCode?: string;
             /** @enum {string} */
-            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
             lines?: number;
             netGrams?: number;
@@ -2029,7 +2031,7 @@ export interface components {
         };
         TypeMix: {
             /** @enum {string} */
-            goldType?: "LOOSE" | "JEWELRY" | "MINE";
+            goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
             lines?: number;
             fineGrams?: number;
@@ -3451,7 +3453,7 @@ export interface operations {
         parameters: {
             query?: {
                 quantity?: number;
-                unit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "TROY_OUNCE";
+                unit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
             };
             header?: never;
             path?: never;
@@ -3475,7 +3477,7 @@ export interface operations {
             query: {
                 karatId: string;
                 grams: number;
-                unit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "TROY_OUNCE";
+                unit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
             };
             header?: never;
             path?: never;

@@ -27,10 +27,11 @@ export const UNIT_LABEL: Record<WeightUnit, string> = {
   CASTELLANO: 'castellano',
   TOMIN: 'tomín',
   REAL: 'real',
+  GRAIN: 'grano',
   TROY_OUNCE: 'onza troy',
 }
 
-export const GOLD_TYPE_LABEL = { LOOSE: 'Oro suelto', JEWELRY: 'Joya', MINE: 'Oro de mina' } as const
+export const GOLD_TYPE_LABEL = { LOOSE: 'Oro suelto', SMELTED: 'Oro fundido' } as const
 
 /** Parses what a person types: "12,35" or "12.35". */
 /**

@@ -48,6 +48,6 @@ public class SettingsService {
                 + ", ajuste " + s.maxAdjustment() + "%, merma " + s.smeltingLossTolerance() + "%"
                 + ", comprobante " + s.receiptFormat() + " con " + s.weightDecimals() + " decimales; castellano "
                 + s.weights().castellanoGrams() + " g, tomín " + s.weights().tominGrams() + " g, real "
-                + s.weights().realGrams() + " g; numeración " + (s.yearlyNumbering() ? "por año" : "continua");
+                + s.weights().realGrams() + " g, grano " + s.weights().grainGrams() + " g; numeración " + (s.yearlyNumbering() ? "por año" : "continua");
     }
 }

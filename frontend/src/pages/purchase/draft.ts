@@ -91,6 +91,8 @@ export function loadDrafts(): PurchaseDraft[] {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
     const drafts = raw ? (JSON.parse(raw) as PurchaseDraft[]) : []
+    // Drafts saved before the gold types changed may carry a type that no longer exists.
+    for (const d of drafts) for (const l of d.lines ?? []) if (l.goldType !== 'SMELTED') l.goldType = 'LOOSE'
     return drafts.length ? drafts : [newDraft()]
   } catch {
     return [newDraft()]

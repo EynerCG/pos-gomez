@@ -14,6 +14,8 @@ public enum WeightUnit {
     TOMIN,
     /** Real: half a tomín, 0.287 g according to Banco de la República. */
     REAL,
+    /** Grano: 1/12 tomín (castellano = 96 granos), 0.048 g by default. */
+    GRAIN,
     /** Troy ounce: 31.1034768 g, the unit of the international price. */
     TROY_OUNCE
 }

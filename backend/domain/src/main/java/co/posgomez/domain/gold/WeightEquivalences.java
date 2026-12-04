@@ -17,10 +17,12 @@ import java.util.Objects;
 
 /**
  * Size in grams of the traditional Colombian gold units. The defaults are the ones Banco de la República
- * publishes with its daily gold price (castellano 4.6 g, tomín 0.575 g, real 0.287 g); the owner can change them
+ * publishes with its daily gold price (castellano 4.6 g, tomín 0.575 g, real 0.287 g) plus the grano (1/12 tomín,
+ * 0.048 g); the owner can change them
  * if the business or its buyers use other values. The troy ounce is exact and cannot be changed.
  */
-public record WeightEquivalences(BigDecimal castellanoGrams, BigDecimal tominGrams, BigDecimal realGrams) {
+public record WeightEquivalences(BigDecimal castellanoGrams, BigDecimal tominGrams, BigDecimal realGrams,
+                                 BigDecimal grainGrams) {
 
     private static final BigDecimal MAX_UNIT_GRAMS = new BigDecimal("10");
 
@@ -28,15 +30,27 @@ public record WeightEquivalences(BigDecimal castellanoGrams, BigDecimal tominGra
     public static final BigDecimal TROY_OUNCE_GRAMS = ReferenceQuote.GRAMS_PER_TROY_OUNCE;
 
     public static final WeightEquivalences BANCO_DE_LA_REPUBLICA = new WeightEquivalences(new BigDecimal("4.6"),
-            new BigDecimal("0.575"), new BigDecimal("0.287"));
+            new BigDecimal("0.575"), new BigDecimal("0.287"), new BigDecimal("0.048"));
 
     public WeightEquivalences {
         castellanoGrams = positive(castellanoGrams, "del castellano");
         tominGrams = positive(tominGrams, "del tomín");
         realGrams = positive(realGrams, "del real");
-        if (!(realGrams.compareTo(tominGrams) < 0 && tominGrams.compareTo(castellanoGrams) < 0)) {
-            throw new BusinessRuleException("El real debe pesar menos que el tomín, y el tomín menos que el castellano");
+        grainGrams = positive(grainGrams == null ? defaultGrain(tominGrams) : grainGrams, "del grano");
+        if (!(grainGrams.compareTo(realGrams) < 0 && realGrams.compareTo(tominGrams) < 0
+                && tominGrams.compareTo(castellanoGrams) < 0)) {
+            throw new BusinessRuleException(
+                    "El grano debe pesar menos que el real, el real menos que el tomín y el tomín menos que el castellano");
         }
+    }
+
+    /** Without a grano: 1/12 of the tomín. */
+    public WeightEquivalences(BigDecimal castellanoGrams, BigDecimal tominGrams, BigDecimal realGrams) {
+        this(castellanoGrams, tominGrams, realGrams, null);
+    }
+
+    private static BigDecimal defaultGrain(BigDecimal tominGrams) {
+        return tominGrams == null ? null : tominGrams.divide(BigDecimal.valueOf(12), 3, RoundingMode.HALF_UP);
     }
 
     /** Grams in one unit. */
@@ -46,6 +60,7 @@ public record WeightEquivalences(BigDecimal castellanoGrams, BigDecimal tominGra
             case CASTELLANO -> castellanoGrams;
             case TOMIN -> tominGrams;
             case REAL -> realGrams;
+            case GRAIN -> grainGrams;
             case TROY_OUNCE -> TROY_OUNCE_GRAMS;
         };
     }

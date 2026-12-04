@@ -58,7 +58,7 @@ class WeightEquivalencesTest {
 
     @Test
     void theLineRemembersTheUnitItWasWeighedIn() {
-        PurchaseLine line = PurchaseLine.create("Oro de mina", PurchaseLine.GoldType.MINE, null, UUID.randomUUID(), "MINA",
+        PurchaseLine line = PurchaseLine.create("Oro de mina", PurchaseLine.GoldType.SMELTED, null, UUID.randomUUID(), "MINA",
                 new Purity(900), banRep.toGrams(new BigDecimal("2.5"), WeightUnit.CASTELLANO), null, Money.cop("300000"),
                 null, WeightUnit.CASTELLANO, banRep.gramsPer(WeightUnit.CASTELLANO));
         assertThat(line.grossGrams().value()).isEqualByComparingTo("11.500");

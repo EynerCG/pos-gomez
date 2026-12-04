@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconCheck, IconRefresh, IconWorld } from '@tabler/icons-react'
+import { IconCheck, IconRefresh, IconSearch, IconWorld } from '@tabler/icons-react'
 import { api } from '../api/client'
-import { useLatestQuote, useMarket, useRates, useSettings } from '../api/queries'
+import { gramsInPriceUnit, useLatestQuote, useMarket, useRates, useSettings } from '../api/queries'
 import type { MarketCheck, Rate, ReferenceQuote } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
@@ -62,14 +62,12 @@ function MarketCard() {
 }
 
 function ManualQuote() {
-  const [usd, setUsd] = useState('')
-  const [trm, setTrm] = useState('')
+  const [price, setPrice] = useState('')
   const [tried, setTried] = useState(false)
   const queries = useQueryClient()
   const notify = useToast()
-  const usdProblem = amountError(usd, 'decimal')
-  const trmProblem = amountError(trm, 'decimal')
-  // "A mano" in the market ribbon links here: bring the form into view and focus the first field.
+  const problem = amountError(price, 'decimal')
+  // "A mano" in the market ribbon links here: bring the form into view and focus the field.
   const { hash } = useLocation()
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -78,43 +76,181 @@ function ManualQuote() {
     box.current.querySelector('input')?.focus({ preventScroll: true })
   }, [hash])
   const save = useMutation({
-    mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { usdPerOunce: parseDecimal(usd), trm: parseDecimal(trm), source: 'Manual' } }),
+    mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { fineGramPrice: parseDecimal(price), source: 'Manual' } }),
     onSuccess: () => {
       notify('Cotización registrada')
-      setUsd('')
-      setTrm('')
+      setPrice('')
       setTried(false)
       queries.invalidateQueries({ queryKey: ['quote-latest'] })
+      queries.invalidateQueries({ queryKey: ['analytics'] })
     },
   })
   return (
     <div id="cotizacion-manual" ref={box}>
       <Card>
         <CardHeader title="Cotización a mano" />
-      <form
-        className="grid grid-cols-2 gap-3 px-5 pb-5"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault()
-          setTried(true)
-          if (!usdProblem && !trmProblem) save.mutate()
-        }}
-      >
-        <Field label="USD por onza" error={(tried || usd) && usdProblem ? usdProblem : null}>
-          <Input inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} className="num" placeholder="3.651,93" />
-        </Field>
-        <Field label="TRM" error={(tried || trm) && trmProblem ? trmProblem : null}>
-          <Input inputMode="decimal" value={trm} onChange={(e) => setTrm(e.target.value)} className="num" placeholder="3.468,37" />
-        </Field>
-        <div className="col-span-2">
+        <form
+          className="flex flex-col gap-3 px-5 pb-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            setTried(true)
+            if (!problem) save.mutate()
+          }}
+        >
+          <Field label="Gramo de oro fino (pesos)" error={(tried || price) && problem ? problem : null}>
+            <Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className="num" placeholder="416.332" />
+          </Field>
           <ErrorNote error={save.error} />
-        </div>
-        <Button type="submit" className="col-span-2" busy={save.isPending} disabled={!!usdProblem || !!trmProblem}>
-          Registrar cotización
-        </Button>
-      </form>
+          <Button type="submit" busy={save.isPending} disabled={!!problem}>
+            Registrar cotización
+          </Button>
+        </form>
       </Card>
     </div>
+  )
+}
+
+type RateRow = NonNullable<ReturnType<typeof useRates>['data']>[number]
+
+/**
+ * Reads what the owner typed: a code ("18K"), karats ("20" or "20K"), thousandths ("875") or a fraction ("0,875").
+ * Returns the purity in thousandths, or null when it is not a number.
+ */
+function purityOf(text: string): number | null {
+  const t = text.trim().toUpperCase().replace(/\s/g, '')
+  if (!t) return null
+  const karats = /^(\d+(?:[.,]\d+)?)K$/.exec(t)
+  if (karats) return (parseFloat(karats[1].replace(',', '.')) * 1000) / 24
+  const n = parseDecimal(t)
+  if (n == null || n <= 0) return null
+  if (n <= 1) return n * 1000
+  if (n <= 24) return (n * 1000) / 24
+  return n <= 1000 ? n : null
+}
+
+/**
+ * Price per gram for any purity from the base table: between two karats it follows the straight line between
+ * their prices, outside them it keeps the price per fine gram of the nearest one. Exact on the karats themselves.
+ */
+function priceFor(purity: number, rows: RateRow[]) {
+  const priced = rows
+    .filter((r) => r.rate?.pricePerGram?.rounded != null && r.purityThousandths)
+    .map((r) => ({ code: r.code, purity: r.purityThousandths!, price: r.rate!.pricePerGram!.rounded! }))
+    .sort((a, b) => a.purity - b.purity)
+  if (!priced.length) return null
+  const exact = priced.find((r) => Math.abs(r.purity - purity) < 0.5)
+  if (exact) return { price: exact.price, from: exact.code }
+  const above = priced.find((r) => r.purity > purity)
+  const below = [...priced].reverse().find((r) => r.purity < purity)
+  if (above && below) {
+    const t = (purity - below.purity) / (above.purity - below.purity)
+    return { price: below.price + t * (above.price - below.price), from: `entre ${below.code} y ${above.code}` }
+  }
+  const near = (above ?? below)!
+  return { price: (near.price / near.purity) * purity, from: `proporcional a ${near.code}` }
+}
+
+function BaseTable() {
+  const rates = useRates()
+  const settings = useSettings()
+  const [query, setQuery] = useState('')
+  const [weight, setWeight] = useState('')
+  const rows = rates.data ?? []
+  const q = query.trim().toUpperCase()
+  const purity = purityOf(query)
+  const result = purity != null ? priceFor(purity, rows) : null
+  const matches = q ? rows.filter((r) => r.code?.toUpperCase().includes(q) || String(r.purityThousandths).includes(q) || (purity != null && Math.abs((r.purityThousandths ?? 0) - purity) < 0.5)) : rows
+  // A ley that is not in the table still shows the whole base next to its calculation.
+  const shown = matches.length ? matches : rows
+  const castellano = gramsInPriceUnit('CASTELLANO', settings.data)
+  const tomin = gramsInPriceUnit('TOMIN', settings.data)
+  const real = gramsInPriceUnit('REAL', settings.data)
+  const grain = gramsInPriceUnit('GRAIN', settings.data)
+  const grams = parseDecimal(weight)
+  return (
+    <Card>
+      <CardHeader title="Base" />
+      <ErrorNote error={rates.error} />
+      <div className="flex flex-wrap items-end gap-3 px-5 pb-4">
+        <label className="relative min-w-56 flex-1">
+          <span className="sr-only">Buscar o calcular una ley</span>
+          <IconSearch size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ley: 18K, 20, 875 o 0,875" className="w-full pl-9" />
+        </label>
+        {result && (
+          <label className="w-32">
+            <span className="sr-only">Peso en gramos</span>
+            <Input inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="Peso (g)" className="num w-full" />
+          </label>
+        )}
+      </div>
+      {result && purity != null && (
+        <div className="mx-5 mb-4 rounded-xl border border-gold/50 bg-surface-2 px-4 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <div className="num font-bold">
+              {number(purity, 1)} milésimas · {number((purity * 24) / 1000, 1)}K
+              <span className="ml-2 font-sans text-xs font-normal text-ink-3">{result.from}</span>
+            </div>
+            {grams != null && grams > 0 && (
+              <div className="text-sm">
+                <span className="text-ink-3">A pagar por {number(grams, 3)} g: </span>
+                <span className="num text-lg font-semibold">{money(Math.round(result.price * grams))}</span>
+              </div>
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-3">
+            {(
+              [
+                ['Gramo', 1],
+                ['Castellano', castellano],
+                ['Tomín', tomin],
+                ['Real', real],
+                ['Grano', grain],
+              ] as const
+            ).map(([label, size], i) => (
+              <div key={label}>
+                <div className="text-xs text-ink-3">{label}</div>
+                <div className={i === 0 ? 'num text-lg font-semibold text-gold-ink' : 'num font-semibold'}>{money(Math.round(result.price * size))}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {query && purity == null && !matches.length && <p className="px-5 pb-4 text-sm text-ink-2">No hay una ley que coincida.</p>}
+      <div className="overflow-x-auto border-t border-line">
+        <table className="w-full text-sm">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-3">
+            <tr>
+              <th className="px-5 py-2.5 font-semibold">Ley</th>
+              <th className="px-3 py-2.5 font-semibold text-right last:pr-5">Gramo</th>
+              <th className="px-3 py-2.5 font-semibold text-right last:pr-5">Castellano</th>
+              <th className="px-3 py-2.5 font-semibold text-right last:pr-5">Tomín</th>
+              <th className="px-3 py-2.5 font-semibold text-right last:pr-5">Real</th>
+              <th className="px-3 py-2.5 font-semibold text-right last:pr-5">Grano</th>
+                          </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {shown.map((r) => (
+              <tr key={r.karatId}>
+                <td className="px-5 py-3">
+                  <div className="flex items-center gap-2 font-bold">
+                    {r.code}
+                    {!r.rate ? <Badge>Sin base</Badge> : r.expired ? <Badge tone="warn">Vencida</Badge> : null}
+                  </div>
+                  <div className="text-xs text-ink-3">{r.purityThousandths} milésimas</div>
+                </td>
+                <td className="num px-3 py-3 text-right last:pr-5 font-semibold text-gold-ink">{money(r.rate?.pricePerGram?.rounded)}</td>
+                <td className="num px-3 py-3 text-right last:pr-5">{money(r.pricePerCastellano)}</td>
+                <td className="num px-3 py-3 text-right last:pr-5">{money(r.pricePerTomin)}</td>
+                <td className="num px-3 py-3 text-right last:pr-5">{r.rate?.pricePerGram?.rounded != null ? money(Math.round(r.rate.pricePerGram.rounded * real)) : '—'}</td>
+                <td className="num px-3 py-3 text-right last:pr-5">{r.rate?.pricePerGram?.rounded != null ? money(Math.round(r.rate.pricePerGram.rounded * grain)) : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   )
 }
 
@@ -195,39 +331,7 @@ export default function RatesPage() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
           <div className="flex flex-col gap-5">
-            <Card>
-              <CardHeader title="Tarifas vigentes" />
-              <ErrorNote error={rates.error} />
-              <div className="overflow-x-auto border-t border-line">
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-ink-3">
-                    <tr>
-                      <th className="px-5 py-2.5 font-semibold">Ley</th>
-                      <th className="px-5 py-2.5 font-semibold text-right">Gramo</th>
-                      <th className="px-5 py-2.5 font-semibold text-right">Castellano</th>
-                      <th className="px-5 py-2.5 font-semibold text-right">Tomín</th>
-                      <th className="px-5 py-2.5 font-semibold">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {(rates.data ?? []).map((r) => (
-                      <tr key={r.karatId}>
-                        <td className="px-5 py-3">
-                          <div className="font-bold">{r.code}</div>
-                          <div className="text-xs text-ink-3">{r.purityThousandths} milésimas</div>
-                        </td>
-                        <td className="num px-5 py-3 text-right font-semibold text-gold-ink">{money(r.rate?.pricePerGram?.rounded)}</td>
-                        <td className="num px-5 py-3 text-right">{money(r.pricePerCastellano)}</td>
-                        <td className="num px-5 py-3 text-right">{money(r.pricePerTomin)}</td>
-                        <td className="px-5 py-3">
-                          {!r.rate ? <Badge>Sin tarifa</Badge> : r.expired ? <Badge tone="warn">Vencida</Badge> : <Badge tone="ok">Vigente</Badge>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+            <BaseTable />
             {isOwner && quote.data && <ApplyRates quote={quote.data} />}
           </div>
           <div className="flex flex-col gap-5">
@@ -237,6 +341,8 @@ export default function RatesPage() {
               </div>
               {quote.data ? (
                 <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  {quote.data.usdPerOunce != null && (
+                    <>
                   <div>
                     <div className="text-xs text-ink-3">Oro</div>
                     <div className="num font-semibold">USD {number(quote.data.usdPerOunce, 2)}/oz</div>
@@ -245,6 +351,8 @@ export default function RatesPage() {
                     <div className="text-xs text-ink-3">TRM</div>
                     <div className="num font-semibold">{number(quote.data.trm, 2)}</div>
                   </div>
+                    </>
+                  )}
                   <div className="col-span-2">
                     <div className="text-xs text-ink-3">Gramo de oro fino</div>
                     <div className="num text-2xl font-semibold text-gold-ink">{money(quote.data.fineGramPrice?.amount)}</div>

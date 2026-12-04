@@ -63,10 +63,10 @@ class PurchaseDomainTest {
     void looseGoldByDefaultAndPiecesOnlyWhenTheyMakeSense() {
         assertThat(ring().goldType()).isEqualTo(PurchaseLine.GoldType.LOOSE);
         assertThat(ring().pieces()).isNull();
-        PurchaseLine rings = PurchaseLine.create("Anillos", PurchaseLine.GoldType.JEWELRY, 3, karat, "18K", new Purity(750),
+        PurchaseLine rings = PurchaseLine.create("Anillos", PurchaseLine.GoldType.SMELTED, 3, karat, "18K", new Purity(750),
                 Grams.of("12.4"), new BigDecimal("0.4"), Money.cop("263700"), null);
         assertThat(rings.pieces()).isEqualTo(3);
-        assertThatThrownBy(() -> PurchaseLine.create("X", PurchaseLine.GoldType.JEWELRY, 0, karat, "18K", new Purity(750),
+        assertThatThrownBy(() -> PurchaseLine.create("X", PurchaseLine.GoldType.SMELTED, 0, karat, "18K", new Purity(750),
                 Grams.of("1"), null, Money.cop("1000"), null)).isInstanceOf(BusinessRuleException.class);
     }
 

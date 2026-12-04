@@ -85,16 +85,16 @@ La documentación interactiva está en `/swagger-ui.html`: nube en http://localh
   - `GET /api/shifts` (historial con arqueo), `GET /api/shifts/{id}`
   - `GET /api/sellers/search?q=…`, `PUT /api/sellers/{id}` (corregir nombre o celular)
   - Numeración (solo el dueño): `GET /api/receipt-numbers`, `PUT /api/receipt-numbers/next` (continuar desde talonarios de papel), `POST /api/receipt-numbers/repair`
-  - Cada línea de compra lleva `goldType` (`LOOSE` por defecto, `JEWELRY` o `MINE`) y `pieces`, opcional, solo para joyas.
+  - Cada línea de compra lleva `goldType`: `LOOSE` (oro suelto, por defecto) o `SMELTED` (oro fundido).
 - **Fundición y venta a la fundidora** (nube y caja):
   - `GET /api/smelting/available`: piezas en bóveda
   - `POST /api/smelting/lots`, `GET /api/smelting/lots`, `GET /api/smelting/lots/{id}`
   - `POST /api/smelting/lots/{id}/smelt` (granalla y merma), `/assay` (ley ensayada), `/sell` (liquidación y ganancia), `/cancel` (deshacer antes de fundir)
 - **Dashboard:** `GET /api/dashboard?branchId=…&day=AAAA-MM-DD` (compras del día, bóveda, efectivo en turnos y último lote).
 - **Analítica del tablero:** `GET /api/dashboard/analytics?from=AAAA-MM-DD&to=AAAA-MM-DD&branchId=…` (hasta 366 días; indicadores del rango y del rango anterior de igual duración, margen valorando el oro fino al precio de referencia vigente en cada compra, serie diaria, mezcla por ley, tipo y sede, mapa día×hora, mejores vendedores, fundición, antigüedad de la bóveda y caja).
-- **Unidades de peso** (gramo, castellano, tomín, real y onza troy):
+- **Unidades de peso** (gramo, castellano, tomín, real, grano y onza troy):
   - Todo se guarda en gramos (miligramos en la base). Las demás unidades sirven para pesar y para mostrar.
-  - Equivalencias por defecto del Banco de la República: castellano 4,6 g, tomín 0,575 g, real 0,287 g. El dueño las cambia en `PUT /api/settings` (`weights`). La onza troy es fija: 31,1034768 g.
+  - Equivalencias por defecto del Banco de la República: castellano 4,6 g, tomín 0,575 g, real 0,287 g; el grano, 1/12 de tomín: 0,048 g. El dueño las cambia en `PUT /api/settings` (`weights`). La onza troy es fija: 31,1034768 g.
   - En la compra, cada línea acepta `weightUnit` con `grossWeight` y `deductionWeight` en esa unidad (`grossGrams` y `deductionGrams` siguen sirviendo). La línea recuerda la unidad y su equivalencia de ese día (`weightUnit`, `grossInUnit`, `unitGrams`).
   - `GET /api/gold/rates` trae también `pricePerCastellano` y `pricePerTomin`. `GET /api/gold/simulate` acepta `unit`. `GET /api/gold/weights?quantity=11&unit=TOMIN` convierte a todas las unidades y da "1 castellano 3 tomines".
   - El comprobante trae `netWeights` con el peso neto en castellanos y tomines, y el Excel muestra la unidad de pesaje.

@@ -14,8 +14,8 @@ import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, Selec
 import ReceiptCard from './ReceiptCard'
 import { calcLine, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
 
-const UNITS: WeightUnit[] = ['GRAM', 'CASTELLANO', 'TOMIN']
-const GOLD_TYPES: GoldType[] = ['LOOSE', 'JEWELRY', 'MINE']
+const UNITS: WeightUnit[] = ['GRAM', 'CASTELLANO', 'TOMIN', 'REAL', 'GRAIN']
+const GOLD_TYPES: GoldType[] = ['LOOSE', 'SMELTED']
 const DOCUMENTS: { value: DocumentType; label: string }[] = [
   { value: 'CC', label: 'Cédula' },
   { value: 'CE', label: 'Cédula de extranjería' },
@@ -107,15 +107,16 @@ function LineEditor({
           >
             <div className="text-sm font-bold">{r.code}</div>
             <div className={cx('num text-xs', line.karatId === r.karatId ? 'opacity-85' : 'text-ink-2')}>
-              {r.rate ? money(r.rate.pricePerGram?.rounded) : 'sin tarifa'}
+              {r.rate ? money(r.rate.pricePerGram?.rounded) : 'sin base'}
             </div>
           </button>
         ))}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="@container">
+      <div className="grid gap-4 @xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
-          <div className="flex items-center justify-between mb-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Peso bruto</span>
             <Segmented label="Unidad" value={line.unit} onChange={(unit) => onChange({ unit })} options={UNITS.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} />
           </div>
@@ -139,18 +140,14 @@ function LineEditor({
           <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
             <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
           </Field>
-          <Field label="Precio por gramo" hint={rate?.rate ? `Tarifa ${money(calc.ratePrice)}` : 'Sin tarifa'}>
+          <Field label="Precio por gramo" hint={rate?.rate ? `Base ${money(calc.ratePrice)}` : 'Sin base'}>
             <Input inputMode="decimal" placeholder={calc.ratePrice != null ? String(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
           </Field>
-          {line.goldType === 'JEWELRY' && (
-            <Field label="Piezas">
-              <Input inputMode="numeric" value={line.pieces} onChange={(e) => onChange({ pieces: e.target.value })} className="num" />
-            </Field>
-          )}
           <Field label="Descripción">
-            <Input placeholder={line.goldType === 'JEWELRY' ? 'Anillo, cadena…' : 'Opcional'} value={line.description} onChange={(e) => onChange({ description: e.target.value })} />
+            <Input placeholder="Opcional" value={line.description} onChange={(e) => onChange({ description: e.target.value })} />
           </Field>
         </div>
+      </div>
       </div>
     </div>
   )
@@ -344,7 +341,7 @@ export default function PurchaseDesk() {
             grossWeight: Number(l.weight.replace(',', '.')),
             deductionWeight: l.deduction.trim() ? Number(l.deduction.replace(',', '.')) : undefined,
             pricePerGram: l.price.trim() ? Number(l.price.replace(',', '.')) : undefined,
-            pieces: l.goldType === 'JEWELRY' && l.pieces ? Number(l.pieces) : undefined,
+            pieces: undefined,
             description: l.description.trim() || undefined,
           })),
       }

@@ -225,13 +225,13 @@ class PurchaseController {
 
     /**
      * @param pricePerGram agreed price; empty to use the current rate
-     * @param goldType     empty for loose gold (the usual case); JEWELRY or MINE otherwise
+     * @param goldType     empty for loose gold (the usual case); SMELTED for smelted gold
      * @param pieces       only for jewelry, for example 3 rings
      */
     /**
      * @param grossWeight     weight on the scale in {@code weightUnit} (also accepted as {@code grossGrams})
      * @param deductionWeight stones or impurities in {@code weightUnit} (also accepted as {@code deductionGrams})
-     * @param weightUnit      GRAM (default), CASTELLANO, TOMIN, REAL or TROY_OUNCE
+     * @param weightUnit      GRAM (default), CASTELLANO, TOMIN, REAL, GRAIN or TROY_OUNCE
      */
     record LineBody(String description, @NotNull UUID karatId,
                     @NotNull @Positive @JsonAlias("grossGrams") BigDecimal grossWeight,

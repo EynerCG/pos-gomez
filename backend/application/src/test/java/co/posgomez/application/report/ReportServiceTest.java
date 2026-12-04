@@ -77,8 +77,8 @@ class ReportServiceTest {
         rateService.setManual(owner, k24.id(), Money.cop("350000"), null);
         shifts.open(admin, null, Money.cop("9000000"));
         Purchase loose = buy(k18, "4.9", PurchaseLine.GoldType.LOOSE, null);
-        buy(k18, "3", PurchaseLine.GoldType.JEWELRY, 2);
-        buy(k24, "2", PurchaseLine.GoldType.MINE, null);
+        buy(k18, "3", PurchaseLine.GoldType.SMELTED, 2);
+        buy(k24, "2", PurchaseLine.GoldType.SMELTED, null);
         Purchase voided = buy(k18, "1", PurchaseLine.GoldType.LOOSE, null);
         purchaseService.voidPurchase(owner, voided.id(), "Error");
         smelting.create(admin, null, List.of(loose.lines().getFirst().id()), null);
@@ -98,8 +98,8 @@ class ReportServiceTest {
         assertThat(report.karatTotals()).extracting(ReportService.KaratTotal::karatCode, ReportService.KaratTotal::goldType)
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("18K", PurchaseLine.GoldType.LOOSE),
-                        org.assertj.core.groups.Tuple.tuple("18K", PurchaseLine.GoldType.JEWELRY),
-                        org.assertj.core.groups.Tuple.tuple("24K", PurchaseLine.GoldType.MINE));
+                        org.assertj.core.groups.Tuple.tuple("18K", PurchaseLine.GoldType.SMELTED),
+                        org.assertj.core.groups.Tuple.tuple("24K", PurchaseLine.GoldType.SMELTED));
         assertThat(report.shifts()).hasSize(1);
         // Open shift: expected cash is calculated on the fly.
         assertThat(report.shifts().getFirst().expectedCash().amount())

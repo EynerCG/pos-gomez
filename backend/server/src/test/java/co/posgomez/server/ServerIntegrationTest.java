@@ -369,7 +369,7 @@ class ServerIntegrationTest {
                         {"idempotencyKey": "%s", "branchId": "%s",
                          "seller": {"documentType": "CC", "documentNumber": "99887766", "name": "Barequero", "dataConsent": true},
                          "lines": [{"karatId": "%s", "grossWeight": 2, "deductionWeight": 0.125, "weightUnit": "CASTELLANO",
-                                    "goldType": "MINE"}]}""".formatted(java.util.UUID.randomUUID(), branch, k18)))
+                                    "goldType": "SMELTED"}]}""".formatted(java.util.UUID.randomUUID(), branch, k18)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].grossGrams").value(9.200))
                 .andExpect(jsonPath("$.lines[0].deductionGrams").value(0.575))
@@ -470,7 +470,7 @@ class ServerIntegrationTest {
         mvc.perform(withToken(post("/api/purchases"), owner).content("""
                         {"idempotencyKey": "%s", "branchId": "%s",
                          "seller": {"documentType": "CC", "documentNumber": "11223344", "name": "Luis Paz", "dataConsent": true},
-                         "lines": [{"karatId": "%s", "grossGrams": 5}, {"karatId": "%s", "grossGrams": 3, "goldType": "JEWELRY", "pieces": 2}]}"""
+                         "lines": [{"karatId": "%s", "grossGrams": 5}, {"karatId": "%s", "grossGrams": 3, "goldType": "SMELTED", "pieces": 2}]}"""
                         .formatted(java.util.UUID.randomUUID(), branch, k18, k18)))
                 .andExpect(status().isCreated());
         String today = java.time.LocalDate.now(java.time.ZoneId.of("America/Bogota")).toString();
@@ -499,7 +499,7 @@ class ServerIntegrationTest {
             assertThat(rows).hasSize(3);
             assertThat(rows.get(0).getCellText(0)).isEqualTo("Fecha");
             assertThat(rows.get(1).getCellText(4)).isEqualTo("Luis Paz");
-            assertThat(rows.get(2).getCellText(7)).isEqualTo("Joya");
+            assertThat(rows.get(2).getCellText(7)).isEqualTo("Fundido");
             assertThat(rows.get(2).getCellAsNumber(12).orElseThrow()).isEqualByComparingTo("3");
         }
     }
@@ -528,7 +528,7 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.lines[0].goldType").value("LOOSE"));
         String rings = mvc.perform(withToken(post("/api/purchases"), owner).content(body.formatted(java.util.UUID.randomUUID(),
                         branch, "{\"description\": \"Anillos\", \"karatId\": \"" + k18
-                                + "\", \"grossGrams\": 12.4, \"deductionGrams\": 0.4, \"goldType\": \"JEWELRY\", \"pieces\": 3}")))
+                                + "\", \"grossGrams\": 12.4, \"deductionGrams\": 0.4, \"goldType\": \"SMELTED\", \"pieces\": 3}")))
                 .andExpect(jsonPath("$.lines[0].pieces").value(3))
                 .andReturn().getResponse().getContentAsString();
         mvc.perform(withToken(post("/api/receipt-numbers/repair?branchId=" + branch), owner))

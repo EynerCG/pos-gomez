@@ -33,9 +33,9 @@ final class ExcelReport {
     private static final Map<Purchase.Status, String> PURCHASE_STATUS = Map.of(
             Purchase.Status.CONFIRMED, "Confirmada", Purchase.Status.VOIDED, "Anulada");
     private static final Map<PurchaseLine.GoldType, String> GOLD_TYPE = Map.of(
-            PurchaseLine.GoldType.LOOSE, "Suelto", PurchaseLine.GoldType.JEWELRY, "Joya", PurchaseLine.GoldType.MINE, "Mina");
+            PurchaseLine.GoldType.LOOSE, "Suelto", PurchaseLine.GoldType.SMELTED, "Fundido");
     private static final Map<WeightUnit, String> UNIT = Map.of(WeightUnit.GRAM, "Gramos",
-            WeightUnit.CASTELLANO, "Castellanos", WeightUnit.TOMIN, "Tomines", WeightUnit.REAL, "Reales",
+            WeightUnit.CASTELLANO, "Castellanos", WeightUnit.TOMIN, "Tomines", WeightUnit.REAL, "Reales", WeightUnit.GRAIN, "Granos",
             WeightUnit.TROY_OUNCE, "Onzas troy");
     private static final Map<Shift.Status, String> SHIFT_STATUS = Map.of(
             Shift.Status.OPEN, "Abierto", Shift.Status.CLOSED, "Cerrado");

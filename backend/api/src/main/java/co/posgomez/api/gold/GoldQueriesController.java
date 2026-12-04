@@ -69,7 +69,7 @@ class GoldQueriesController {
      * Simulator: how much would be paid for a weight of gold of a karat (exact and rounded).
      *
      * @param grams weight in {@code unit}
-     * @param unit  GRAM (default), CASTELLANO, TOMIN, REAL or TROY_OUNCE
+     * @param unit  GRAM (default), CASTELLANO, TOMIN, REAL, GRAIN or TROY_OUNCE
      */
     @GetMapping("/gold/simulate")
     @Transactional(readOnly = true)

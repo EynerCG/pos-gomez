@@ -45,6 +45,7 @@ export function gramsPerUnit(settings: Settings | undefined) {
     CASTELLANO: w?.castellanoGrams ?? 4.6,
     TOMIN: w?.tominGrams ?? 0.575,
     REAL: w?.realGrams ?? 0.287,
+    GRAIN: w?.grainGrams ?? 0.048,
     TROY_OUNCE: 31.1034768,
   } as const
 }
@@ -52,6 +53,8 @@ export function gramsPerUnit(settings: Settings | undefined) {
 /** Units the owner can pick to read the price of fine gold. The Colombian pound (libra) is 500 g. */
 export const PRICE_UNITS = {
   GRAM: { label: 'gramo', short: 'g' },
+  GRAIN: { label: 'grano', short: 'grano' },
+  REAL: { label: 'real', short: 'real' },
   TOMIN: { label: 'tomín', short: 'tomín' },
   CASTELLANO: { label: 'castellano', short: 'castellano' },
   TROY_OUNCE: { label: 'onza troy', short: 'oz' },
