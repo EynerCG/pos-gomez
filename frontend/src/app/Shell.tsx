@@ -126,6 +126,8 @@ function MarketRibbon() {
     mutationFn: () => api<MarketCheck>('POST', '/api/gold/market/refresh'),
     onSuccess: (check) => {
       queries.setQueryData(['market'], check)
+      // Show the new quote right away: refetching it from a slow server left the old time on screen for a while.
+      if (check.quote) queries.setQueryData(['quote-latest'], check.quote)
       queries.invalidateQueries({ queryKey: ['quote-latest'] })
       queries.invalidateQueries({ queryKey: ['analytics'] })
       notify(check.quote ? 'Precio del oro actualizado' : (check.problem ?? 'No se pudo consultar el mercado'), check.quote ? 'ok' : 'error')

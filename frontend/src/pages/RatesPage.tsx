@@ -220,6 +220,8 @@ function ReferenceCard({ quote }: { quote?: ReferenceQuote | null }) {
     mutationFn: () => api<MarketCheck>('POST', '/api/gold/market/refresh'),
     onSuccess: (check) => {
       queries.setQueryData(['market'], check)
+      // Show the new quote right away: refetching it from a slow server left the old time on screen for a while.
+      if (check.quote) queries.setQueryData(['quote-latest'], check.quote)
       queries.invalidateQueries({ queryKey: ['quote-latest'] })
       notify(check.quote ? 'Referencia actualizada' : 'No se pudo actualizar', check.quote ? 'ok' : 'error')
     },
