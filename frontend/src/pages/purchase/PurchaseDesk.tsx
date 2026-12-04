@@ -125,7 +125,7 @@ function LineEditor({
         </Field>
         <Field label="Descuento" hint={calc.deductionGrams > 0 ? `${grams(calc.deductionGrams)} menos` : undefined}>
           <span className="relative block">
-            <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num pr-8" />
+            <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num w-full pr-8" />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">%</span>
           </span>
         </Field>
