@@ -427,9 +427,9 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
               <span className="num font-semibold text-gold-ink">{money(topNew)}</span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-ink-2">{change == null || change === 0 ? 'Frente a la vigente' : `Pagarías ${change > 0 ? 'más' : 'menos'}`}</span>
+              <span className="text-ink-2">Precio de compra</span>
               <span className="num whitespace-nowrap font-semibold">
-                {change == null ? '—' : change === 0 ? 'Igual' : `${money(Math.abs(change))}${topNow ? ` (${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
+                {change == null ? '—' : change === 0 ? 'Igual' : `${change > 0 ? 'Sube' : 'Baja'} ${money(Math.abs(change))}${topNow ? ` (${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
               </span>
             </div>
           </div>
