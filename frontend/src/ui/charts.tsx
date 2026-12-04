@@ -95,6 +95,16 @@ export function BarChart<T>({
   const barW = Math.max(2, Math.min(36, slot * 0.68))
   const y = (v: number) => AXIS.top + plotH - (v / top) * plotH
   const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(plotW / 64))))
+  // Days with a bar always carry their date, so a lone bar is never read as the neighbour day. Regular dates (and
+  // the last day) are kept only where they do not crowd a labelled bar.
+  const minGap = Math.ceil(56 / Math.max(1, slot))
+  const withBar = data.flatMap((d, i) => (value(d) > 0 ? [i] : []))
+  const marked = withBar.length <= 8 ? withBar : []
+  const labelled = new Set<number>(marked)
+  for (let i = 0; i < data.length; i++) {
+    const regular = i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)
+    if (regular && [...labelled].every((j) => Math.abs(j - i) >= minGap)) labelled.add(i)
+  }
 
   return (
     <div ref={ref} className="relative w-full" onMouseLeave={() => setHover(null)}>
@@ -125,9 +135,13 @@ export function BarChart<T>({
                     opacity={hover == null || hover === i ? 1 : 0.55}
                   />
                 )}
-                {(i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)) && (
-                  // Centered under its own bar; anchoring the last one to the right edge put it under the day before.
-                  <text x={Math.min(cx0, width - 22)} y={height - 8} textAnchor="middle" className="fill-ink-3 text-[10px]">
+                {labelled.has(i) && (
+                  <text
+                    x={Math.min(Math.max(cx0, AXIS.left + 20), width - 22)}
+                    y={height - 8}
+                    textAnchor="middle"
+                    className={cx(marked.includes(i) ? 'fill-ink-2 font-semibold' : 'fill-ink-3', 'text-[10px]')}
+                  >
                     {label(d)}
                   </text>
                 )}
