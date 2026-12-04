@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconCalculator, IconCheck, IconHistory, IconRefresh, IconSearch, IconX } from '@tabler/icons-react'
 import { api } from '../api/client'
-import { gramsInPriceUnit, useLatestQuote, useRates, useSettings } from '../api/queries'
+import { gramsInPriceUnit, useLatestQuote, useMarket, useRates, useSettings } from '../api/queries'
 import type { MarketCheck, Rate, ReferenceQuote } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
@@ -280,7 +280,10 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   const queries = useQueryClient()
   const notify = useToast()
   const [margin, setMargin] = useState('')
-  const [source, setSource] = useState<'AUTO' | 'MANUAL'>(quote?.source === 'Manual' ? 'MANUAL' : 'AUTO')
+  const [source, setSource] = useState<'AUTO' | 'MANUAL'>('AUTO')
+  // "Automática" must use the last automatic quote, not a manual one registered after it.
+  const market = useMarket(true)
+  const autoQuote = quote && quote.source !== 'Manual' ? quote : (market.data?.quote ?? null)
   const [price, setPrice] = useState('')
   const [full, setFull] = useState(false)
   const marginValue = margin.trim() ? parseDecimal(margin) : undefined
@@ -303,11 +306,11 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   // A manual price far from the last quote is probably a typo (82 instead of 412.000).
   const reference = quote?.fineGramPrice?.amount
   const farFromQuote = fine != null && reference ? Math.abs(fine - reference) / reference > 0.3 : false
-  const body = { quoteId: quote?.id, margin: marginValue ?? undefined }
+  const body = { quoteId: autoQuote?.id, margin: marginValue ?? undefined }
   const preview = useQuery({
-    queryKey: ['rates-preview', quote?.id, marginValue ?? null],
+    queryKey: ['rates-preview', autoQuote?.id, marginValue ?? null],
     queryFn: () => api<Rate[]>('POST', '/api/gold/rates/preview', { body }),
-    enabled: !!quote?.id && !marginProblem && !manual,
+    enabled: !!autoQuote?.id && !marginProblem && !manual,
   })
   // With a typed price the base is calculated here, like the server does, so it shows before registering anything.
   const manualPreview = useMemo(() => {
@@ -326,7 +329,7 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   }, [fine, marginValue, marginProblem, settings.data, rates.data])
   const apply = useMutation({
     mutationFn: async () => {
-      let quoteId = quote?.id
+      let quoteId = autoQuote?.id
       if (manual) {
         const registered = await api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { fineGramPrice: fine, source: 'Manual' } })
         quoteId = registered.id
@@ -349,6 +352,12 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   const topNow = row(top?.karatId)?.rate?.pricePerGram?.rounded
   const topNew = top?.pricePerGram?.rounded
   const change = topNow != null && topNew != null ? topNew - topNow : null
+  // The comparison mixes two things: the gold price and the margin. Show both so the percentage makes sense.
+  const usedMargin = marginValue ?? settings.data?.buyMargin
+  const topPurity = row(top?.karatId)?.purityThousandths
+  const newFine = manual ? fine : autoQuote?.fineGramPrice?.amount
+  const nowFine =
+    topNow != null && topPurity && currentMargin != null ? Math.round(topNow / ((topPurity / 1000) * (1 - currentMargin / 100)) / 100) * 100 : null
 
   return (
     <div id="calcular-base" ref={box}>
@@ -360,8 +369,9 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
               Margen de compra
               {currentMargin != null && <span className="block text-xs font-normal text-ink-3">Vigente: {number(currentMargin, 1)} %</span>}
             </span>
-            <div className="w-32">
-              <Input inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder={`${number(settings.data?.buyMargin, 1)} %`} aria-label="Margen de compra (%)" className="num w-full text-right" />
+            <div className="relative w-32">
+              <Input inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder={number(settings.data?.buyMargin, 1)} aria-label="Margen de compra (%)" className="num w-full pr-8 text-right" />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">%</span>
             </div>
           </div>
           {marginProblem && <p className="text-sm text-danger">{marginProblem}</p>}
@@ -387,9 +397,31 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
             </div>
           )}
           {manual && price && priceProblem && <p className="text-sm text-danger">{priceProblem}</p>}
+          {!manual && !autoQuote && !market.isLoading && (
+            <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">No hay cotización automática. Pulsa «Actualizar referencia» o usa Manual.</p>
+          )}
           {farFromQuote && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Revisa el valor: la última cotización fue {money(reference)} por gramo fino.</p>}
           <ErrorNote error={preview.error ?? apply.error} />
           <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            {newFine != null && (
+              <div className="flex justify-between gap-3">
+                <span className="text-ink-2">Gramo fino</span>
+                <span className="num whitespace-nowrap">
+                  {nowFine != null && <span className="text-ink-2">≈ {money(nowFine)} → </span>}
+                  {money(newFine)}
+                </span>
+              </div>
+            )}
+            {usedMargin != null && (
+              <div className="flex justify-between gap-3">
+                <span className="text-ink-2">Margen</span>
+                <span className="num whitespace-nowrap">
+                  {currentMargin != null && <span className="text-ink-2">{number(currentMargin, 1)} % → </span>}
+                  {number(usedMargin, 1)} %
+                </span>
+              </div>
+            )}
+            <div className="my-0.5 border-t border-line" />
             <div className="flex justify-between gap-3">
               <span className="text-ink-2">Nuevo gramo {row(top?.karatId)?.code ?? ''}</span>
               <span className="num font-semibold text-gold-ink">{money(topNew)}</span>
@@ -422,7 +454,7 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
                       <td className="num py-2 text-right text-ink-2">{money(now)}</td>
                       <td className="num py-2 text-right font-semibold text-gold-ink">{money(nu)}</td>
                       <td className={d == null || d === 0 ? 'num py-2 text-right text-ink-3' : 'num py-2 text-right text-ink-2'}>
-                        {d == null ? '—' : `${d > 0 ? '+' : ''}${money(d)}`}
+                        {d == null ? '—' : d === 0 ? 'Igual' : `${d > 0 ? '+' : '−'} ${money(Math.abs(d))}`}
                       </td>
                     </tr>
                   )
