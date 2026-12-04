@@ -122,7 +122,7 @@ function LineEditor({
             ))}
           </Select>
         </Field>
-        <Field label="Descuento" hint={calc.deductionGrams > 0 ? `${grams(calc.deductionGrams)} menos` : undefined}>
+        <Field label="Descuento" hint={calc.deductionGrams != null && calc.deductionGrams > 0 ? `${grams(calc.deductionGrams)} menos` : undefined}>
           <span className="relative block">
             <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num w-full pr-8" />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">%</span>
@@ -318,11 +318,11 @@ function Summary({
             </>
           )}
           <div className="my-1 border-t border-line" />
-          <Row label="Subtotal" value={money(exact)} strong />
+          <Row label="Subtotal" value={ready.length ? money(exact) : '—'} strong />
         </div>
         <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-nav px-4 py-3 text-nav-ink">
           <span className="font-semibold text-white">Total a pagar</span>
-          <span className="num text-2xl font-semibold text-white">{money(total)}</span>
+          <span className="num text-2xl font-semibold text-white">{ready.length ? money(total) : '—'}</span>
         </div>
       </Card>
 

@@ -371,7 +371,14 @@ function RegisterMovement({ shift, branchId, userName }: { shift: Shift; branchI
           </div>
         </div>
         <ErrorNote error={move.error} />
-        <Button type="submit" variant="primary" className="h-11 text-base" busy={move.isPending}>
+        <Button
+          type="submit"
+          variant="primary"
+          className="h-11 text-base"
+          busy={move.isPending}
+          disabled={!!amountProblem || !!noteProblem || result < 0}
+          title={result < 0 ? 'La salida es mayor que el efectivo del turno' : undefined}
+        >
           {type === 'CASH_IN' ? 'Registrar entrada' : 'Registrar salida'}
         </Button>
         <div className="flex flex-col gap-1 text-sm text-ink-2">
