@@ -135,7 +135,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
           <thead className="text-left text-xs uppercase tracking-wide text-ink-3">
             <tr>
               <th className="px-5 py-2.5 font-semibold">Ley</th>
-              <th className="px-3 py-2.5 font-semibold">Pureza</th>
+              <th className="px-3 py-2.5 font-semibold">Milésimas</th>
               {units.map(([label]) => (
                 <th key={label} className="px-3 py-2.5 text-right font-semibold last:pr-5">
                   {label}
@@ -154,7 +154,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
                       {state(r) === 'MISSING' ? <Badge>Sin base</Badge> : state(r) === 'EXPIRED' ? <Badge tone="warn">Vencida</Badge> : null}
                     </div>
                   </td>
-                  <td className="px-3 py-3 text-ink-2 whitespace-nowrap">{r.purityThousandths} milésimas</td>
+                  <td className="num px-3 py-3 text-ink-2">{r.purityThousandths}</td>
                   {units.map(([label, size], i) => (
                     <td key={label} className={i === 0 ? 'num px-3 py-3 text-right font-semibold text-gold-ink last:pr-5' : 'num px-3 py-3 text-right last:pr-5'}>
                       {gram != null ? money(Math.round(gram * size)) : '—'}
@@ -166,10 +166,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
           </tbody>
         </table>
       </div>
-      <div className="flex items-center justify-between border-t border-line px-5 py-3 text-sm">
-        <span className="text-ink-2">
-          {shown.length} {shown.length === 1 ? 'ley' : 'leyes'}
-        </span>
+      <div className="flex justify-end border-t border-line px-5 py-3 text-sm">
         <button type="button" onClick={onHistory} className="inline-flex items-center gap-1.5 font-semibold text-emerald-ink hover:underline">
           <IconHistory size={17} /> Ver historial de bases
         </button>
@@ -403,22 +400,14 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
           )}
           <ErrorNote error={register.error ?? preview.error ?? apply.error} />
           <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
-            <div className="flex justify-between">
-              <span className="text-ink-2">Precio fino de referencia</span>
-              <span className="num font-semibold text-gold-ink">{money(quote?.fineGramPrice?.amount)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Precio máximo {row(top?.karatId)?.code ?? ''}</span>
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-2">Nuevo gramo {row(top?.karatId)?.code ?? ''}</span>
               <span className="num font-semibold text-gold-ink">{money(topNew)}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Frente a la vigente</span>
-              <span className="num text-right font-semibold">
-                {change == null
-                  ? '—'
-                  : change === 0
-                    ? 'Igual que la vigente'
-                    : `Pagarías ${money(Math.abs(change))} ${change > 0 ? 'más' : 'menos'} por gramo${topNow ? ` (${change > 0 ? '+' : '−'}${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
+            <div className="flex justify-between gap-3">
+              <span className="text-ink-2">{change == null || change === 0 ? 'Frente a la vigente' : `Pagarías ${change > 0 ? 'más' : 'menos'}`}</span>
+              <span className="num whitespace-nowrap font-semibold">
+                {change == null ? '—' : change === 0 ? 'Igual' : `${money(Math.abs(change))}${topNow ? ` (${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
               </span>
             </div>
           </div>
