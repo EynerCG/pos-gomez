@@ -48,7 +48,7 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: 'Oro y precios',
     items: [
       { to: '/tablero', label: 'Tablero', icon: <IconChartPie size={19} /> },
-      { to: '/tarifas', label: 'Tarifas', icon: <IconCoins size={19} /> },
+      { to: '/base', label: 'Base', icon: <IconCoins size={19} /> },
       { to: '/reportes', label: 'Reportes', icon: <IconReportAnalytics size={19} /> },
     ],
   },
@@ -124,8 +124,8 @@ function MarketRibbon() {
       <span className="text-ink-2">
         Aún no hay cotización registrada.
         {isOwner && (
-          <Link to="/tarifas" className="ml-2 font-semibold text-emerald-ink underline underline-offset-2">
-            Consultarla en Tarifas
+          <Link to="/base" className="ml-2 font-semibold text-emerald-ink underline underline-offset-2">
+            Consultarla en Base
           </Link>
         )}
       </span>
@@ -189,7 +189,7 @@ function MarketRibbon() {
             {refresh.isPending ? 'Consultando…' : 'Actualizar'}
           </button>
           <Link
-            to="/tarifas#cotizacion-manual"
+            to="/base#cotizacion-manual"
             title="Registrar el precio a mano"
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink hover:border-emerald-ink hover:text-emerald-ink"
           >

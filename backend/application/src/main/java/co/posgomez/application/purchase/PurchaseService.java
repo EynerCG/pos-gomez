@@ -204,7 +204,7 @@ public class PurchaseService {
             Karat karat = karats.byId(data.karatId()).filter(Karat::active)
                     .orElseThrow(() -> new BusinessRuleException("La ley no existe o está inactiva"));
             BuyRate rate = rates.current(karat.id())
-                    .orElseThrow(() -> new BusinessRuleException("La ley " + karat.code() + " no tiene tarifa"));
+                    .orElseThrow(() -> new BusinessRuleException("La ley " + karat.code() + " no tiene base"));
             if (rate.age(now).compareTo(current.maxRateAge()) > 0) {
                 rateExpired = true;
             }
@@ -241,7 +241,7 @@ public class PurchaseService {
         }
         audit.record(who, purchase.branchId(), "REGISTER_PURCHASE", "purchase", purchase.id(), purchase.number()
                 + ": pagado $" + purchase.paid().amount() + " (exacto $" + purchase.total().exact().amount() + ")"
-                + (rateExpired ? ", con tarifa vencida autorizada" : ""));
+                + (rateExpired ? ", con base vencida autorizada" : ""));
         return purchase;
     }
 

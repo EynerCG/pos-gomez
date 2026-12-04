@@ -63,7 +63,7 @@ public record Settings(Rounding rateRounding, Rounding totalRounding, BigDecimal
         percentage(maxAdjustment, "El ajuste máximo", true);
         percentage(smeltingLossTolerance, "La merma tolerada", true);
         if (maxRateAge.isNegative() || maxRateAge.isZero()) {
-            throw new BusinessRuleException("La antigüedad máxima de la tarifa debe ser mayor a 0");
+            throw new BusinessRuleException("La antigüedad máxima de la base debe ser mayor a 0");
         }
     }
 

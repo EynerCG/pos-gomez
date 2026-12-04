@@ -268,7 +268,7 @@ function ApplyRates({ quote }: { quote: ReferenceQuote }) {
   const apply = useMutation({
     mutationFn: () => api<Rate[]>('POST', '/api/gold/rates/auto-calculate', { body: body() }),
     onSuccess: () => {
-      notify('Tarifas aplicadas')
+      notify('Base aplicada')
       preview.reset()
       queries.invalidateQueries({ queryKey: ['rates'] })
     },
@@ -277,7 +277,7 @@ function ApplyRates({ quote }: { quote: ReferenceQuote }) {
   const current = (karatId?: string) => rates.data?.find((r) => r.karatId === karatId)?.rate?.pricePerGram?.rounded
   return (
     <Card>
-      <CardHeader title="Calcular tarifas con esta cotización" hint={`Gramo fino ${money(quote.fineGramPrice?.amount)} · ${quote.source ?? ''}`} />
+      <CardHeader title="Calcular la base con esta cotización" hint={`Gramo fino ${money(quote.fineGramPrice?.amount)} · ${quote.source ?? ''}`} />
       <div className="flex flex-col gap-3 px-5 pb-5">
         <div className="flex items-end gap-3">
           <Field label="Margen de compra (%)" error={marginProblem} hint={`Por defecto ${number(settings.data?.buyMargin, 2)} %`}>
@@ -309,7 +309,7 @@ function ApplyRates({ quote }: { quote: ReferenceQuote }) {
               </tbody>
             </table>
             <Button variant="primary" icon={<IconCheck size={17} />} busy={apply.isPending} onClick={() => apply.mutate()}>
-              Aplicar estas tarifas
+              Aplicar esta base
             </Button>
           </>
         )}
@@ -325,7 +325,7 @@ export default function RatesPage() {
 
   return (
     <div className="mx-auto max-w-[1180px]">
-      <PageHeader title="Tarifas" />
+      <PageHeader title="Base" />
       {rates.isLoading ? (
         <Loading />
       ) : (

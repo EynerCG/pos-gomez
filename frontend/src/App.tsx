@@ -23,7 +23,8 @@ export default function App() {
         <Route path="/boveda" element={<BranchGate><VaultPage /></BranchGate>} />
         <Route path="/fundicion" element={<BranchGate><SmeltingPage /></BranchGate>} />
         <Route path="/tablero" element={<DashboardPage />} />
-        <Route path="/tarifas" element={<RatesPage />} />
+        <Route path="/base" element={<RatesPage />} />
+        <Route path="/tarifas" element={<Navigate to="/base" replace />} />
         <Route path="/reportes" element={<ReportsPage />} />
         <Route path="/sedes" element={<BranchesPage />} />
         <Route path="*" element={<Navigate to="/comprar" replace />} />

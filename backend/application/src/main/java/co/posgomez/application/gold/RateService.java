@@ -150,7 +150,7 @@ public class RateService {
         Optional<BuyRate> previous = rates.current(rate.karatId());
         rates.save(rate);
         audit.record(who, null, "SET_RATE", "buy_rate", rate.id(), karat(rate.karatId()).code() + ": "
-                + previous.map(p -> p.price().amount().toPlainString()).orElse("sin tarifa") + " → "
+                + previous.map(p -> p.price().amount().toPlainString()).orElse("sin base") + " → "
                 + rate.price().amount().toPlainString() + " (exacto " + rate.pricePerGram().exact().amount() + "). "
                 + origin);
     }
@@ -185,7 +185,7 @@ public class RateService {
     public Quote quote(UUID karatId, Grams grams) {
         Karat karat = karat(karatId);
         BuyRate rate = rates.current(karatId)
-                .orElseThrow(() -> new BusinessRuleException("La ley " + karat.code() + " no tiene tarifa"));
+                .orElseThrow(() -> new BusinessRuleException("La ley " + karat.code() + " no tiene base"));
         Settings current = settings.get();
         Price total = RateCalculator.purchaseValue(rate, grams, current.totalRounding());
         boolean expired = rate.age(clock.instant()).compareTo(current.maxRateAge()) > 0;

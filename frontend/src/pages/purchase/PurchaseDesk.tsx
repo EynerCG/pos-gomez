@@ -414,8 +414,8 @@ export default function PurchaseDesk() {
         </Card>
       ) : !activeRates.length ? (
         <Card className="max-w-lg">
-          <Empty icon={<IconScale size={24} />} title="No hay tarifas de compra">
-            El dueño debe registrar la cotización y aplicar las tarifas antes de comprar.
+          <Empty icon={<IconScale size={24} />} title="No hay base de compra">
+            El dueño debe registrar la cotización y aplicar la base antes de comprar.
           </Empty>
         </Card>
       ) : (

@@ -42,7 +42,7 @@ public class SettingsService {
     }
 
     private static String summary(Settings s) {
-        return "redondeo tarifa " + s.rateRounding().mode() + " " + s.rateRounding().multiple().amount()
+        return "redondeo base " + s.rateRounding().mode() + " " + s.rateRounding().multiple().amount()
                 + ", redondeo total " + s.totalRounding().mode() + " " + s.totalRounding().multiple().amount()
                 + ", margen " + s.buyMargin() + "%, antigüedad " + s.maxRateAge()
                 + ", ajuste " + s.maxAdjustment() + "%, merma " + s.smeltingLossTolerance() + "%"

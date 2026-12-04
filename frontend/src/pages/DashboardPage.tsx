@@ -80,12 +80,12 @@ function alertsOf(a: Analytics, tolerance?: number): Alert[] {
   const c = a.current
   if (c.marginPercent != null && c.purchases > 0) {
     if (c.marginPercent < 3)
-      out.push({ tone: 'danger', title: 'Margen bajo frente al mercado', text: `Pagaste el oro a ${number(c.marginPercent)} % por debajo del valor de mercado. Revisa las tarifas.`, to: '/tarifas' })
+      out.push({ tone: 'danger', title: 'Margen bajo frente al mercado', text: `Pagaste el oro a ${number(c.marginPercent)} % por debajo del valor de mercado. Revisa la base.`, to: '/base' })
     else if (a.previous.marginPercent != null && c.marginPercent < a.previous.marginPercent - 2)
-      out.push({ tone: 'warn', title: 'El margen bajó', text: `Pasó de ${number(a.previous.marginPercent)} % a ${number(c.marginPercent)} % frente al periodo anterior.`, to: '/tarifas' })
+      out.push({ tone: 'warn', title: 'El margen bajó', text: `Pasó de ${number(a.previous.marginPercent)} % a ${number(c.marginPercent)} % frente al periodo anterior.`, to: '/base' })
   }
   if (c.marginPercent == null && c.purchases > 0)
-    out.push({ tone: 'info', title: 'Sin cotización para comparar', text: 'Registra el precio de referencia del oro para calcular el margen frente al mercado.', to: '/tarifas' })
+    out.push({ tone: 'info', title: 'Sin cotización para comparar', text: 'Registra el precio de referencia del oro para calcular el margen frente al mercado.', to: '/base' })
   if (a.smelting.lossAboveTolerance > 0) {
     const lots = a.smelting.lossLots ?? []
     const lost = lots.reduce((sum, l) => sum + l.estimatedLoss, 0)
@@ -127,9 +127,9 @@ function alertsOf(a: Analytics, tolerance?: number): Alert[] {
   if (a.cash.shortages < 0)
     out.push({ tone: 'danger', title: 'Faltantes de caja', text: `Los cierres de turno suman ${money(Math.abs(a.cash.shortages))} de faltante.`, to: '/reportes' })
   if (c.expiredRatePurchases > 0)
-    out.push({ tone: 'warn', title: 'Compras con tarifa vencida', text: `${count(c.expiredRatePurchases, 'compra se hizo', 'compras se hicieron')} con una tarifa más vieja de lo permitido.`, to: '/tarifas' })
+    out.push({ tone: 'warn', title: 'Compras con base vencida', text: `${count(c.expiredRatePurchases, 'compra se hizo', 'compras se hicieron')} con una base más vieja de lo permitido.`, to: '/base' })
   if (c.adjustedLines > 0 && (c.averageAdjustmentPercent ?? 0) >= 2)
-    out.push({ tone: 'info', title: 'Precios negociados', text: `${count(c.adjustedLines, 'pieza se pagó', 'piezas se pagaron')} distinto a la tarifa, en promedio ${number(c.averageAdjustmentPercent)} %.` })
+    out.push({ tone: 'info', title: 'Precios negociados', text: `${count(c.adjustedLines, 'pieza se pagó', 'piezas se pagaron')} distinto a la base, en promedio ${number(c.averageAdjustmentPercent)} %.` })
   if (!out.length && c.purchases > 0) out.push({ tone: 'ok', title: 'Todo en orden', text: 'Margen, merma, bóveda y caja están dentro de lo esperado.' })
   return out
 }
@@ -172,7 +172,7 @@ function summaryOf(a: Analytics, period: string, rates: RatesState): string[] {
     const change = ((to - from) / from) * 100
     out.push(Math.abs(change) < 0.5 ? 'El precio del oro se mantuvo estable.' : `El precio del gramo fino ${change > 0 ? 'subió' : 'bajó'} ${number(Math.abs(change), 1)} % en el periodo.`)
   }
-  if (rates === 'ok') out.push('Las tarifas están vigentes.')
+  if (rates === 'ok') out.push('La base está vigente.')
   else if (rates === 'expired') out.push('La base está vencida: revísala antes de comprar.')
   else if (rates === 'missing') out.push('Falta definir la base.')
   return out
@@ -550,7 +550,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
               </>
             ) : (
               <p className="px-2 pb-4 text-sm text-ink-2">
-                No hay cotizaciones en el periodo. <Link to="/tarifas" className="font-semibold text-emerald-ink hover:underline">Ir a Tarifas</Link>
+                No hay cotizaciones en el periodo. <Link to="/base" className="font-semibold text-emerald-ink hover:underline">Ir a Base</Link>
               </p>
             )}
           </div>
