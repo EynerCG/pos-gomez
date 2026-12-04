@@ -44,7 +44,6 @@ function LineEditor({
   const { data: settings } = useSettings()
   const calc = calcLine(line, rates, settings)
   const k = lineKarat(line, rates)
-  const rate = rates.find((r) => r.karatId === k.karatId)
   const breakdown = useMemo(() => {
     if (calc.netGrams == null || calc.netGrams <= 0) return null
     const castellano = settings?.weights?.castellanoGrams ?? 4.6
@@ -60,10 +59,28 @@ function LineEditor({
 
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="grid place-items-center size-7 rounded-lg bg-emerald-soft text-emerald-ink text-sm font-bold">{index + 1}</span>
-          <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Ley</span>
+          <label className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-ink-2">Ley del oro</span>
+            <input
+              inputMode="decimal"
+              placeholder="750"
+              value={line.purity}
+              onChange={(e) => onChange({ purity: e.target.value, price: '' })}
+              className={cx(
+                'num h-10 w-28 rounded-lg border-2 bg-surface-2 px-3 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
+                k.invalid ? 'border-danger' : 'border-gold/70',
+              )}
+              aria-label="Ley del oro"
+            />
+          </label>
+          {k.purity != null && !k.invalid && (
+            <span className="num text-sm text-ink-2">
+              {number((k.purity * 24) / 1000, 1)}K · <b className="text-gold-ink">{calc.ratePrice != null ? `${money(calc.ratePrice)} / g` : 'sin base'}</b>
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-1">
           <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
@@ -73,44 +90,6 @@ function LineEditor({
             </Button>
           )}
         </div>
-      </div>
-      <div className="flex flex-wrap items-stretch gap-2 mb-3">
-        {rates.map((r) => {
-          const on = !k.custom && k.karatId === r.karatId
-          return (
-            <button
-              key={r.karatId}
-              type="button"
-              title={r.code}
-              onClick={() => onChange({ karatId: r.karatId!, purity: '', price: '' })}
-              className={cx(
-                'rounded-xl border px-3.5 py-1.5 text-left transition',
-                on ? 'border-primary bg-primary text-on-primary' : 'border-line-strong bg-surface hover:border-gold',
-              )}
-            >
-              <div className="num text-sm font-bold">{r.purityThousandths}</div>
-              <div className={cx('num text-xs', on ? 'opacity-85' : 'text-ink-2')}>
-                {r.rate ? money(r.rate.pricePerGram?.rounded) : 'sin base'}
-              </div>
-            </button>
-          )
-        })}
-        <label
-          className={cx(
-            'flex flex-col justify-center rounded-xl border px-3.5 py-1.5 transition focus-within:border-gold',
-            k.invalid ? 'border-danger' : k.custom ? 'border-primary ring-2 ring-primary/20' : 'border-dashed border-line-strong',
-          )}
-        >
-          <input
-            inputMode="decimal"
-            placeholder="Otra ley"
-            value={line.purity}
-            onChange={(e) => onChange({ purity: e.target.value, price: '' })}
-            className="num w-24 bg-transparent text-sm font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3"
-            aria-label="Otra ley"
-          />
-          <span className="num text-xs text-ink-2">{k.custom && !k.invalid && calc.ratePrice != null ? money(calc.ratePrice) : ' '}</span>
-        </label>
       </div>
 
       <div className="@container">
@@ -138,7 +117,7 @@ function LineEditor({
           <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
             <Input inputMode="decimal" placeholder="0,000" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
           </Field>
-          <Field label="Precio por gramo" hint={!rate?.rate ? 'Sin base' : line.price.trim() ? `Base ${money(calc.ratePrice)}` : undefined}>
+          <Field label="Precio por gramo" hint={line.price.trim() && calc.ratePrice != null ? `Base ${money(calc.ratePrice)}` : undefined}>
             <Input inputMode="decimal" placeholder={calc.ratePrice != null ? money(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
           </Field>
           <div className="col-span-2">
@@ -354,7 +333,7 @@ function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; 
               <span>Queda en caja</span>
               <span className="num text-lg">{money(-missing)}</span>
             </div>
-            <Button variant="gold" className="mt-3 h-11 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length} title="Atajo: Ctrl + Enter">
+            <Button variant="gold" className="mt-3 h-11 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length || calcs.some((c) => c.line.weight.trim() && c.calc.value == null)} title="Atajo: Ctrl + Enter">
               Pagar y registrar
             </Button>
           </>

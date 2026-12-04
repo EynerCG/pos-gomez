@@ -8,7 +8,7 @@ import { priceFor, purityOf } from '../../lib/purity'
 export interface LineDraft {
   key: string
   karatId: string
-  /** Purity typed by hand (850, 20K) when it is none of the buttons; empty = the karat's. */
+  /** Purity the cashier writes (750, 0,750 or 18K); empty = not chosen yet. */
   purity: string
   goldType: GoldType
   pieces: string
@@ -55,10 +55,8 @@ export function newDraft(karatId = ''): PurchaseDraft {
  */
 export function lineKarat(line: LineDraft, rates: CurrentRate[] | undefined) {
   const typed = line.purity.trim()
-  if (!typed) {
-    const rate = rates?.find((r) => r.karatId === line.karatId)
-    return { karatId: line.karatId, purity: rate?.purityThousandths ?? null, custom: false, invalid: false }
-  }
+  // The cashier always writes the purity: without it there is no price.
+  if (!typed) return { karatId: '', purity: null, custom: false, invalid: false }
   const p = purityOf(typed)
   const purity = p == null ? null : Math.round(p)
   if (purity == null || purity < 1 || purity > 1000) return { karatId: line.karatId, purity: null, custom: true, invalid: true }
@@ -107,7 +105,7 @@ export function calcLine(line: LineDraft, rates: CurrentRate[] | undefined, sett
   if (k.invalid) error = 'Escriba la ley en milésimas (850), en fracción (0,850) o en kilates (20K).'
   else if (netGrams != null && netGrams <= 0) error = 'El descuento no puede ser igual o mayor que el peso.'
   const fineGrams = netGrams == null || k.purity == null ? null : round((netGrams * k.purity) / 1000, 3)
-  const value = netGrams == null || price == null || error ? null : round(netGrams * price, 2)
+  const value = netGrams == null || price == null || k.purity == null || error ? null : round(netGrams * price, 2)
   return { purity: k.purity, grossGrams, deductionGrams, netGrams, fineGrams, ratePrice, price, value, error }
 }
 
