@@ -14,6 +14,7 @@ import {
   IconLogout,
   IconMenu2,
   IconMoon,
+  IconChevronDown,
   IconPencil,
   IconRefresh,
   IconReportAnalytics,
@@ -28,7 +29,7 @@ import type { MarketCheck } from '../api/types'
 import { useToast } from './toast'
 import { useSession } from './session'
 import { gramsInPriceUnit, PRICE_UNITS, useCurrentShift, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
-import { dateTime, money, number } from '../lib/format'
+import { dateTime, money, number, time } from '../lib/format'
 import { Button, cx, ErrorNote, Field, Input } from '../ui/kit'
 
 interface NavItem {
@@ -79,6 +80,28 @@ function Figure({ label, children }: { label: ReactNode; children: ReactNode }) 
       <span>{children}</span>
     </span>
   )
+}
+
+/** Small Colombian flag next to the TRM (the peso's exchange rate). */
+function ColombiaFlag() {
+  return (
+    <svg width="16" height="11" viewBox="0 0 16 11" aria-hidden className="shrink-0 rounded-[2px] ring-1 ring-black/10">
+      <rect width="16" height="5.5" fill="#FCD116" />
+      <rect y="5.5" width="16" height="2.75" fill="#003893" />
+      <rect y="8.25" width="16" height="2.75" fill="#CE1126" />
+    </svg>
+  )
+}
+
+/** "hoy, 9:51 p. m.", "ayer, 9:51 p. m." or the date, for when the quote was taken. */
+function updatedAt(iso?: string | null) {
+  if (!iso) return '—'
+  const day = (d: Date) => d.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })
+  const at = new Date(iso)
+  const now = new Date()
+  const yesterday = new Date(now.getTime() - 86_400_000)
+  const when = day(at) === day(now) ? 'hoy' : day(at) === day(yesterday) ? 'ayer' : day(at)
+  return `${when}, ${time(iso)}`
 }
 
 function MarketRibbon() {
@@ -140,18 +163,27 @@ function MarketRibbon() {
         <Figure label="Oro USD/oz">
           <b className="num font-semibold text-gold-ink">{number(q.usdPerOunce, 2)}</b>
         </Figure>
-        <Figure label="TRM">
-          <b className="num font-semibold">${number(q.trm, 2)}</b>
-        </Figure>
-        <Figure
-          label={
-            <span className="flex items-center gap-1">
-              Oro fino por
+        <span className="flex items-center gap-2 border-l border-line pl-4">
+          <ColombiaFlag />
+          <span className="flex flex-col justify-center leading-tight">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">TRM</span>
+            <b className="num font-semibold">${number(q.trm, 2)}</b>
+          </span>
+        </span>
+        <Figure label="Precio oro fino">
+          <span className="flex items-center gap-1">
+            <b className="num font-semibold text-gold-ink">
+              {q.fineGramPrice?.amount != null ? money(q.fineGramPrice.amount * gramsInPriceUnit(unit, settings.data)) : '—'}
+            </b>
+            <span className="num font-semibold text-gold-ink">/ {PRICE_UNITS[unit].short}</span>
+            <span className="relative grid size-5 place-items-center rounded-full bg-gold/15 text-gold-ink hover:bg-gold/25">
+              <IconChevronDown size={13} stroke={2.5} />
               <select
                 value={unit}
                 onChange={(e) => pickUnit(e.target.value as PriceUnit)}
                 aria-label="Unidad para ver el precio del oro fino"
-                className="h-5 rounded border border-line-strong bg-surface px-1 text-[11px] font-semibold normal-case tracking-normal text-ink outline-none focus:border-gold"
+                title="Ver el precio por otra unidad"
+                className="absolute inset-0 cursor-pointer opacity-0"
               >
                 {Object.entries(PRICE_UNITS).map(([key, u]) => (
                   <option key={key} value={key}>
@@ -160,15 +192,11 @@ function MarketRibbon() {
                 ))}
               </select>
             </span>
-          }
-        >
-          <b className="num font-semibold text-gold-ink">
-            {q.fineGramPrice?.amount != null ? money(q.fineGramPrice.amount * gramsInPriceUnit(unit, settings.data)) : '—'}
-          </b>
+          </span>
         </Figure>
-        <Figure label={q.source?.startsWith('Automático') ? 'Consulta automática' : 'Registrada a mano'}>
-          <span className="text-ink-2" title={q.source ?? undefined}>
-            {dateTime(q.quotedAt)}
+        <Figure label={q.source?.startsWith('Automático') ? 'Cotización automática' : 'Registrada a mano'}>
+          <span className="text-ink-2" title={`${q.source ?? ''} · ${dateTime(q.quotedAt)}`}>
+            Actualizada {updatedAt(q.quotedAt)}
           </span>
         </Figure>
       </>
@@ -177,7 +205,14 @@ function MarketRibbon() {
 
   return (
     <div className="flex h-12 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-6">
-      <span className="order-[-2] text-[11px] font-semibold uppercase tracking-wide text-ink-3 lg:order-none">Mercado</span>
+      <span className="order-[-2] flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink lg:order-none">
+        Mercado
+        <span className="flex h-[3px] w-full overflow-hidden rounded-full" aria-hidden>
+          <span className="w-1/2 bg-[#FCD116]" />
+          <span className="w-1/4 bg-[#003893]" />
+          <span className="w-1/4 bg-[#CE1126]" />
+        </span>
+      </span>
       {body}
       {isOwner && !quote.isLoading && (
         // On phones the actions come first so they are not hidden at the end of the scrolling ribbon.
@@ -197,7 +232,7 @@ function MarketRibbon() {
             title="Registrar el precio a mano"
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink hover:border-emerald-ink hover:text-emerald-ink"
           >
-            <IconPencil size={15} /> A mano
+            <IconPencil size={15} /> Editar manualmente
           </Link>
         </span>
       )}
