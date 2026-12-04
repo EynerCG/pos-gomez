@@ -27,13 +27,24 @@ public final class PurchaseViews {
                            String karatCode, int purityThousandths,
                            BigDecimal grossGrams, BigDecimal deductionGrams, BigDecimal netGrams, BigDecimal fineGrams,
                            BigDecimal ratePricePerGram, BigDecimal pricePerGram, BigDecimal value,
-                           WeightUnit weightUnit, BigDecimal grossInUnit, BigDecimal unitGrams) {
+                           WeightUnit weightUnit, BigDecimal grossInUnit, BigDecimal unitGrams, OriginView origin) {
         public static LineView of(PurchaseLine l) {
             return new LineView(l.id(), l.description(), l.goldType(), l.pieces(), l.karatId(), l.karatCode(),
                     l.purity().thousandths(),
                     l.grossGrams().value(), l.deductionGrams(), l.netGrams().value(), l.fineGrams().value(),
                     l.ratePricePerGram().amount(), l.pricePerGram().amount(), l.value().amount(),
-                    l.weightUnit(), l.grossInUnit(), l.unitGrams());
+                    l.weightUnit(), l.grossInUnit(), l.unitGrams(), OriginView.of(l.origin()));
+        }
+    }
+
+    /** Base the price came from; null in purchases made before it was recorded. */
+    public record OriginView(UUID rateId, String rateSource, UUID quoteId, BigDecimal quoteFineGramPrice,
+                             BigDecimal quoteTrm, BigDecimal margin, boolean manual, String adjustmentReason,
+                             UUID adjustedBy) {
+        static OriginView of(co.posgomez.domain.purchase.PriceOrigin o) {
+            return o == null ? null : new OriginView(o.rateId(), o.rateSource(), o.quoteId(),
+                    o.quoteFineGramPrice() == null ? null : o.quoteFineGramPrice().amount(), o.quoteTrm(), o.margin(),
+                    o.manual(), o.adjustmentReason(), o.adjustedBy());
         }
     }
 

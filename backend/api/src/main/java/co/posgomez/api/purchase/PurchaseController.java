@@ -111,7 +111,7 @@ class PurchaseController {
         List<PurchaseService.LineData> lines = body.lines().stream()
                 .map(l -> new PurchaseService.LineData(l.description(), l.karatId(), l.grossWeight(),
                         l.deductionWeight(), l.pricePerGram(), l.goldType(), l.pieces(), l.weightUnit(),
-                        l.purityThousandths(), l.deductionPercent()))
+                        l.purityThousandths(), l.deductionPercent(), l.priceReason()))
                 .toList();
         return PurchaseViews.PurchaseView.of(purchases.register(who,
                 new PurchaseService.Request(body.idempotencyKey(), body.branchId(), seller, lines)));
@@ -246,6 +246,7 @@ class PurchaseController {
      * @param weightUnit      GRAM (default), CASTELLANO, TOMIN, REAL, GRAIN or TROY_OUNCE
      * @param purityThousandths exact purity when it is not the karat's (for example 850); priced from the base
      * @param deductionPercent  discount as a percentage of the gross weight; replaces {@code deductionWeight}
+     * @param priceReason       why {@code pricePerGram} is not the base's; required when it is not
      */
     record LineBody(String description, @NotNull UUID karatId,
                     @NotNull @Positive @JsonAlias("grossGrams") BigDecimal grossWeight,
@@ -253,7 +254,8 @@ class PurchaseController {
                     @Positive BigDecimal pricePerGram, PurchaseLine.GoldType goldType, @Positive Integer pieces,
                     WeightUnit weightUnit, @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(1000) Integer purityThousandths,
                     @PositiveOrZero @jakarta.validation.constraints.DecimalMax(value = "100", inclusive = false)
-                    BigDecimal deductionPercent) {
+                    BigDecimal deductionPercent,
+                    @jakarta.validation.constraints.Size(max = 200) String priceReason) {
     }
 
     record SellerUpdateBody(@NotBlank String name, String phone) {
@@ -302,9 +304,10 @@ class PurchaseController {
         PurchaseService purchaseService(PurchasePorts.SellerRepository sellers, PurchasePorts.PurchaseRepository purchases,
                                         PurchasePorts.CashMovementRepository cash, PurchasePorts.LedgerRepository ledger,
                                         PurchasePorts.ReceiptNumbers numbers, GoldPorts.KaratRepository karats,
-                                        GoldPorts.BuyRateRepository rates, SettingsService settings, ShiftService shifts,
-                                        OperatingPoint operatingPoint, AuditLog audit, ChangeLog changes, Clock clock) {
-            return new PurchaseService(sellers, purchases, cash, ledger, numbers, karats, rates, settings, shifts,
+                                        GoldPorts.BuyRateRepository rates, GoldPorts.QuoteRepository quotes,
+                                        SettingsService settings, ShiftService shifts, OperatingPoint operatingPoint,
+                                        AuditLog audit, ChangeLog changes, Clock clock) {
+            return new PurchaseService(sellers, purchases, cash, ledger, numbers, karats, rates, quotes, settings, shifts,
                     operatingPoint, audit, changes, clock);
         }
     }

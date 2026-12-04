@@ -16,12 +16,14 @@ import co.posgomez.domain.common.Money;
 import co.posgomez.domain.gold.PurityPricing;
 import co.posgomez.domain.common.Purity;
 import co.posgomez.domain.gold.BuyRate;
+import co.posgomez.domain.gold.ReferenceQuote;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.Settings;
 import co.posgomez.domain.common.WeightUnit;
 import co.posgomez.domain.gold.WeightEquivalences;
 import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PriceOrigin;
 import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.Permission;
@@ -51,6 +53,7 @@ public class PurchaseService {
     private final PurchasePorts.ReceiptNumbers receiptNumbers;
     private final GoldPorts.KaratRepository karats;
     private final GoldPorts.BuyRateRepository rates;
+    private final GoldPorts.QuoteRepository quotes;
     private final SettingsService settings;
     private final ShiftService shifts;
     private final OperatingPoint operatingPoint;
@@ -63,6 +66,18 @@ public class PurchaseService {
                            PurchasePorts.ReceiptNumbers receiptNumbers, GoldPorts.KaratRepository karats,
                            GoldPorts.BuyRateRepository rates, SettingsService settings, ShiftService shifts,
                            OperatingPoint operatingPoint, AuditLog audit, ChangeLog changes, Clock clock) {
+        this(sellers, purchases, cash, ledger, receiptNumbers, karats, rates, null, settings, shifts, operatingPoint,
+                audit, changes, clock);
+    }
+
+    /** @param quotes to freeze the quote each base came from in the line; null to leave it out */
+    public PurchaseService(PurchasePorts.SellerRepository sellers, PurchasePorts.PurchaseRepository purchases,
+                           PurchasePorts.CashMovementRepository cash, PurchasePorts.LedgerRepository ledger,
+                           PurchasePorts.ReceiptNumbers receiptNumbers, GoldPorts.KaratRepository karats,
+                           GoldPorts.BuyRateRepository rates, GoldPorts.QuoteRepository quotes, SettingsService settings,
+                           ShiftService shifts, OperatingPoint operatingPoint, AuditLog audit, ChangeLog changes,
+                           Clock clock) {
+        this.quotes = quotes;
         this.sellers = sellers;
         this.purchases = purchases;
         this.cash = cash;
@@ -96,6 +111,7 @@ public class PurchaseService {
      *                        the equivalences in the settings
      */
     /**
+     * @param priceReason       why {@code pricePerGram} is not the base's price; required when it is not
      * @param purityThousandths purity of this gold when it is not exactly the karat's (for example 850 from an
      *                          assay); null = the karat's purity. Its price comes from the base by purity.
      * @param deductionPercent  discount as a percentage of the gross weight (0 to less than 100); when given it
@@ -103,7 +119,15 @@ public class PurchaseService {
      */
     public record LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
                            BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces,
-                           WeightUnit weightUnit, Integer purityThousandths, BigDecimal deductionPercent) {
+                           WeightUnit weightUnit, Integer purityThousandths, BigDecimal deductionPercent,
+                           String priceReason) {
+
+        public LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
+                        BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces, WeightUnit weightUnit,
+                        Integer purityThousandths, BigDecimal deductionPercent) {
+            this(description, karatId, grossWeight, deductionWeight, pricePerGram, goldType, pieces, weightUnit,
+                    purityThousandths, deductionPercent, null);
+        }
 
         public LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
                         BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces, WeightUnit weightUnit,
@@ -268,7 +292,11 @@ public class PurchaseService {
             PurchaseLine line = PurchaseLine.create(data.description(), data.goldType(), data.pieces(), karat.id(),
                     code, purity, gross, deduction, ratePrice, agreed, unit, weights.gramsPer(unit));
             requireAdjustmentAllowed(who, line, current);
-            lines.add(line);
+            if (line.priceAdjusted() && (data.priceReason() == null || data.priceReason().isBlank())) {
+                throw new BusinessRuleException("Escribe por qué el precio por gramo no es el de la base");
+            }
+            lines.add(line.withOrigin(origin(rate, line.priceAdjusted() ? data.priceReason() : null,
+                    line.priceAdjusted() ? who.userId() : null)));
         }
         if (rateExpired) {
             // An expired rate may be far from the market: only the owner authorizes buying with it.
@@ -318,6 +346,14 @@ public class PurchaseService {
         changes.changed(ChangeLog.Entity.SELLER, seller.id(), null);
         audit.record(who, null, "CREATE_SELLER", "seller", seller.id(), seller.documentType() + " " + seller.documentNumber());
         return seller;
+    }
+
+    private PriceOrigin origin(BuyRate rate, String reason, UUID adjustedBy) {
+        Optional<ReferenceQuote> quote = quotes == null || rate.quoteId() == null ? Optional.empty()
+                : quotes.byId(rate.quoteId());
+        return new PriceOrigin(rate.id(), rate.source(), rate.quoteId(),
+                quote.map(ReferenceQuote::fineGramPrice).orElse(null), quote.map(ReferenceQuote::trm).orElse(null),
+                rate.margin(), reason, adjustedBy);
     }
 
     /** Within the configured percentage an admin may adjust; beyond it only the owner. */

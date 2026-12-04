@@ -14,6 +14,7 @@ import co.posgomez.domain.common.Ids;
 import co.posgomez.domain.common.Money;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 import co.posgomez.domain.security.OutOfScopeException;
 import co.posgomez.domain.security.PermissionDeniedException;
@@ -64,9 +65,14 @@ class PurchaseServiceTest {
     }
 
     PurchaseService.Request ring(UUID key, BigDecimal price) {
+        return ring(key, price, price == null ? null : "Cliente frecuente");
+    }
+
+    PurchaseService.Request ring(UUID key, BigDecimal price, String reason) {
         return new PurchaseService.Request(key, null,
                 new PurchaseService.SellerData(null, Seller.DocumentType.CC, "1.020.304.050", "Ana Pérez", "300", true),
-                List.of(new PurchaseService.LineData("Anillo", k18.id(), new BigDecimal("5.20"), new BigDecimal("0.30"), price)));
+                List.of(new PurchaseService.LineData("Anillo", k18.id(), new BigDecimal("5.20"), new BigDecimal("0.30"),
+                        price, null, null, null, null, null, reason)));
     }
 
     @Test
@@ -114,6 +120,24 @@ class PurchaseServiceTest {
         assertThatThrownBy(() -> service.register(admin, ring(Ids.next(), new BigDecimal("275000"))))
                 .isInstanceOf(PermissionDeniedException.class);
         assertThat(service.register(owner, ring(Ids.next(), new BigDecimal("275000")))).isNotNull();
+    }
+
+    @Test
+    void theLineKeepsTheBaseItWasPricedWithAndWhoChangedThePriceAndWhy() {
+        shiftService.open(owner, null, Money.cop("9000000"));
+        PurchaseLine atBase = service.register(admin, ring(Ids.next(), null)).lines().getFirst();
+        assertThat(atBase.origin().rateId()).isNotNull();
+        assertThat(atBase.origin().manual()).isFalse();
+        assertThat(atBase.origin().adjustmentReason()).isNull();
+
+        assertThatThrownBy(() -> service.register(admin, ring(Ids.next(), new BigDecimal("271611"), " ")))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("por qué");
+        PurchaseLine adjusted = service.register(admin, ring(Ids.next(), new BigDecimal("271611"), "Cliente frecuente"))
+                .lines().getFirst();
+        assertThat(adjusted.origin().manual()).isTrue();
+        assertThat(adjusted.origin().adjustedBy()).isEqualTo(admin.userId());
+        assertThat(adjusted.origin().adjustmentReason()).isEqualTo("Cliente frecuente");
+        assertThat(adjusted.origin().rateId()).isEqualTo(atBase.origin().rateId());
     }
 
     @Test

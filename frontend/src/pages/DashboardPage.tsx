@@ -80,12 +80,12 @@ function alertsOf(a: Analytics, tolerance?: number): Alert[] {
   const c = a.current
   if (c.marginPercent != null && c.purchases > 0) {
     if (c.marginPercent < 3)
-      out.push({ tone: 'danger', title: 'Margen bajo frente al mercado', text: `Pagaste el oro a ${number(c.marginPercent)} % por debajo del valor de mercado. Revisa la base.`, to: '/base' })
+      out.push({ tone: 'danger', title: 'Margen bajo frente al mercado', text: `Pagaste el oro a ${number(c.marginPercent)} % por debajo del valor de mercado. Revisa la base.`, to: '/comprar?panel=nueva-base' })
     else if (a.previous.marginPercent != null && c.marginPercent < a.previous.marginPercent - 2)
-      out.push({ tone: 'warn', title: 'El margen bajó', text: `Pasó de ${number(a.previous.marginPercent)} % a ${number(c.marginPercent)} % frente al periodo anterior.`, to: '/base' })
+      out.push({ tone: 'warn', title: 'El margen bajó', text: `Pasó de ${number(a.previous.marginPercent)} % a ${number(c.marginPercent)} % frente al periodo anterior.`, to: '/comprar?panel=nueva-base' })
   }
   if (c.marginPercent == null && c.purchases > 0)
-    out.push({ tone: 'info', title: 'Sin cotización para comparar', text: 'Registra el precio de referencia del oro para calcular el margen frente al mercado.', to: '/base' })
+    out.push({ tone: 'info', title: 'Sin cotización para comparar', text: 'Registra el precio de referencia del oro para calcular el margen frente al mercado.', to: '/comprar?panel=nueva-base' })
   if (a.smelting.lossAboveTolerance > 0) {
     const lots = a.smelting.lossLots ?? []
     const lost = lots.reduce((sum, l) => sum + l.estimatedLoss, 0)
@@ -127,7 +127,7 @@ function alertsOf(a: Analytics, tolerance?: number): Alert[] {
   if (a.cash.shortages < 0)
     out.push({ tone: 'danger', title: 'Faltantes de caja', text: `Los cierres de turno suman ${money(Math.abs(a.cash.shortages))} de faltante.`, to: '/reportes' })
   if (c.expiredRatePurchases > 0)
-    out.push({ tone: 'warn', title: 'Compras con base vencida', text: `${count(c.expiredRatePurchases, 'compra se hizo', 'compras se hicieron')} con una base más vieja de lo permitido.`, to: '/base' })
+    out.push({ tone: 'warn', title: 'Compras con base vencida', text: `${count(c.expiredRatePurchases, 'compra se hizo', 'compras se hicieron')} con una base más vieja de lo permitido.`, to: '/comprar?panel=nueva-base' })
   if (c.adjustedLines > 0 && (c.averageAdjustmentPercent ?? 0) >= 2)
     out.push({ tone: 'info', title: 'Precios negociados', text: `${count(c.adjustedLines, 'compra se pagó', 'compras se pagaron')} distinto a la base, en promedio ${number(c.averageAdjustmentPercent)} %.` })
   if (!out.length && c.purchases > 0) out.push({ tone: 'ok', title: 'Todo en orden', text: 'Margen, merma, bóveda y caja están dentro de lo esperado.' })
@@ -551,7 +551,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
               </>
             ) : (
               <p className="px-2 pb-4 text-sm text-ink-2">
-                No hay cotizaciones en el periodo. <Link to="/base" className="font-semibold text-emerald-ink hover:underline">Ir a Base</Link>
+                No hay cotizaciones en el periodo. <Link to="/comprar?panel=nueva-base" className="font-semibold text-emerald-ink hover:underline">Calcular la base</Link>
               </p>
             )}
           </div>

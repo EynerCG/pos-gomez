@@ -697,6 +697,39 @@ class ServerIntegrationTest {
                 .andExpect(jsonPath("$.total.rounded").value(1152800.00))
                 .andExpect(jsonPath("$.total.difference").value(-6.00));
 
+        // Each purchase line keeps the base its price came from (quote, TRM, margin) and, when the price is
+        // changed by hand, who changed it and why: also when read back.
+        mvc.perform(withToken(post("/api/shifts/open"), owner).content("{\"branchId\": \"" + branch + "\", \"openingCash\": 9000000}"))
+                .andExpect(status().isCreated());
+        String body = """
+                {"idempotencyKey": "%s", "branchId": "%s",
+                 "seller": {"documentType": "CC", "documentNumber": "55443322", "name": "Rosa Mina", "dataConsent": true},
+                 "lines": [{"karatId": "%s", "grossWeight": 2 %s}]}""";
+        String atBase = mvc.perform(withToken(post("/api/purchases"), owner)
+                        .content(body.formatted(java.util.UUID.randomUUID(), branch, k18, "")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.lines[0].origin.quoteId").value(quoteId))
+                .andExpect(jsonPath("$.lines[0].origin.rateSource").value("Mercado"))
+                .andExpect(jsonPath("$.lines[0].origin.quoteTrm").value(3437.49))
+                .andExpect(jsonPath("$.lines[0].origin.margin").value(12))
+                .andExpect(jsonPath("$.lines[0].origin.manual").value(false))
+                .andReturn().getResponse().getContentAsString();
+        String rateId = JsonPath.read(atBase, "$.lines[0].origin.rateId");
+        mvc.perform(withToken(post("/api/purchases"), owner)
+                        .content(body.formatted(java.util.UUID.randomUUID(), branch, k18, ", \"pricePerGram\": 260000")))
+                .andExpect(status().is4xxClientError());
+        String manual = mvc.perform(withToken(post("/api/purchases"), owner).content(body.formatted(
+                        java.util.UUID.randomUUID(), branch, k18,
+                        ", \"pricePerGram\": 260000, \"priceReason\": \"Oro con prueba de ley\"")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        mvc.perform(withToken(get("/api/purchases/" + JsonPath.read(manual, "$.id")), owner))
+                .andExpect(jsonPath("$.lines[0].pricePerGram").value(260000))
+                .andExpect(jsonPath("$.lines[0].origin.rateId").value(rateId))
+                .andExpect(jsonPath("$.lines[0].origin.manual").value(true))
+                .andExpect(jsonPath("$.lines[0].origin.adjustmentReason").value("Oro con prueba de ley"))
+                .andExpect(jsonPath("$.lines[0].origin.adjustedBy").isNotEmpty());
+
         // Manual rate: goes on top of the history.
         mvc.perform(withToken(put("/api/gold/rates/" + k18), owner).content("{\"pricePerGram\": 260000.5}"))
                 .andExpect(status().isOk())

@@ -9,7 +9,6 @@ import {
   IconKey,
   IconCashRegister,
   IconChartPie,
-  IconCoins,
   IconFlame,
   IconLogout,
   IconMenu2,
@@ -22,10 +21,10 @@ import {
   IconX,
 } from '@tabler/icons-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { api } from '../api/client'
-import type { MarketCheck } from '../api/types'
 import { useToast } from './toast'
+import { useRefreshMarket } from './market'
 import { useSession } from './session'
 import { gramsInPriceUnit, PRICE_UNITS, useCurrentShift, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
 import { dateTime, money, number, time } from '../lib/format'
@@ -52,7 +51,6 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: 'Análisis y precios',
     items: [
       { to: '/tablero', label: 'Tablero', icon: <IconChartPie size={19} /> },
-      { to: '/base', label: 'Base de compra', icon: <IconCoins size={19} /> },
       { to: '/reportes', label: 'Reportes', icon: <IconReportAnalytics size={19} /> },
     ],
   },
@@ -119,21 +117,7 @@ function MarketRibbon() {
   const missing = (rates.data ?? []).some((r) => !r.rate)
   const expired = (rates.data ?? []).some((r) => r.rate && r.expired)
   const q = quote.data
-  const queries = useQueryClient()
-  const notify = useToast()
-  // Same as "Consultar ahora" in Tarifas, so the owner doesn't have to leave the screen.
-  const refresh = useMutation({
-    mutationFn: () => api<MarketCheck>('POST', '/api/gold/market/refresh'),
-    onSuccess: (check) => {
-      queries.setQueryData(['market'], check)
-      // Show the new quote right away: refetching it from a slow server left the old time on screen for a while.
-      if (check.quote) queries.setQueryData(['quote-latest'], check.quote)
-      queries.invalidateQueries({ queryKey: ['quote-latest'] })
-      queries.invalidateQueries({ queryKey: ['analytics'] })
-      notify(check.quote ? 'Precio del oro actualizado' : (check.problem ?? 'No se pudo consultar el mercado'), check.quote ? 'ok' : 'error')
-    },
-    onError: () => notify('No se pudo consultar el mercado. Intenta de nuevo o regístralo a mano.', 'error'),
-  })
+  const refresh = useRefreshMarket()
 
   let body: ReactNode
   if (quote.isLoading) {
@@ -152,8 +136,8 @@ function MarketRibbon() {
       <span className="text-ink-2">
         Aún no hay cotización registrada.
         {isOwner && (
-          <Link to="/base" className="ml-2 font-semibold text-emerald-ink underline underline-offset-2">
-            Consultarla en Base
+          <Link to="/comprar?panel=nueva-base" className="ml-2 font-semibold text-emerald-ink underline underline-offset-2">
+            Calcular la base
           </Link>
         )}
       </span>
@@ -231,7 +215,7 @@ function MarketRibbon() {
         </span>
       )}
       {!rates.isLoading && !rates.error && (missing || expired) && (
-        <Link to="/base" className="font-semibold text-warn underline-offset-2 hover:underline">
+        <Link to="/comprar?panel=precios" className="font-semibold text-warn underline-offset-2 hover:underline">
           {missing ? '● Falta base' : '● Base vencida'}
         </Link>
       )}
@@ -392,7 +376,12 @@ export default function Shell() {
   return (
     <div className={cx('h-dvh overflow-hidden lg:grid', folded ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[232px_minmax(0,1fr)]')}>
       <a
-        href="#contenido"
+        href={`${location.pathname}${location.search}#contenido`}
+        onClick={(e) => {
+          // Jump without leaving the current screen: the router would read "#contenido" as a new address.
+          e.preventDefault()
+          document.getElementById('contenido')?.focus()
+        }}
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-2 focus:font-semibold focus:text-ink"
       >
         Saltar al contenido

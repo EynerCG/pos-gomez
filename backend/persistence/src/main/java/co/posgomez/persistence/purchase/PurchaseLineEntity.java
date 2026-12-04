@@ -59,6 +59,31 @@ public class PurchaseLineEntity {
     @Column(name = "lot_id", length = 36)
     String lotId;
 
+    // Where the price came from (null before it was recorded).
+    @Column(name = "rate_id", length = 36)
+    String rateId;
+
+    @Column(name = "rate_source", length = 60)
+    String rateSource;
+
+    @Column(name = "quote_id", length = 36)
+    String quoteId;
+
+    @Column(name = "quote_fine_cents")
+    Long quoteFineCents;
+
+    @Column(name = "quote_trm_milli")
+    Long quoteTrmMilli;
+
+    @Column(name = "rate_margin_hundredths")
+    Integer rateMarginHundredths;
+
+    @Column(name = "price_reason", length = 200)
+    String priceReason;
+
+    @Column(name = "price_adjusted_by", length = 36)
+    String priceAdjustedBy;
+
     protected PurchaseLineEntity() {
     }
 }

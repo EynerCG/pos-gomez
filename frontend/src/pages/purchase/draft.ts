@@ -3,7 +3,9 @@
 import type { CurrentRate, DocumentType, GoldType, Settings, WeightUnit } from '../../api/types'
 import { gramsPerUnit } from '../../api/queries'
 import { parseAmount } from '../../lib/format'
+import { parseDecimal } from '../../lib/format'
 import { priceFor, purityOf } from '../../lib/purity'
+import type { BaseSnapshot } from './base'
 
 export interface LineDraft {
   key: string
@@ -15,7 +17,10 @@ export interface LineDraft {
   unit: WeightUnit
   weight: string
   deduction: string
+  /** Price typed by hand; empty = the price of the base. */
   price: string
+  /** Why the price is not the base's: required with a typed price that differs from it. */
+  priceReason: string
   description: string
 }
 
@@ -33,12 +38,14 @@ export interface PurchaseDraft {
   seller: SellerDraft
   lines: LineDraft[]
   purchaseId?: string
+  /** Base the purchase was started with: a newer one is only used after the cashier accepts it. */
+  base?: BaseSnapshot
 }
 
 const newKey = () => crypto.randomUUID()
 
 export function newLine(karatId = '', unit: WeightUnit = 'GRAM'): LineDraft {
-  return { key: newKey(), karatId, purity: '', goldType: 'LOOSE', pieces: '', unit, weight: '', deduction: '', price: '', description: '' }
+  return { key: newKey(), karatId, purity: '', goldType: 'LOOSE', pieces: '', unit, weight: '', deduction: '', price: '', priceReason: '', description: '' }
 }
 
 export function newDraft(karatId = ''): PurchaseDraft {
@@ -75,6 +82,9 @@ function roundRate(price: number, settings: Settings | undefined) {
   return (rounding.mode === 'UP' ? Math.ceil(steps - 1e-9) : Math.floor(steps + 1e-9)) * multiple
 }
 
+/** Field an error belongs to, so it is announced next to it. */
+export type LineField = 'purity' | 'weight' | 'deduction' | 'price' | 'reason'
+
 export interface LineCalc {
   purity: number | null
   grossGrams: number | null
@@ -85,7 +95,20 @@ export interface LineCalc {
   ratePrice: number | null
   price: number | null
   value: number | null
+  /** The price was typed by hand and differs from the base. */
+  manual: boolean
+  /** First problem of the line, which keeps it from being paid. */
   error?: string
+  errorField?: LineField
+  /** Every problem, by field, to show each one next to its field. */
+  errors: Partial<Record<LineField, string>>
+}
+
+/** Why a typed ley is not valid: out of range or not a ley at all. */
+export function purityProblem(text: string) {
+  const n = parseDecimal(text.trim().toUpperCase().replace(/K$/, ''))
+  if (n != null && (n <= 0 || n > 1000)) return 'La ley debe ser mayor que 0 y máximo 1000.'
+  return 'Escribe la ley en milésimas (850), en fracción (0,850) o en kilates (20K).'
 }
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
@@ -101,25 +124,45 @@ export function calcLine(line: LineDraft, rates: CurrentRate[] | undefined, sett
   const price = parseAmount(line.price) ?? ratePrice
   // Validate first and calculate only what is valid: an error never shows negative or impossible weights.
   const discountTyped = line.deduction.trim() !== ''
-  let error: string | undefined
-  if (k.invalid) error = 'Escriba la ley en milésimas (850), en fracción (0,850) o en kilates (20K).'
-  else if (line.weight.trim() && weight == null) error = 'Escribe el peso solo con números.'
-  else if (weight != null && weight <= 0) error = 'El peso debe ser mayor que 0.'
-  else if (discountTyped && parseAmount(line.deduction) == null) error = 'Escribe el descuento solo con números.'
-  else if (discountPercent < 0 || discountPercent >= 100) error = 'El descuento debe ser un porcentaje entre 0 y menos de 100.'
-  else if (line.price.trim() && (parseAmount(line.price) == null || (parseAmount(line.price) ?? 0) <= 0))
-    error = 'El precio por gramo debe ser un número mayor que 0.'
-  const grossGrams = weight == null || error ? null : round(weight * perUnit, 3)
+  const typedPrice = parseAmount(line.price)
+  const manual = line.price.trim() !== '' && typedPrice != null && typedPrice !== ratePrice
+  const errors: Partial<Record<LineField, string>> = {}
+  if (k.invalid) errors.purity = purityProblem(line.purity)
+  if (line.weight.trim() && weight == null) errors.weight = 'Escribe el peso solo con números.'
+  else if (weight != null && weight <= 0) errors.weight = 'El peso debe ser mayor que 0.'
+  if (discountTyped && parseAmount(line.deduction) == null) errors.deduction = 'Escribe el descuento solo con números.'
+  else if (discountPercent < 0 || discountPercent >= 100) errors.deduction = 'El descuento debe ser un porcentaje entre 0 y menos de 100.'
+  if (line.price.trim() && (typedPrice == null || typedPrice <= 0)) errors.price = 'El precio por gramo debe ser un número mayor que 0.'
+  const invalid = Object.keys(errors).length > 0
+  const grossGrams = weight == null || invalid ? null : round(weight * perUnit, 3)
   /** Discount as a percentage of the gross weight, rounded like the server does. */
   const deductionGrams = grossGrams == null ? null : round((grossGrams * discountPercent) / 100, 3)
   let netGrams = grossGrams == null || deductionGrams == null ? null : round(grossGrams - deductionGrams, 3)
   if (netGrams != null && netGrams <= 0) {
-    error = 'El peso neto queda en 0: revisa el peso y el descuento.'
+    errors.deduction = 'El peso neto queda en 0: revisa el peso y el descuento.'
     netGrams = null
   }
   const fineGrams = netGrams == null || k.purity == null ? null : round((netGrams * k.purity) / 1000, 3)
-  const value = netGrams == null || price == null || k.purity == null || error ? null : round(netGrams * price, 2)
-  return { purity: k.purity, discountPercent, grossGrams, deductionGrams, netGrams, fineGrams, ratePrice, price, value, error }
+  const value = netGrams == null || price == null || k.purity == null || Object.keys(errors).length ? null : round(netGrams * price, 2)
+  // The reason does not hide the amounts: it only keeps the purchase from being paid.
+  if (manual && !line.priceReason.trim()) errors.reason = 'Escribe el motivo del precio manual.'
+  const order: LineField[] = ['purity', 'weight', 'deduction', 'price', 'reason']
+  const errorField = order.find((f) => errors[f])
+  return {
+    purity: k.purity,
+    discountPercent: errors.deduction ? 0 : discountPercent,
+    grossGrams,
+    deductionGrams,
+    netGrams,
+    fineGrams,
+    ratePrice,
+    price,
+    value,
+    manual,
+    error: errorField && errors[errorField],
+    errorField,
+    errors,
+  }
 }
 
 /** Total rounding of the settings (none, down or up to a multiple), like the server does. */
@@ -140,6 +183,7 @@ export function loadDrafts(): PurchaseDraft[] {
     // Drafts saved before the gold types changed may carry a type that no longer exists.
     for (const d of drafts) for (const l of d.lines ?? []) if (l.goldType !== 'SMELTED') l.goldType = 'LOOSE'
     for (const d of drafts) for (const l of d.lines ?? []) l.purity ??= ''
+    for (const d of drafts) for (const l of d.lines ?? []) l.priceReason ??= ''
     return drafts.length ? drafts : [newDraft()]
   } catch {
     return [newDraft()]

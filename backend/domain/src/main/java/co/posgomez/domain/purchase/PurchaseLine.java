@@ -29,10 +29,13 @@ import java.util.UUID;
  *                          stored in grams
  * @param unitGrams         grams in one {@code weightUnit} when buying, frozen so the receipt does not change if the
  *                          equivalences are changed later
+ * @param origin            base, quote and margin the price came from, and who changed it by hand and why; null in
+ *                          lines bought before it was recorded
  */
 public record PurchaseLine(UUID id, String description, GoldType goldType, Integer pieces, UUID karatId,
                            String karatCode, Purity purity, Grams grossGrams, BigDecimal deductionGrams,
-                           Money ratePricePerGram, Money pricePerGram, WeightUnit weightUnit, BigDecimal unitGrams) {
+                           Money ratePricePerGram, Money pricePerGram, WeightUnit weightUnit, BigDecimal unitGrams,
+                           PriceOrigin origin) {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -89,7 +92,17 @@ public record PurchaseLine(UUID id, String description, GoldType goldType, Integ
                                       String karatCode, Purity purity, Grams gross, BigDecimal deduction, Money ratePrice,
                                       Money agreedPrice, WeightUnit unit, BigDecimal unitGrams) {
         return new PurchaseLine(Ids.next(), description, goldType, pieces, karatId, karatCode, purity, gross, deduction,
-                ratePrice, agreedPrice == null ? ratePrice : agreedPrice, unit, unitGrams);
+                ratePrice, agreedPrice == null ? ratePrice : agreedPrice, unit, unitGrams, null);
+    }
+
+    public PurchaseLine withOrigin(PriceOrigin priceOrigin) {
+        return new PurchaseLine(id, description, goldType, pieces, karatId, karatCode, purity, grossGrams, deductionGrams,
+                ratePricePerGram, pricePerGram, weightUnit, unitGrams, priceOrigin);
+    }
+
+    /** True when the agreed price is not the one of the base. */
+    public boolean priceAdjusted() {
+        return pricePerGram.amount().compareTo(ratePricePerGram.amount()) != 0;
     }
 
     /** Gross weight in the unit it was entered in (castellanos, tomines…), 3 decimals. */

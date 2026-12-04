@@ -12,6 +12,7 @@ import co.posgomez.domain.common.WeightUnit;
 import co.posgomez.domain.gold.Price;
 import co.posgomez.domain.ledger.LedgerMovement;
 import co.posgomez.domain.purchase.Purchase;
+import co.posgomez.domain.purchase.PriceOrigin;
 import co.posgomez.domain.purchase.PurchaseLine;
 import co.posgomez.domain.purchase.Seller;
 import org.springframework.context.annotation.Bean;
@@ -25,7 +26,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static co.posgomez.persistence.Columns.fromHundredths;
+import static co.posgomez.persistence.Columns.fromThousandths;
+import static co.posgomez.persistence.Columns.hundredths;
 import static co.posgomez.persistence.Columns.instant;
+import static co.posgomez.persistence.Columns.thousandths;
 import static co.posgomez.persistence.Columns.millis;
 import static co.posgomez.persistence.Columns.text;
 import static co.posgomez.persistence.Columns.uuid;
@@ -332,6 +337,17 @@ public class PurchaseRepositories {
         e.deductionMg = l.deductionGrams().movePointRight(3).longValueExact();
         e.ratePriceCents = l.ratePricePerGram().cents();
         e.priceCents = l.pricePerGram().cents();
+        PriceOrigin o = l.origin();
+        if (o != null) {
+            e.rateId = text(o.rateId());
+            e.rateSource = o.rateSource();
+            e.quoteId = text(o.quoteId());
+            e.quoteFineCents = o.quoteFineGramPrice() == null ? null : o.quoteFineGramPrice().cents();
+            e.quoteTrmMilli = o.quoteTrm() == null ? null : thousandths(o.quoteTrm());
+            e.rateMarginHundredths = o.margin() == null ? null : hundredths(o.margin());
+            e.priceReason = o.adjustmentReason();
+            e.priceAdjustedBy = text(o.adjustedBy());
+        }
         return e;
     }
 
@@ -351,7 +367,12 @@ public class PurchaseRepositories {
                 Grams.fromMilligrams(l.grossMg), BigDecimal.valueOf(l.deductionMg, 3).setScale(3, RoundingMode.UNNECESSARY),
                 Money.fromCents(l.ratePriceCents), Money.fromCents(l.priceCents), WeightUnit.valueOf(l.weightUnit),
                 WeightUnit.valueOf(l.weightUnit) == WeightUnit.TROY_OUNCE ? WeightEquivalences.TROY_OUNCE_GRAMS
-                        : Grams.fromMilligrams(l.unitMg).value());
+                        : Grams.fromMilligrams(l.unitMg).value(),
+                l.rateId == null ? null : new PriceOrigin(uuid(l.rateId), l.rateSource, uuid(l.quoteId),
+                        l.quoteFineCents == null ? null : Money.fromCents(l.quoteFineCents),
+                        l.quoteTrmMilli == null ? null : fromThousandths(l.quoteTrmMilli),
+                        l.rateMarginHundredths == null ? null : fromHundredths(l.rateMarginHundredths),
+                        l.priceReason, uuid(l.priceAdjustedBy)));
     }
 
     static Shift shift(ShiftEntity e) {

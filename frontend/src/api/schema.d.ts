@@ -1501,6 +1501,8 @@ export interface components {
             /** @description Discount as a percentage of the gross weight; replaces deductionWeight */
             deductionPercent?: number;
             pricePerGram?: number;
+            /** @description Why pricePerGram is not the base's; required when it is not */
+            priceReason?: string;
             /** @enum {string} */
             goldType?: "LOOSE" | "SMELTED";
             /** Format: int32 */
@@ -1552,6 +1554,22 @@ export interface components {
             weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
             grossInUnit?: number;
             unitGrams?: number;
+            origin?: components["schemas"]["OriginView"] | null;
+        };
+        /** @description Base the price came from; null in purchases made before it was recorded */
+        OriginView: {
+            /** Format: uuid */
+            rateId?: string;
+            rateSource?: string;
+            /** Format: uuid */
+            quoteId?: string;
+            quoteFineGramPrice?: number;
+            quoteTrm?: number;
+            margin?: number;
+            manual?: boolean;
+            adjustmentReason?: string;
+            /** Format: uuid */
+            adjustedBy?: string;
         };
         PurchaseView: {
             /** Format: uuid */

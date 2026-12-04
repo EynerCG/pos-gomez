@@ -1,6 +1,6 @@
 // Small building blocks with the "esmeralda y oro" identity.
 import { cloneElement, isValidElement, useEffect, useId, useState } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
 import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ')
@@ -81,7 +81,7 @@ const inputStyle =
   'focus:border-gold focus:ring-2 focus:ring-gold/25 transition ' +
   'aria-[invalid=true]:border-danger aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger/15'
 
-export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
   return <input {...rest} className={cx(inputStyle, className)} />
 }
 
@@ -180,7 +180,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'rounded-md px-3 h-8 text-sm font-semibold transition',
+            'rounded-md px-3 h-8 pointer-coarse:h-11 text-sm font-semibold transition',
             value === o.value ? 'bg-gold-soft text-gold-ink shadow-[inset_0_0_0_1px_var(--c-gold)]' : 'text-ink-2 hover:text-ink',
           )}
         >
