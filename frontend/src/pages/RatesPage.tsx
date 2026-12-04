@@ -228,8 +228,8 @@ function History({ onClose }: { onClose: () => void }) {
                     <tr key={r.id}>
                       <td className="px-5 py-2.5 text-ink-2 whitespace-nowrap">{dateTime(r.effectiveFrom)}</td>
                       <td className="px-3 py-2.5 text-xs text-ink-3">
-                        {r.source}
-                        {r.margin != null && ` · margen ${number(r.margin, 2)} %`}
+                        {r.source?.startsWith('Manual') ? 'Manual' : r.source?.startsWith('Autom') ? 'Automática' : r.source}
+                        {r.margin != null && ` · margen ${number(r.margin, 1)} %`}
                       </td>
                       <td className="num px-3 py-2.5 text-right font-semibold text-gold-ink">{money(now)}</td>
                       <td className={diff == null || diff === 0 ? 'num px-5 py-2.5 text-right text-ink-3' : diff > 0 ? 'num px-5 py-2.5 text-right text-ok' : 'num px-5 py-2.5 text-right text-danger'}>
@@ -356,6 +356,8 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
     },
   })
   const row = (karatId?: string) => rates.data?.find((r) => r.karatId === karatId)
+  // Margin the current base was calculated with, so a different default margin does not surprise the owner.
+  const currentMargin = rates.data?.find((r) => r.rate?.margin != null)?.rate?.margin
   const next = [...(preview.data ?? [])].sort((a, b) => (row(b.karatId)?.purityThousandths ?? 0) - (row(a.karatId)?.purityThousandths ?? 0))
   const top = next[0]
   const topNow = row(top?.karatId)?.rate?.pricePerGram?.rounded
@@ -368,7 +370,10 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
         <CardHeader title="Calcular nueva base" />
         <div className="flex flex-col gap-3 px-5 pb-5">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-semibold text-ink-2">Margen de compra</span>
+            <span className="text-sm font-semibold text-ink-2">
+              Margen de compra
+              {currentMargin != null && <span className="block text-xs font-normal text-ink-3">Vigente: {number(currentMargin, 1)} %</span>}
+            </span>
             <div className="w-32">
               <Input inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} placeholder={`${number(settings.data?.buyMargin, 1)} %`} aria-label="Margen de compra (%)" className="num w-full text-right" />
             </div>
@@ -485,7 +490,7 @@ export default function RatesPage() {
       {rates.isLoading ? (
         <Loading />
       ) : (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <CurrentPrices onHistory={() => setHistory(true)} />
           <div className="flex flex-col gap-5">
             <ReferenceCard quote={quote.data} />
