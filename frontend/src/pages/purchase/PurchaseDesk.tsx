@@ -237,7 +237,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
-        <Field label="Nombre completo">
+        <Field label="Nombre completo" error={!s.sellerId && /\d/.test(s.name) ? 'El nombre solo puede tener letras, sin números.' : null}>
           <Input value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
         </Field>
         <Field label="Celular" error={!s.sellerId && (tried || s.phone.replace(/\D/g, '').length >= 10) ? phoneProblem(s.phone) : null}>

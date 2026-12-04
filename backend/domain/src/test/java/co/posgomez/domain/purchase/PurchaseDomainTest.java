@@ -76,6 +76,10 @@ class PurchaseDomainTest {
                 new BigDecimal("1"), Money.cop("1000"), null)).isInstanceOf(BusinessRuleException.class);
         assertThatThrownBy(() -> Purchase.create(Ids.next(), "C1-1", branch, null, Ids.next(), Ids.next(), List.of(),
                 Rounding.NONE, false, null, NOW)).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(() -> Seller.create(Seller.DocumentType.CC, "1020304050", "2o303002", "", true, NOW))
+                .isInstanceOf(BusinessRuleException.class);
+        assertThat(Seller.create(Seller.DocumentType.CC, "1020304050", "María José O'Neil-Peña", "", true, NOW).name())
+                .isEqualTo("María José O'Neil-Peña");
         assertThatThrownBy(() -> Seller.create(Seller.DocumentType.CC, "1.2", "Ana", "", true, NOW))
                 .isInstanceOf(BusinessRuleException.class);
         assertThat(Seller.create(Seller.DocumentType.CC, " 1.020.304.050 ", "Ana", null, true, NOW).documentNumber())

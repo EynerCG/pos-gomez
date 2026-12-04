@@ -67,7 +67,18 @@ public record Seller(UUID id, DocumentType documentType, String documentNumber, 
 
     /** New name and phone; the document and the merge do not change. */
     public Seller withContact(String newName, String newPhone) {
+        requireProperName(newName);
         return new Seller(id, documentType, documentNumber, newName, newPhone, dataConsent, createdAt, mergedInto);
+    }
+
+    /**
+     * A person's name: letters only (accents, spaces, apostrophes and hyphens allowed), at least 2 letters.
+     * Checked only when a name is written, so sellers saved before this rule still load.
+     */
+    static void requireProperName(String name) {
+        if (name == null || !name.strip().matches("[\\p{L}][\\p{L} '.\\-]*[\\p{L}.]")) {
+            throw new BusinessRuleException("El nombre del vendedor solo puede tener letras, sin números");
+        }
     }
 
     public static String normalize(String documentNumber) {
@@ -76,6 +87,7 @@ public record Seller(UUID id, DocumentType documentType, String documentNumber, 
 
     public static Seller create(DocumentType type, String number, String name, String phone, boolean dataConsent,
                                 Instant now) {
+        requireProperName(name);
         return new Seller(Ids.next(), type, number, name, phone, dataConsent, now);
     }
 }

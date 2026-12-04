@@ -232,7 +232,7 @@ function AssayForm({ lot }: { lot: Lot }) {
         <IconFlask size={18} className="text-emerald-ink" /> Ensayo (opcional)
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Ley (milésimas)" error={purity && problem ? problem : null}>
+        <Field label="Ley" error={purity && problem ? problem : null}>
           <Input inputMode="numeric" value={purity} onChange={(e) => setPurity(e.target.value)} className="num" placeholder="750" />
         </Field>
         <Field label="Laboratorio o fundidora">
@@ -395,7 +395,12 @@ function Traceability({ lot }: { lot: Lot }) {
     })),
   })
   const byPurchase = new Map(purchaseIds.map((id, i) => [id, receipts[i]?.data]))
-  const code = (karatId?: string) => rates.data?.find((r) => r.karatId === karatId)?.code ?? '—'
+  // A purity between karats (an assay, 970) is shown as its number, not as the nearest karat.
+  const code = (karatId?: string, purity?: number) => {
+    const rate = rates.data?.find((r) => r.karatId === karatId)
+    if (purity != null && rate?.purityThousandths !== purity) return String(purity)
+    return rate?.code ?? '—'
+  }
   return (
     <div className="overflow-x-auto rounded-xl border border-line">
       <table className="w-full text-sm whitespace-nowrap">
@@ -422,7 +427,7 @@ function Traceability({ lot }: { lot: Lot }) {
                   <div>{r?.seller?.name ?? '…'}</div>
                   <div className="text-xs text-ink-3">{r?.seller ? `${r.seller.documentType} ${r.seller.documentNumber}` : ''}</div>
                 </td>
-                <td className="px-3 py-2 font-bold">{code(i.karatId)}</td>
+                <td className="px-3 py-2 font-bold">{code(i.karatId, i.purityThousandths)}</td>
                 <td className="num px-3 py-2 text-right">{grams(i.netGrams)}</td>
                 <td className="num px-3 py-2 text-right text-gold-ink">{grams(i.fineGrams)}</td>
                 <td className="num px-3 py-2 text-right">{money(i.cost)}</td>
