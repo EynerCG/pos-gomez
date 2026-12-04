@@ -86,7 +86,15 @@ class SmeltingController {
     @PostMapping("/lots/{id}/smelt")
     @Transactional
     LotView smelt(Scope who, @PathVariable UUID id, @Valid @RequestBody SmeltBody body) {
-        return LotView.of(smelting.recordSmelting(who, id, new Grams(body.grainGrams())));
+        return LotView.of(smelting.recordSmelting(who, id, new Grams(body.grainGrams()),
+                Boolean.TRUE.equals(body.confirmHighLoss())));
+    }
+
+    @PostMapping("/lots/{id}/grain")
+    @Transactional
+    LotView correctGrain(Scope who, @PathVariable UUID id, @Valid @RequestBody GrainCorrectionBody body) {
+        return LotView.of(smelting.correctGrain(who, id, new Grams(body.grainGrams()), body.reason(),
+                Boolean.TRUE.equals(body.confirmHighLoss())));
     }
 
     @PostMapping("/lots/{id}/assay")
@@ -107,7 +115,12 @@ class SmeltingController {
     record NewLot(UUID branchId, @NotEmpty List<UUID> purchaseLineIds, String notes) {
     }
 
-    record SmeltBody(@NotNull @Positive BigDecimal grainGrams) {
+    /** @param confirmHighLoss true when the person checked a weight that gives a loss above 10 % */
+    record SmeltBody(@NotNull @Positive BigDecimal grainGrams, Boolean confirmHighLoss) {
+    }
+
+    record GrainCorrectionBody(@NotNull @Positive BigDecimal grainGrams, @NotBlank String reason,
+                               Boolean confirmHighLoss) {
     }
 
     record CancelBody(@NotBlank String reason) {

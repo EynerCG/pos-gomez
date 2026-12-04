@@ -53,6 +53,26 @@ class SmeltingLotTest {
     }
 
     @Test
+    void aVeryHighLossMustBeConfirmedAndTheGrainCanBeCorrected() {
+        SmeltingLot lot = SmeltingLot.create("L1", Ids.next(), null, List.of(input("89", "86.330", "27723500")), null,
+                null, NOW);
+        // 2.670 g out of 89 g is a 97 % loss: almost surely a typing mistake.
+        assertThatThrownBy(() -> lot.smelted(Grams.of("2.670"), NOW))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("97 %");
+        SmeltingLot smelted = lot.smelted(Grams.of("2.670"), NOW, true);
+        // The fine gold can never be more than the grain that came out.
+        assertThat(smelted.fineGrams()).isEqualTo(Grams.of("2.670"));
+
+        SmeltingLot corrected = smelted.grainCorrected(Grams.of("86.700"), false);
+        assertThat(corrected.lossPercent()).isEqualByComparingTo("2.58");
+        assertThat(corrected.fineGrams()).isEqualTo(Grams.of("86.330"));
+        assertThat(corrected.smeltedAt()).isEqualTo(smelted.smeltedAt());
+        assertThatThrownBy(() -> lot.grainCorrected(Grams.of("80"), false)).isInstanceOf(BusinessRuleException.class);
+        SmeltingLot assayed = corrected.assayed(new Purity(970), null);
+        assertThatThrownBy(() -> assayed.grainCorrected(Grams.of("80"), false)).isInstanceOf(BusinessRuleException.class);
+    }
+
+    @Test
     void aLotCanBeCancelledOnlyBeforeSmelting() {
         SmeltingLot lot = SmeltingLot.create("L1", Ids.next(), null, List.of(input("5", "3.75", "1000")), null, null, NOW);
         assertThatThrownBy(() -> lot.cancelled(" ", null, NOW)).isInstanceOf(BusinessRuleException.class);

@@ -30,6 +30,9 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
+    /** Crucible loss (%) above which the grain weight must be confirmed: a real melt rarely loses this much. */
+    public static final BigDecimal SUSPICIOUS_LOSS = BigDecimal.TEN;
+
     public enum Status {
         IN_CRUCIBLE,
         SMELTED,
@@ -145,12 +148,16 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
         return grainGrams != null && lossPercent().compareTo(tolerance) > 0;
     }
 
-    /** Real fine grams once assayed (grain × assayed purity); otherwise the estimate. */
+    /**
+     * Real fine grams once assayed (grain × assayed purity); otherwise the estimate, which can never be more than the
+     * grain that came out of the crucible.
+     */
     public Grams fineGrams() {
         if (grainGrams != null && assayedPurity != null) {
             return new Grams(grainGrams.value().multiply(assayedPurity.factor(), MathContext.DECIMAL64));
         }
-        return estimatedFineGrams();
+        Grams estimate = estimatedFineGrams();
+        return grainGrams != null && grainGrams.value().compareTo(estimate.value()) < 0 ? grainGrams : estimate;
     }
 
     /** Amount received minus the cost. Null until sold. */
@@ -161,14 +168,42 @@ public record SmeltingLot(UUID id, String number, UUID branchId, UUID stationId,
     // ---------- Steps ----------
 
     public SmeltingLot smelted(Grams grain, Instant at) {
+        return smelted(grain, at, false);
+    }
+
+    /**
+     * @param confirmHighLoss the person checked the scale: a loss above {@link #SUSPICIOUS_LOSS} % is almost always a
+     *                        typing mistake, so it is only accepted when confirmed
+     */
+    public SmeltingLot smelted(Grams grain, Instant at, boolean confirmHighLoss) {
         if (status != Status.IN_CRUCIBLE) {
             throw new BusinessRuleException("El lote " + number + " ya se fundió");
         }
-        if (grain.value().compareTo(inputNetGrams().value()) > 0) {
-            throw new BusinessRuleException("La granalla no puede pesar más de lo que entró al crisol");
-        }
+        checkGrain(grain, confirmHighLoss);
         return new SmeltingLot(id, number, branchId, stationId, inputs, Status.SMELTED, createdBy, createdAt, grain, at,
                 null, null, null, notes, null);
+    }
+
+    /** Fixes a grain weight typed wrong, only while the lot is smelted and not yet assayed or sold. */
+    public SmeltingLot grainCorrected(Grams grain, boolean confirmHighLoss) {
+        if (status != Status.SMELTED) {
+            throw new BusinessRuleException("Solo se corrige el grano de un lote fundido, antes del ensayo y la venta");
+        }
+        checkGrain(grain, confirmHighLoss);
+        return new SmeltingLot(id, number, branchId, stationId, inputs, Status.SMELTED, createdBy, createdAt, grain,
+                smeltedAt, null, null, null, notes, null);
+    }
+
+    private void checkGrain(Grams grain, boolean confirmHighLoss) {
+        BigDecimal in = inputNetGrams().value();
+        if (grain.value().compareTo(in) > 0) {
+            throw new BusinessRuleException("La granalla no puede pesar más de lo que entró al crisol");
+        }
+        BigDecimal loss = in.subtract(grain.value()).multiply(HUNDRED).divide(in, 2, RoundingMode.HALF_UP);
+        if (loss.compareTo(SUSPICIOUS_LOSS) > 0 && !confirmHighLoss) {
+            throw new BusinessRuleException("La merma sería de " + loss.stripTrailingZeros().toPlainString()
+                    + " %. Revisa el peso del grano; si está bien, confírmalo");
+        }
     }
 
     public SmeltingLot assayed(Purity purity, String source) {

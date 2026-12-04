@@ -159,43 +159,75 @@ function BuildLot({ branchId }: { branchId?: string }) {
 
 // ---------- Steps of a lot ----------
 
-function SmeltForm({ lot }: { lot: Lot }) {
+/** Above this loss (%) the weight must be confirmed: a real melt rarely loses this much (same rule as the server). */
+const SUSPICIOUS_LOSS = 10
+
+/**
+ * Weighs the grain of a lot: the first time it is smelted, or to fix a weight typed wrong (only the owner, with a
+ * reason, before the assay and the sale).
+ */
+function GrainForm({ lot, correcting }: { lot: Lot; correcting?: boolean }) {
   const [grain, setGrain] = useState('')
+  const [reason, setReason] = useState('')
+  const [checked, setChecked] = useState(false)
   const notify = useToast()
   const refresh = useRefreshSmelting()
   const problem = amountError(grain, 'decimal')
   const value = problem ? null : parseDecimal(grain)
   const loss = value != null && lot.inputGrams ? ((lot.inputGrams - value) / lot.inputGrams) * 100 : null
-  const smelt = useMutation({
-    mutationFn: () => api<Lot>('POST', `/api/smelting/lots/${lot.id}/smelt`, { body: { grainGrams: value } }),
+  const high = loss != null && loss > SUSPICIOUS_LOSS
+  const save = useMutation({
+    mutationFn: () =>
+      correcting
+        ? api<Lot>('POST', `/api/smelting/lots/${lot.id}/grain`, { body: { grainGrams: value, reason: reason.trim(), confirmHighLoss: high && checked } })
+        : api<Lot>('POST', `/api/smelting/lots/${lot.id}/smelt`, { body: { grainGrams: value, confirmHighLoss: high && checked } }),
     onSuccess: (l) => {
-      notify(`Fundido: merma ${number(l.lossPercent)} %`, l.lossAboveTolerance ? 'error' : 'ok')
+      notify(`${correcting ? 'Grano corregido' : 'Fundido'}: merma ${number(l.lossPercent)} %`, l.lossAboveTolerance ? 'error' : 'ok')
+      setGrain('')
+      setReason('')
+      setChecked(false)
       refresh()
     },
   })
+  const blocked = !!problem || (loss != null && loss < 0) || (high && !checked) || (!!correcting && !reason.trim())
   return (
     <form
       className="flex flex-col gap-3"
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (!problem) smelt.mutate()
+        if (!blocked) save.mutate()
       }}
     >
       <div className="font-bold flex items-center gap-2">
-        <IconScale size={18} className="text-emerald-ink" /> Pesar el grano
+        <IconScale size={18} className="text-emerald-ink" /> {correcting ? 'Corregir el peso del grano' : 'Pesar el grano'}
       </div>
-      <Field label="Peso del grano o barra (g)" error={grain && problem ? problem : null} hint={`Entraron ${grams(lot.inputGrams)}`}>
+      <Field
+        label="Peso del grano o barra (g)"
+        error={grain && problem ? problem : null}
+        hint={correcting ? `Entraron ${grams(lot.inputGrams)} · registrado ${grams(lot.grainGrams)}` : `Entraron ${grams(lot.inputGrams)}`}
+      >
         <Input inputMode="decimal" value={grain} onChange={(e) => setGrain(e.target.value)} className="num" placeholder="0,000" />
       </Field>
       {loss != null && (
-        <div className={cx('rounded-lg px-3 py-2 text-sm font-semibold', loss < 0 ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-2')}>
+        <div className={cx('rounded-lg px-3 py-2 text-sm font-semibold', loss < 0 ? 'bg-danger-soft text-danger' : high ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-ink-2')}>
           {loss < 0 ? 'El grano pesa más de lo que entró: revisa el peso.' : `Merma ${number(loss)} % (${grams((lot.inputGrams ?? 0) - (value ?? 0))})`}
+          {high && (
+            <label className="mt-2 flex items-start gap-2 font-normal">
+              <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 size-4 accent-[var(--c-gold)]" />
+              <span>Es una merma muy alta. Revisé la báscula y el peso es correcto.</span>
+            </label>
+          )}
         </div>
       )}
-      <ErrorNote error={smelt.error} />
-      <Button type="submit" variant="primary" busy={smelt.isPending} disabled={!!problem}>
-        Registrar fundición
+      {correcting && (
+        <Field label="Motivo">
+          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Se escribió mal el peso" />
+        </Field>
+      )}
+      <ErrorNote error={save.error} />
+      <Button type="submit" variant="primary" busy={save.isPending} disabled={blocked}>
+        {correcting ? 'Guardar corrección' : 'Registrar fundición'}
       </Button>
     </form>
   )
@@ -457,6 +489,7 @@ function Progress({ status }: { status: Status }) {
 
 function LotDetail({ lot }: { lot: Lot }) {
   const status = lot.status ?? 'IN_CRUCIBLE'
+  const { isOwner } = useSession()
   return (
     <div className="grid gap-5 border-t border-line bg-surface-2/40 px-5 py-5 2xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4 min-w-0">
@@ -495,12 +528,13 @@ function LotDetail({ lot }: { lot: Lot }) {
       <div className="flex flex-col gap-4">
         {status === 'IN_CRUCIBLE' && (
           <>
-            <SmeltForm lot={lot} />
+            <GrainForm lot={lot} />
             <CancelLot lot={lot} />
           </>
         )}
         {status === 'SMELTED' && (
           <>
+            {isOwner && <GrainForm lot={lot} correcting />}
             <AssayForm lot={lot} />
             <SellForm lot={lot} />
           </>

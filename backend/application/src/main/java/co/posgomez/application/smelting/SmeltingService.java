@@ -122,8 +122,29 @@ public class SmeltingService {
     }
 
     public LotView recordSmelting(Scope who, UUID lotId, Grams grain) {
-        SmeltingLot lot = lot(who, lotId).smelted(grain, clock.instant());
+        return recordSmelting(who, lotId, grain, false);
+    }
+
+    /** @param confirmHighLoss the person checked a grain weight that gives a very high loss */
+    public LotView recordSmelting(Scope who, UUID lotId, Grams grain, boolean confirmHighLoss) {
+        SmeltingLot lot = lot(who, lotId).smelted(grain, clock.instant(), confirmHighLoss);
         save(who, lot, "SMELT_LOT", "Granalla " + grain.value() + " g, merma " + lot.lossPercent() + " %");
+        return view(lot);
+    }
+
+    /**
+     * Fixes a grain weight typed wrong, before the assay and the sale. Only who authorizes exceptions, with a reason
+     * that stays in the audit next to the old and the new weight.
+     */
+    public LotView correctGrain(Scope who, UUID lotId, Grams grain, String reason, boolean confirmHighLoss) {
+        who.require(Permission.AUTHORIZE_EXCEPTIONS);
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessRuleException("Escribe por qué se corrige el peso del grano");
+        }
+        SmeltingLot before = lot(who, lotId);
+        SmeltingLot lot = before.grainCorrected(grain, confirmHighLoss);
+        save(who, lot, "CORRECT_GRAIN", "Granalla de " + before.grainGrams().value() + " g a " + grain.value()
+                + " g, merma " + before.lossPercent() + " % a " + lot.lossPercent() + " %. Motivo: " + reason.strip());
         return view(lot);
     }
 
