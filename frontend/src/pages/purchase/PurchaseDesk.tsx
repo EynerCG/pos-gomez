@@ -118,12 +118,14 @@ function LineEditor({
           <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
             <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
           </Field>
-          <Field label="Precio por gramo" hint={rate?.rate ? `Base ${money(calc.ratePrice)}` : 'Sin base'}>
-            <Input inputMode="decimal" placeholder={calc.ratePrice != null ? String(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
+          <Field label="Precio por gramo" hint={!rate?.rate ? 'Sin base' : line.price.trim() ? `Base ${money(calc.ratePrice)}` : undefined}>
+            <Input inputMode="decimal" placeholder={calc.ratePrice != null ? number(calc.ratePrice, 0) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
           </Field>
-          <Field label="Descripción">
-            <Input placeholder="Opcional" value={line.description} onChange={(e) => onChange({ description: e.target.value })} />
-          </Field>
+          <div className="col-span-2">
+            <Field label="Descripción">
+              <Input placeholder="Opcional" value={line.description} onChange={(e) => onChange({ description: e.target.value })} />
+            </Field>
+          </div>
         </div>
       </div>
       </div>
@@ -208,6 +210,8 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
             className="num"
           />
         </Field>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_200px]">
         <Field label="Nombre completo">
           <Input value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
         </Field>
@@ -226,7 +230,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
   )
 }
 
-function Summary({ draft, rates, onPay, paying }: { draft: PurchaseDraft; rates: CurrentRate[]; onPay: () => void; paying: boolean }) {
+function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; rates: CurrentRate[]; onPay: () => void; paying: boolean; cash?: number }) {
   const { data: settings } = useSettings()
   const calcs = draft.lines.map((l) => ({ line: l, calc: calcLine(l, rates, settings) }))
   const ready = calcs.filter((c) => c.calc.value != null)
@@ -268,6 +272,11 @@ function Summary({ draft, rates, onPay, paying }: { draft: PurchaseDraft; rates:
           <div className="num mt-1 text-[32px] font-semibold leading-none text-white">{money(total)}</div>
           {Math.abs(total - exact) >= 0.5 && <div className="num mt-1.5 text-xs text-nav-ink-2">Exacto {money(exact)}</div>}
         </div>
+        {cash != null && total > cash && (
+          <div className="mt-4 rounded-lg bg-warn-soft px-3 py-2 text-sm font-semibold text-warn" role="alert">
+            En caja hay {money(cash)}: faltan {money(total - cash)} para pagar esta compra.
+          </div>
+        )}
         <Button variant="gold" className="mt-4 h-12 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length} title="Atajo: Ctrl + Enter">
           Pagar y registrar
         </Button>
@@ -484,7 +493,7 @@ export default function PurchaseDesk() {
                 </button>
                 <ErrorNote error={pay.error} />
               </div>
-              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} paying={pay.isPending} />
+              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} paying={pay.isPending} cash={shift.data?.expectedCash ?? undefined} />
             </div>
           )}
         </>
