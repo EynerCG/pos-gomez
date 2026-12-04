@@ -10,7 +10,7 @@ import type { MarketCheck, Rate, ReferenceQuote } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
 import { amountError, dateTime, money, number, parseDecimal } from '../lib/format'
-import { Badge, Button, Card, CardHeader, ErrorNote, Input, Loading, PageHeader, Segmented, Select } from '../ui/kit'
+import { Badge, Button, Card, CardHeader, cx, ErrorNote, Input, Loading, PageHeader, Segmented, Select } from '../ui/kit'
 
 import { priceFor, purityOf } from '../lib/purity'
 
@@ -363,8 +363,24 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
   const risky = highMargin || bigJump
   const [confirming, setConfirming] = useState(false)
   useEffect(() => setConfirming(false), [margin, price, source])
-  const nowFine =
-    topNow != null && topPurity && currentMargin != null ? Math.round(topNow / ((topPurity / 1000) * (1 - currentMargin / 100)) / 100) * 100 : null
+  // Gold price the current base was calculated with, recovered from its 24K price and margin.
+  const nowFine = topNow != null && topPurity && currentMargin != null ? topNow / ((topPurity / 1000) * (1 - currentMargin / 100)) : null
+  // What a gram is worth at today's gold price, so the gain of both bases is measured the same way.
+  const worth = newFine != null && topPurity ? (newFine * topPurity) / 1000 : null
+  const gainNow = worth != null && topNow != null ? worth - topNow : null
+  const gainNew = worth != null && topNew != null ? worth - topNew : null
+  const pct = (a: number, b: number) => number(Math.abs(a / b - 1) * 100, 1)
+  const reasons: string[] = []
+  if (nowFine != null && newFine != null && Math.abs(newFine / nowFine - 1) >= 0.001)
+    reasons.push(`el oro ${newFine > nowFine ? 'subió' : 'bajó'} ${pct(newFine, nowFine)} %`)
+  if (currentMargin != null && usedMargin != null && Math.abs(usedMargin - currentMargin) >= 0.05)
+    reasons.push(`${usedMargin < currentMargin ? 'bajaste' : 'subiste'} el margen de ${number(currentMargin, 1)} % a ${number(usedMargin, 1)} %`)
+  const why =
+    change == null || !topNow
+      ? null
+      : change === 0
+        ? 'Pagarás lo mismo por gramo.'
+        : `Pagarás ${pct(topNew!, topNow)} % ${change > 0 ? 'más' : 'menos'} por gramo${reasons.length ? `: ${reasons.join(' y ')}` : ''}.`
 
   return (
     <div id="calcular-base" ref={box}>
@@ -409,39 +425,21 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
           )}
           {farFromQuote && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Revisa el valor: la última cotización fue {money(reference)} por gramo fino.</p>}
           <ErrorNote error={preview.error ?? apply.error} />
-          <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
-            {newFine != null && (
-              <div className="flex justify-between gap-3">
-                <span className="text-ink-2">Gramo fino</span>
-                <span className="num whitespace-nowrap">
-                  {nowFine != null && <span className="text-ink-2">≈ {money(nowFine)} → </span>}
-                  {money(newFine)}
-                </span>
-              </div>
-            )}
-            {usedMargin != null && (
-              <div className="flex justify-between gap-3">
-                <span className="text-ink-2">Margen</span>
-                <span className="num whitespace-nowrap">
-                  {currentMargin != null && <span className="text-ink-2">{number(currentMargin, 1)} % → </span>}
-                  {number(usedMargin, 1)} %
-                </span>
-              </div>
-            )}
-            <div className="my-0.5 border-t border-line" />
-            <div className="flex justify-between gap-3">
-              <span className="text-ink-2">Pagas por gramo {row(top?.karatId)?.code ?? ''}</span>
-              <span className="num whitespace-nowrap">
-                {topNow != null && <span className="text-ink-2">{money(topNow)} → </span>}
-                <span className="font-semibold text-gold-ink">{money(topNew)}</span>
+          <div className="rounded-xl bg-surface-2 px-4 py-3 text-sm">
+            <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-3">
+              <span />
+              <span className="pb-1.5 text-right text-xs text-ink-2">Hoy</span>
+              <span className="pb-1.5 text-right text-xs font-semibold">Con esta base</span>
+              <span className="border-t border-line py-2 text-ink-2">Pagas por gramo {row(top?.karatId)?.code ?? ''}</span>
+              <span className="num border-t border-line py-2 text-right text-ink-2">{money(topNow)}</span>
+              <span className="num border-t border-line py-2 text-right font-semibold text-gold-ink">{money(topNew)}</span>
+              <span className="border-t border-line py-2 text-ink-2">Ganas por gramo {row(top?.karatId)?.code ?? ''}</span>
+              <span className="num border-t border-line py-2 text-right text-ink-2">{money(gainNow == null ? null : Math.round(gainNow / 100) * 100)}</span>
+              <span className={cx('num border-t border-line py-2 text-right font-semibold', gainNew != null && gainNew < 0 && 'text-danger')}>
+                {money(gainNew == null ? null : Math.round(gainNew / 100) * 100)}
               </span>
             </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-ink-2">Diferencia</span>
-              <span className="num whitespace-nowrap font-semibold">
-                {change == null ? '—' : change === 0 ? 'Igual' : `${change > 0 ? 'Sube' : 'Baja'} ${money(Math.abs(change))}${topNow ? ` (${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
-              </span>
-            </div>
+            {why && <p className="mt-1 border-t border-line pt-2 text-ink-2">{why}</p>}
           </div>
           {full && next.length > 0 && (
             <table className="w-full text-sm">
