@@ -81,12 +81,11 @@ function LineEditor({
                 value={line.purity}
                 onChange={(e) => onChange({ purity: e.target.value, price: '' })}
                 className={cx(
-                  'num h-11 w-32 rounded-lg border-2 bg-surface-2 pl-3 pr-8 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
+                  'num h-11 w-32 rounded-lg border-2 bg-surface-2 px-3 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
                   k.invalid ? 'border-danger' : 'border-gold/70',
                 )}
                 aria-label="Ley del oro"
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">‰</span>
             </span>
           </label>
           {k.purity != null && !k.invalid && (
@@ -304,14 +303,14 @@ function Summary({
               <Row label={`Descuento${one.discountPercent ? ` (${number(one.discountPercent, 2)} %)` : ''}`} value={grams(one.deductionGrams)} />
               <div className="my-1 border-t border-line" />
               <Row label="Peso neto" value={grams(one.netGrams)} strong />
-              <Row label="Ley del oro" value={one.purity != null ? `${one.purity} ‰` : '—'} strong />
+              <Row label="Ley del oro" value={one.purity != null ? String(one.purity) : '—'} strong />
               <Row label="Oro fino" value={grams(one.fineGrams)} strong tone="text-gold-ink" />
               <Row label="Precio por gramo" value={money(one.price)} strong />
             </>
           ) : (
             <>
               {calcs.map(({ line, calc }, i) => (
-                <Row key={line.key} label={`${i + 1}. ${calc.purity != null ? `${calc.purity} ‰` : 'sin ley'} · ${calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}`} value={money(calc.value)} />
+                <Row key={line.key} label={`${i + 1}. ${calc.purity != null ? `ley ${calc.purity}` : 'sin ley'} · ${calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}`} value={money(calc.value)} />
               ))}
               <div className="my-1 border-t border-line" />
               <Row label="Peso neto" value={grams(sum((c) => c.calc.netGrams))} strong />
