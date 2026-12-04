@@ -9,7 +9,7 @@ import { useCurrentShift, useRates, useSettings } from '../../api/queries'
 import type { CurrentRate, DocumentType, GoldType, Purchase, PurchaseBody, Seller, WeightUnit } from '../../api/types'
 import { useSession } from '../../app/session'
 import { useToast } from '../../app/toast'
-import { GOLD_TYPE_LABEL, grams, money, number, UNIT_LABEL } from '../../lib/format'
+import { GOLD_TYPE_LABEL, grams, money, number, UNIT_LABEL, UNIT_NAME } from '../../lib/format'
 import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, Segmented, Select } from '../../ui/kit'
 import ReceiptCard from './ReceiptCard'
 import { calcLine, lineKarat, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
@@ -117,7 +117,7 @@ function LineEditor({
         <div>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Peso bruto</span>
-            <Segmented label="Unidad" value={line.unit} onChange={(unit) => onChange({ unit })} options={UNITS.map((u) => ({ value: u, label: UNIT_LABEL[u] }))} />
+            <Segmented label="Unidad" value={line.unit} onChange={(unit) => onChange({ unit })} options={UNITS.map((u) => ({ value: u, label: UNIT_NAME[u] }))} />
           </div>
           <div className="flex items-baseline gap-2 rounded-2xl border-2 border-gold/70 bg-surface-2 px-4 focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/15">
             <input

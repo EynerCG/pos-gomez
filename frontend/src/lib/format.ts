@@ -32,6 +32,16 @@ export const UNIT_LABEL: Record<WeightUnit, string> = {
 }
 
 /** Unit name for a quantity: "1 castellano", "2,5 castellanos". */
+/** Name of the unit on its own, for choosing it: "Gramo", not "g". */
+export const UNIT_NAME: Record<WeightUnit, string> = {
+  GRAM: 'Gramo',
+  CASTELLANO: 'Castellano',
+  TOMIN: 'Tomín',
+  REAL: 'Real',
+  GRAIN: 'Grano',
+  TROY_OUNCE: 'Onza troy',
+}
+
 export const UNIT_PLURAL: Record<WeightUnit, string> = {
   GRAM: 'g',
   CASTELLANO: 'castellanos',
