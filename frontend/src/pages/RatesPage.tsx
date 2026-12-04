@@ -423,11 +423,14 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
             )}
             <div className="my-0.5 border-t border-line" />
             <div className="flex justify-between gap-3">
-              <span className="text-ink-2">Nuevo gramo {row(top?.karatId)?.code ?? ''}</span>
-              <span className="num font-semibold text-gold-ink">{money(topNew)}</span>
+              <span className="text-ink-2">Pagas por gramo {row(top?.karatId)?.code ?? ''}</span>
+              <span className="num whitespace-nowrap">
+                {topNow != null && <span className="text-ink-2">{money(topNow)} → </span>}
+                <span className="font-semibold text-gold-ink">{money(topNew)}</span>
+              </span>
             </div>
             <div className="flex justify-between gap-3">
-              <span className="text-ink-2">Precio de compra</span>
+              <span className="text-ink-2">Diferencia</span>
               <span className="num whitespace-nowrap font-semibold">
                 {change == null ? '—' : change === 0 ? 'Igual' : `${change > 0 ? 'Sube' : 'Baja'} ${money(Math.abs(change))}${topNow ? ` (${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
               </span>
