@@ -125,7 +125,7 @@ export function BarChart<T>({
                     opacity={hover == null || hover === i ? 1 : 0.55}
                   />
                 )}
-                {(i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every / 2 + 0.5)) && (
+                {(i === data.length - 1 || (i % every === 0 && data.length - 1 - i >= every)) && (
                   <text x={i === data.length - 1 ? Math.min(cx0, width - AXIS.right) : cx0} y={height - 8} textAnchor={i === data.length - 1 && cx0 > width - 40 ? 'end' : 'middle'} className="fill-ink-3 text-[10px]">
                     {label(d)}
                   </text>
@@ -356,12 +356,12 @@ export function Heatmap({
 export function Delta({
   now,
   before,
-  goodWhenUp = true,
   className,
   vs,
 }: {
   now?: number | null
   before?: number | null
+  /** Kept for callers; the change is always shown in a neutral color. */
   goodWhenUp?: boolean
   className?: string
   /** Text after the change, such as "vs. periodo anterior". */
@@ -375,8 +375,8 @@ export function Delta({
   }
   const change = ((now - before) / Math.abs(before)) * 100
   const flat = Math.abs(change) < 0.5
-  const good = change > 0 === goodWhenUp
-  const tone = flat ? 'text-ink-3' : good ? 'text-ok' : 'text-danger'
+  // Neutral on purpose: a rise or fall in the price is information, not good or bad news.
+  const tone = flat ? 'text-ink-3' : 'text-ink-2'
   return (
     <span className={cx('num inline-flex items-center gap-1 text-xs font-semibold', tone, className)}>
       <span>
