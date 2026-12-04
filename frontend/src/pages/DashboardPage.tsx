@@ -263,7 +263,8 @@ export default function DashboardPage() {
   const analytics = useQuery({
     queryKey: ['analytics', scopeBranch ?? 'all', range.from, range.to],
     queryFn: () => api<Analytics>('GET', '/api/dashboard/analytics', { query: { from: range.from, to: range.to, branchId: scopeBranch } }),
-    enabled: !badRange,
+    // Wait for the branch: without it the server answers for every branch and that showed under "Solo <sede>".
+    enabled: !badRange && (allBranches || !!branchId),
     placeholderData: (previous) => previous,
   })
   const settings = useSettings()
@@ -567,7 +568,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
                 <HBars
                   data={a.karats}
                   value={(k) => k.fineGrams}
-                  label={(k) => k.karatCode}
+                  label={(k) => (/^\d+$/.test(k.karatCode ?? '') ? `Ley ${k.karatCode}` : k.karatCode)}
                   valueLabel={(k) => (
                     <>
                       <b className="text-gold-ink">{grams(k.fineGrams)}</b> fino · {money(k.paid)}

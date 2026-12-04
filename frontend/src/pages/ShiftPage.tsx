@@ -21,6 +21,17 @@ import type { MovementType, Shift } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
 import { amountError, dateTime, money, parsePesos, time } from '../lib/format'
+
+/** "07:01 p. m." when the shift opened today; "ayer, 07:01 p. m." or the date when it is older. */
+function openedSince(iso?: string) {
+  if (!iso) return '—'
+  const day = (d: Date) => d.toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })
+  const at = new Date(iso)
+  const now = new Date()
+  if (day(at) === day(now)) return time(iso)
+  if (day(at) === day(new Date(now.getTime() - 86_400_000))) return `ayer, ${time(iso)}`
+  return dateTime(iso)
+}
 import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, PageHeader, Select } from '../ui/kit'
 
 type Movement = NonNullable<Shift['movements']>[number]
@@ -491,7 +502,7 @@ export default function ShiftPage() {
               <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-2">
                 {branchName && <>{branchName} ·</>}
                 <span className="size-2 rounded-full bg-ok" />
-                <span className="text-ok">Turno abierto</span> desde {time(s.openedAt)}
+                <span className="text-ok">Turno abierto</span> desde {openedSince(s.openedAt)}
               </p>
             </div>
             <div className="flex items-center gap-5">
