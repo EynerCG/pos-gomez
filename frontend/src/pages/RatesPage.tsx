@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { IconCalculator, IconCheck, IconHistory, IconRefresh, IconSearch, IconX } from '@tabler/icons-react'
+import { IconCheck, IconHistory, IconSearch, IconX } from '@tabler/icons-react'
 import { api } from '../api/client'
 import { gramsInPriceUnit, useLatestQuote, useMarket, useRates, useSettings } from '../api/queries'
-import type { MarketCheck, Rate, ReferenceQuote } from '../api/types'
+import type { Rate, ReferenceQuote } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
 import { amountError, dateTime, money, number, parseDecimal } from '../lib/format'
@@ -209,70 +209,6 @@ function History({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
-  )
-}
-
-function ReferenceCard({ quote }: { quote?: ReferenceQuote | null }) {
-  const { isOwner } = useSession()
-  const queries = useQueryClient()
-  const notify = useToast()
-  const refresh = useMutation({
-    mutationFn: () => api<MarketCheck>('POST', '/api/gold/market/refresh'),
-    onSuccess: (check) => {
-      queries.setQueryData(['market'], check)
-      // Show the new quote right away: refetching it from a slow server left the old time on screen for a while.
-      if (check.quote) queries.setQueryData(['quote-latest'], check.quote)
-      queries.invalidateQueries({ queryKey: ['quote-latest'] })
-      notify(check.quote ? 'Referencia actualizada' : 'No se pudo actualizar', check.quote ? 'ok' : 'error')
-    },
-  })
-  const manual = quote?.source === 'Manual'
-  return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-bold">Cotización de referencia</h2>
-        {quote && <span className={manual ? 'text-xs font-semibold text-gold-ink' : 'text-xs font-semibold text-emerald-ink'}>● {manual ? 'Manual' : 'Automática'}</span>}
-      </div>
-      {quote ? (
-        <>
-          {quote.usdPerOunce != null && (
-            <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <div className="text-xs text-ink-3">Oro</div>
-                <div className="num font-semibold">USD {number(quote.usdPerOunce, 2)}/oz</div>
-              </div>
-              <div>
-                <div className="text-xs text-ink-3">TRM</div>
-                <div className="num font-semibold">{number(quote.trm, 2)}</div>
-              </div>
-            </div>
-          )}
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-xs text-ink-3">Gramo de oro fino</div>
-              <div className="num text-2xl font-semibold text-gold-ink">{money(quote.fineGramPrice?.amount)}</div>
-              <div className="text-xs text-ink-3">Actualizada {dateTime(quote.quotedAt)}</div>
-            </div>
-            {isOwner && (
-              <Button icon={<IconRefresh size={17} />} busy={refresh.isPending} onClick={() => refresh.mutate()}>
-                Actualizar referencia
-              </Button>
-            )}
-          </div>
-        </>
-      ) : (
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="text-sm text-ink-2">Aún no hay cotización.</p>
-          {isOwner && (
-            <Button icon={<IconRefresh size={17} />} busy={refresh.isPending} onClick={() => refresh.mutate()}>
-              Actualizar referencia
-            </Button>
-          )}
-        </div>
-      )}
-      <ErrorNote error={refresh.error} />
-      {refresh.data?.problem && <div className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">{refresh.data.problem}</div>}
-    </Card>
   )
 }
 
@@ -507,33 +443,13 @@ export default function RatesPage() {
 
   return (
     <div className="mx-auto max-w-[1240px]">
-      <PageHeader
-        title="Base de compra"
-        actions={
-          isOwner && (
-            <Button
-              variant="primary"
-              icon={<IconCalculator size={18} />}
-              onClick={() => {
-                const box = document.getElementById('calcular-base')
-                box?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                box?.querySelector('input')?.focus({ preventScroll: true })
-              }}
-            >
-              Calcular nueva base
-            </Button>
-          )
-        }
-      />
+      <PageHeader title="Base de compra" />
       {rates.isLoading ? (
         <Loading />
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <CurrentPrices onHistory={() => setHistory(true)} />
-          <div className="flex flex-col gap-5">
-            <ReferenceCard quote={quote.data} />
-            {isOwner && <NewBase quote={quote.data} />}
-          </div>
+          {isOwner && <NewBase quote={quote.data} />}
         </div>
       )}
       {history && <History onClose={() => setHistory(false)} />}
