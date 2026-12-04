@@ -434,9 +434,9 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
               <span className="num border-t border-line py-2 text-right text-ink-2">{money(topNow)}</span>
               <span className="num border-t border-line py-2 text-right font-semibold text-gold-ink">{money(topNew)}</span>
               <span className="border-t border-line py-2 text-ink-2">Ganas por gramo {row(top?.karatId)?.code ?? ''}</span>
-              <span className="num border-t border-line py-2 text-right text-ink-2">{money(gainNow == null ? null : Math.round(gainNow / 100) * 100)}</span>
+              <span className="num border-t border-line py-2 text-right text-ink-2">{money(gainNow)}</span>
               <span className={cx('num border-t border-line py-2 text-right font-semibold', gainNew != null && gainNew < 0 && 'text-danger')}>
-                {money(gainNew == null ? null : Math.round(gainNew / 100) * 100)}
+                {money(gainNew)}
               </span>
             </div>
             {why && <p className="mt-1 border-t border-line pt-2 text-ink-2">{why}</p>}
