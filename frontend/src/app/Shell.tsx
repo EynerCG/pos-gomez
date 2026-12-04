@@ -491,7 +491,7 @@ export default function Shell() {
           <span className="font-extrabold">Gómez Oro</span>
         </header>
         <MarketRibbon />
-        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-6 outline-none">
+        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-4 outline-none">
           <Outlet />
         </main>
       </div>
