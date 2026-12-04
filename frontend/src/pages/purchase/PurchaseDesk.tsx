@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconAlertTriangle, IconCash, IconCashRegister, IconCircleCheckFilled, IconLock, IconMapPin, IconPlus, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCashRegister, IconCircleCheckFilled, IconCoins, IconLock, IconPlus, IconReceipt, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
 import { api } from '../../api/client'
 import { useCurrentShift, useRates, useSettings } from '../../api/queries'
 import type { CurrentRate, DocumentType, GoldType, Purchase, PurchaseBody, Seller, WeightUnit } from '../../api/types'
@@ -58,23 +58,36 @@ function LineEditor({
   }, [calc.netGrams, settings])
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+    <Card className="@container p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <IconCoins size={21} className="text-gold-ink" /> Detalle del oro{index > 0 || canRemove ? ` ${index + 1}` : ''}
+        </h2>
+        {canRemove && (
+          <Button variant="ghost" className="h-8 px-2" onClick={onRemove} aria-label="Quitar línea">
+            <IconTrash size={17} />
+          </Button>
+        )}
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="grid place-items-center size-7 rounded-lg bg-emerald-soft text-emerald-ink text-sm font-bold">{index + 1}</span>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-3">
             <span className="text-sm font-semibold text-ink-2">Ley del oro</span>
-            <input
-              inputMode="decimal"
-              placeholder="750"
-              value={line.purity}
-              onChange={(e) => onChange({ purity: e.target.value, price: '' })}
-              className={cx(
-                'num h-10 w-28 rounded-lg border-2 bg-surface-2 px-3 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
-                k.invalid ? 'border-danger' : 'border-gold/70',
-              )}
-              aria-label="Ley del oro"
-            />
+            <span className="relative">
+              <input
+                inputMode="decimal"
+                placeholder="750"
+                value={line.purity}
+                onChange={(e) => onChange({ purity: e.target.value, price: '' })}
+                className={cx(
+                  'num h-11 w-32 rounded-lg border-2 bg-surface-2 pl-3 pr-8 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
+                  k.invalid ? 'border-danger' : 'border-gold/70',
+                )}
+                aria-label="Ley del oro"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">‰</span>
+            </span>
           </label>
           {k.purity != null && !k.invalid && (
             <span className="num text-sm text-ink-2">
@@ -82,68 +95,58 @@ function LineEditor({
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1">
-          <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
-          {canRemove && (
-            <Button variant="ghost" className="h-8 px-2" onClick={onRemove} aria-label="Quitar línea">
-              <IconTrash size={17} />
-            </Button>
-          )}
-        </div>
+        <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
       </div>
 
-      <div className="@container">
-      <div className="grid gap-4 @xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div>
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Peso bruto</span>
-            <Segmented label="Unidad" value={line.unit} onChange={(unit) => onChange({ unit })} options={UNITS.map((u) => ({ value: u, label: UNIT_NAME[u] }))} />
-          </div>
-          <div className="flex items-baseline gap-2 rounded-2xl border-2 border-gold/70 bg-surface-2 px-4 focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/15">
+      <div className="grid gap-3 @2xl:grid-cols-[minmax(0,1.5fr)_130px_minmax(0,1fr)_minmax(0,1fr)] @2xl:items-end">
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-semibold text-ink-2">Peso bruto</span>
+          <span className="flex items-baseline gap-2 rounded-lg border-2 border-gold/70 bg-surface-2 px-3 focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/15">
             <input
               autoFocus={autoFocus}
               inputMode="decimal"
               placeholder="0,000"
               value={line.weight}
               onChange={(e) => onChange({ weight: e.target.value })}
-              className="num w-full bg-transparent py-1.5 text-3xl font-semibold text-ink outline-none focus-visible:outline-none placeholder:text-ink-3/50"
+              className="num h-11 w-full bg-transparent text-2xl font-semibold text-ink outline-none focus-visible:outline-none placeholder:text-ink-3/50"
               aria-label="Peso bruto"
             />
-            <span className="text-ink-2 font-semibold">{UNIT_LABEL[line.unit]}</span>
-          </div>
-          {calc.error && <div className="mt-2 text-sm text-danger">{calc.error}</div>}
-        </div>
-        <div className="grid grid-cols-2 gap-3 content-start">
-          <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
-            <Input inputMode="decimal" placeholder="0,000" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
-          </Field>
-          <Field label="Precio por gramo" hint={line.price.trim() && calc.ratePrice != null ? `Base ${money(calc.ratePrice)}` : undefined}>
-            <Input inputMode="decimal" placeholder={calc.ratePrice != null ? money(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
-          </Field>
-          <div className="col-span-2">
-            <Field label="Descripción">
-              <Input placeholder="Opcional" value={line.description} onChange={(e) => onChange({ description: e.target.value })} />
-            </Field>
-          </div>
-        </div>
+            <span className="font-semibold text-ink-2">{UNIT_LABEL[line.unit]}</span>
+          </span>
+        </label>
+        <Field label="Unidad">
+          <Select value={line.unit} onChange={(e) => onChange({ unit: e.target.value as WeightUnit })}>
+            {UNITS.map((u) => (
+              <option key={u} value={u}>
+                {UNIT_NAME[u]}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
+          <Input inputMode="decimal" placeholder="0,000" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
+        </Field>
+        <Field label="Precio por gramo" hint={line.price.trim() && calc.ratePrice != null ? `Base ${money(calc.ratePrice)}` : undefined}>
+          <Input inputMode="decimal" placeholder={calc.ratePrice != null ? money(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
+        </Field>
       </div>
-      </div>
+      {calc.error && <div className="mt-2 text-sm text-danger">{calc.error}</div>}
 
-      <div className="mt-3 grid grid-cols-3 divide-x divide-line rounded-xl bg-surface-2 px-1 py-2">
+      <div className="mt-3 grid grid-cols-3 divide-x divide-line rounded-xl bg-surface-2 px-1 py-2.5">
         <div className="px-4" title={breakdown ?? undefined}>
           <div className="text-xs text-ink-2">Peso neto</div>
-          <div className="num font-bold">{calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : '—'}</div>
+          <div className="num text-lg font-bold">{calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : '—'}</div>
         </div>
         <div className="px-4">
           <div className="text-xs text-ink-2">Oro fino</div>
-          <div className="num font-bold text-gold-ink">{calc.fineGrams != null && calc.fineGrams > 0 ? grams(calc.fineGrams) : '—'}</div>
+          <div className="num text-lg font-bold text-gold-ink">{calc.fineGrams != null && calc.fineGrams > 0 ? grams(calc.fineGrams) : '—'}</div>
         </div>
         <div className="px-4">
           <div className="text-xs text-ink-2">Subtotal</div>
-          <div className="num font-bold">{calc.value != null ? money(calc.value) : '—'}</div>
+          <div className="num text-lg font-bold">{calc.value != null ? money(calc.value) : '—'}</div>
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -195,8 +198,8 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
   return (
     <Card className="@container p-4">
       <div className="flex items-center justify-between mb-2">
-        <h2 className="font-bold flex items-center gap-2">
-          <IconUserSearch size={19} className="text-emerald-ink" /> Vendedor
+        <h2 className="text-lg font-bold flex items-center gap-2">
+          <IconUserSearch size={21} className="text-emerald-ink" /> Datos del vendedor
         </h2>
         {found === 'yes' && (
           <Badge tone="emerald">
@@ -251,100 +254,127 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
   )
 }
 
-function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; rates: CurrentRate[]; onPay: () => void; paying: boolean; cash: number }) {
+function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <span className={strong ? 'font-semibold' : 'text-ink-2'}>{label}</span>
+      <span className={cx('num', strong && 'font-bold', tone)}>{value}</span>
+    </div>
+  )
+}
+
+function Summary({
+  draft,
+  rates,
+  onPay,
+  onSave,
+  paying,
+  cash,
+}: {
+  draft: PurchaseDraft
+  rates: CurrentRate[]
+  onPay: () => void
+  onSave: () => void
+  paying: boolean
+  cash: number
+}) {
   const { data: settings } = useSettings()
   const calcs = draft.lines.map((l) => ({ line: l, calc: calcLine(l, rates, settings) }))
   const ready = calcs.filter((c) => c.calc.value != null)
-  const net = ready.reduce((sum, c) => sum + (c.calc.netGrams ?? 0), 0)
-  const fine = ready.reduce((sum, c) => sum + (c.calc.fineGrams ?? 0), 0)
-  const exact = ready.reduce((sum, c) => sum + (c.calc.value ?? 0), 0)
+  const sum = (pick: (c: (typeof calcs)[number]) => number | null | undefined) => ready.reduce((total, c) => total + (pick(c) ?? 0), 0)
+  const exact = sum((c) => c.calc.value)
   const total = roundTotal(exact, settings)
   const missing = total - cash
+  const blocked = !ready.length || calcs.some((c) => c.line.weight.trim() && c.calc.value == null)
+  const one = calcs.length === 1 ? calcs[0].calc : null
 
   return (
     <div className="lg:sticky lg:top-0 flex flex-col gap-3">
       <Card className="p-4">
-        <h2 className="mb-2 text-lg font-bold">Liquidación</h2>
-        <div className="flex flex-col gap-2 text-sm">
-          {calcs.map(({ line, calc }, i) => (
-            <div key={line.key} className="flex justify-between gap-3">
-              <span>
-                {i + 1}. {calc.purity ?? '—'} · {calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}
-              </span>
-              <span className="num">{money(calc.value)}</span>
-            </div>
-          ))}
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
+          <IconReceipt size={21} className="text-emerald-ink" /> Liquidación
+        </h2>
+        <div className="flex flex-col gap-1.5 text-sm">
+          {one ? (
+            <>
+              <Row label="Peso bruto" value={grams(one.grossGrams)} />
+              <Row label="Descuento" value={grams(one.deductionGrams)} />
+              <div className="my-1 border-t border-line" />
+              <Row label="Peso neto" value={grams(one.netGrams)} strong />
+              <Row label="Ley del oro" value={one.purity != null ? `${one.purity} ‰` : '—'} strong />
+              <Row label="Oro fino" value={grams(one.fineGrams)} strong tone="text-gold-ink" />
+              <Row label="Precio por gramo" value={money(one.price)} strong />
+            </>
+          ) : (
+            <>
+              {calcs.map(({ line, calc }, i) => (
+                <Row key={line.key} label={`${i + 1}. ${calc.purity != null ? `${calc.purity} ‰` : 'sin ley'} · ${calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}`} value={money(calc.value)} />
+              ))}
+              <div className="my-1 border-t border-line" />
+              <Row label="Peso neto" value={grams(sum((c) => c.calc.netGrams))} strong />
+              <Row label="Oro fino" value={grams(sum((c) => c.calc.fineGrams))} strong tone="text-gold-ink" />
+            </>
+          )}
+          <div className="my-1 border-t border-line" />
+          <Row label="Subtotal" value={money(exact)} strong />
         </div>
-        <div className="my-3 border-t border-line" />
-        <div className="grid grid-cols-2 divide-x divide-line text-sm">
-          <div className="pr-4">
-            <div className="text-ink-2 text-xs">Peso neto</div>
-            <div className="num font-bold">{grams(net)}</div>
-          </div>
-          <div className="pl-4">
-            <div className="text-ink-2 text-xs">Oro fino</div>
-            <div className="num font-bold text-gold-ink">{grams(fine)}</div>
-          </div>
-        </div>
-        <div className="mt-3 rounded-xl bg-nav px-4 py-3 text-nav-ink">
-          <div className="text-xs uppercase tracking-wide text-nav-ink-2 font-semibold">Total de la compra</div>
-          <div className="num mt-1 text-[28px] font-semibold leading-none text-white">{money(total)}</div>
-          {Math.abs(total - exact) >= 0.5 && <div className="num mt-1.5 text-xs text-nav-ink-2">Exacto {money(exact)}</div>}
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-nav px-4 py-3 text-nav-ink">
+          <span className="font-semibold text-white">Total a pagar</span>
+          <span className="num text-2xl font-semibold text-white">{money(total)}</span>
         </div>
       </Card>
 
       <Card className="p-4">
-        <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
-          <IconCash size={20} className="text-emerald-ink" /> Caja del turno
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
+          <IconCashRegister size={21} className="text-emerald-ink" /> Caja del turno
         </h2>
         <div className="flex flex-col gap-1.5 text-sm">
-          <div className="flex justify-between gap-3">
-            <span>Disponible actualmente</span>
-            <span className="num font-bold">{money(cash)}</span>
-          </div>
-          <div className="flex justify-between gap-3">
-            <span>Esta compra</span>
-            <span className="num">− {money(total)}</span>
-          </div>
+          <Row label="Disponible" value={money(cash)} strong />
+          {missing > 0 ? (
+            <Row label="Faltante para pagar" value={money(missing)} strong tone="text-danger" />
+          ) : (
+            <div className="flex justify-between gap-3">
+              <span className="font-semibold">Queda en caja</span>
+              <span className="num text-lg font-bold">{money(-missing)}</span>
+            </div>
+          )}
         </div>
-        <div className="my-3 border-t border-line" />
-        {missing > 0 ? (
-          <>
-            <div className="flex justify-between gap-3 font-bold text-danger">
-              <span>Faltante para pagar</span>
-              <span className="num text-lg">{money(missing)}</span>
-            </div>
-            <div className="mt-2 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">
-              <IconAlertTriangle size={18} className="mt-px shrink-0" />
-              <span>
-                No hay efectivo suficiente. Registra una entrada de efectivo en Turno y caja.
-              </span>
-            </div>
-            <Link to="/turno" className="mt-3 flex h-11 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-on-primary hover:bg-primary-hover">
-              Ir a Turno y caja
-            </Link>
-            <Button variant="secondary" className="mt-2 h-11 w-full text-base" disabled title="Se habilita cuando la caja tenga saldo suficiente">
-              <IconLock size={17} /> Pagar y registrar
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="flex justify-between gap-3 font-bold">
-              <span>Queda en caja</span>
-              <span className="num text-lg">{money(-missing)}</span>
-            </div>
-            <Button variant="gold" className="mt-3 h-11 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length || calcs.some((c) => c.line.weight.trim() && c.calc.value == null)} title="Atajo: Ctrl + Enter">
-              Pagar y registrar
-            </Button>
-          </>
+        {missing > 0 && (
+          <div className="mt-3 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn" role="alert">
+            <IconAlertTriangle size={18} className="mt-px shrink-0" />
+            <span>
+              No hay efectivo suficiente.{' '}
+              <Link to="/turno" className="font-semibold underline underline-offset-2">
+                Registra una entrada en Turno y caja
+              </Link>
+              .
+            </span>
+          </div>
         )}
       </Card>
+
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
+        <Button className="h-12 px-4" onClick={onSave} title="Deja esta compra guardada y empieza otra">
+          Guardar borrador
+        </Button>
+        <Button
+          variant="primary"
+          className="h-12 text-base"
+          busy={paying}
+          onClick={onPay}
+          disabled={blocked || missing > 0}
+          title={missing > 0 ? 'Se habilita cuando la caja tenga saldo suficiente' : 'Atajo: Ctrl + Enter'}
+        >
+          {missing > 0 && <IconLock size={17} />}
+          Pagar {total > 0 ? money(total) : ''}
+        </Button>
+      </div>
     </div>
   )
 }
 
 export default function PurchaseDesk() {
-  const { branchId, branchName } = useSession()
+  const { branchId } = useSession()
   const rates = useRates()
   const settings = useSettings()
   const shift = useCurrentShift(branchId)
@@ -462,61 +492,34 @@ export default function PurchaseDesk() {
   return (
     <div className="mx-auto max-w-[1280px]">
       <h1 className="sr-only">Comprar oro</h1>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-      <div className="inline-flex max-w-full flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-1.5 text-sm">
-        {branchName && (
-          <span className="flex items-center gap-1.5">
-            <IconMapPin size={17} className="text-ink-2" /> {branchName}
-          </span>
-        )}
-        <span className="flex items-center gap-1.5">
-          <span className={cx('size-2 rounded-full', shift.data ? 'bg-ok' : 'bg-ink-3')} />
-          {shift.data ? 'Turno abierto' : 'Sin turno abierto'}
-        </span>
-        {shift.data && (
-          <>
-            <span className="flex items-center gap-2">
-              <IconCash size={17} className="text-ink-2" /> Caja disponible
-              <span className="num rounded-lg border border-ok/30 bg-ok-soft px-2.5 py-0.5 text-base font-bold text-ok">{money(shift.data.expectedCash)}</span>
-            </span>
-            <Link to="/turno" className="font-semibold text-emerald-ink underline underline-offset-2 hover:text-primary">
-              Ver movimientos
-            </Link>
-          </>
-        )}
-      </div>
-      {shift.data && activeRates.length > 0 && (
-          <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
-            {drafts.map((d, i) => (
-              <div
-                key={d.id}
-                className={cx(
-                  'group flex items-center gap-2 rounded-xl border px-4 h-9 text-sm font-semibold cursor-pointer whitespace-nowrap',
-                  d.id === draft.id ? 'bg-surface border-line text-ink shadow-sm' : 'border-transparent text-ink-2 hover:text-ink',
-                )}
-                onClick={() => setActiveId(d.id)}
+      {shift.data && activeRates.length > 0 && drafts.length > 1 && (
+        <div className="mb-3 flex min-w-0 items-center gap-2 overflow-x-auto">
+          {drafts.map((d, i) => (
+            <div
+              key={d.id}
+              className={cx(
+                'group flex items-center gap-2 rounded-xl border px-4 h-9 text-sm font-semibold cursor-pointer whitespace-nowrap',
+                d.id === draft.id ? 'bg-surface border-line text-ink shadow-sm' : 'border-transparent text-ink-2 hover:text-ink',
+              )}
+              onClick={() => setActiveId(d.id)}
+            >
+              {d.purchaseId && <span className="size-2 rounded-full bg-ok" />}
+              {tabTitle(d, i)}
+              <button
+                type="button"
+                aria-label="Cerrar compra"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  closeTab(d.id)
+                }}
+                className="grid place-items-center size-5 rounded text-ink-3 hover:bg-surface-2 hover:text-ink"
               >
-                {d.purchaseId && <span className="size-2 rounded-full bg-ok" />}
-                {tabTitle(d, i)}
-                <button
-                  type="button"
-                  aria-label="Cerrar compra"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    closeTab(d.id)
-                  }}
-                  className="grid place-items-center size-5 rounded text-ink-3 hover:bg-surface-2 hover:text-ink"
-                >
-                  <IconX size={14} />
-                </button>
-              </div>
-            ))}
-            <button type="button" onClick={openTab} className="grid place-items-center size-9 rounded-lg text-emerald-ink hover:bg-emerald-soft" aria-label="Nueva compra" title="Nueva compra">
-              <IconPlus size={18} />
-            </button>
-          </div>
+                <IconX size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
       )}
-      </div>
 
       {!shift.data ? (
         <Card className="max-w-lg">
@@ -559,13 +562,13 @@ export default function PurchaseDesk() {
                   type="button"
                   onClick={addLine}
                   title="Atajo: F2"
-                  className="flex h-10 items-center justify-center gap-2 rounded-xl border border-dashed border-gold/60 bg-surface text-sm font-semibold text-ink hover:border-gold hover:bg-gold/5"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-gold/60 bg-surface text-sm font-semibold text-emerald-ink hover:border-gold hover:bg-gold/5"
                 >
                   <IconPlus size={18} /> Agregar otra línea
                 </button>
                 <ErrorNote error={pay.error} />
               </div>
-              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} paying={pay.isPending} cash={shift.data?.expectedCash ?? 0} />
+              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} onSave={openTab} paying={pay.isPending} cash={shift.data?.expectedCash ?? 0} />
             </div>
           )}
         </>

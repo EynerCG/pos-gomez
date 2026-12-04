@@ -14,8 +14,7 @@ import {
   IconLogout,
   IconMenu2,
   IconMoon,
-  IconChevronDown,
-  IconPencil,
+  IconClock,
   IconRefresh,
   IconReportAnalytics,
   IconScale,
@@ -160,9 +159,15 @@ function MarketRibbon() {
   } else {
     body = (
       <>
-        <Figure label="Oro USD/oz">
+        <span className="flex flex-col justify-center gap-0.5 leading-tight">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">Oro USD/oz</span>
           <b className="num font-semibold text-gold-ink">{number(q.usdPerOunce, 2)}</b>
-        </Figure>
+          <span className="flex h-[3px] w-full overflow-hidden rounded-full" aria-hidden>
+            <span className="w-1/2 bg-[#FCD116]" />
+            <span className="w-1/4 bg-[#003893]" />
+            <span className="w-1/4 bg-[#CE1126]" />
+          </span>
+        </span>
         <span className="flex items-center gap-2 border-l border-line pl-4">
           <ColombiaFlag />
           <span className="flex flex-col justify-center leading-tight">
@@ -175,9 +180,8 @@ function MarketRibbon() {
             <b className="num font-semibold text-gold-ink">
               {q.fineGramPrice?.amount != null ? money(q.fineGramPrice.amount * gramsInPriceUnit(unit, settings.data)) : '—'}
             </b>
-            <span className="num font-semibold text-gold-ink">/ {PRICE_UNITS[unit].short}</span>
-            <span className="relative grid size-5 place-items-center rounded-full bg-gold/15 text-gold-ink hover:bg-gold/25">
-              <IconChevronDown size={13} stroke={2.5} />
+            <span className="relative num font-semibold text-gold-ink hover:underline underline-offset-2">
+              / {PRICE_UNITS[unit].short}
               <select
                 value={unit}
                 onChange={(e) => pickUnit(e.target.value as PriceUnit)}
@@ -194,29 +198,23 @@ function MarketRibbon() {
             </span>
           </span>
         </Figure>
-        <Figure label={q.source?.startsWith('Automático') ? 'Cotización automática' : 'Registrada a mano'}>
-          <span className="text-ink-2" title={`${q.source ?? ''} · ${dateTime(q.quotedAt)}`}>
-            Actualizada {updatedAt(q.quotedAt)}
+        <span className="flex items-center gap-2 border-l border-line pl-4" title={`${q.source ?? ''} · ${dateTime(q.quotedAt)}`}>
+          <IconClock size={17} className="text-ink-3" />
+          <span className="flex flex-col justify-center leading-tight">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-ink-3">Última actualización</span>
+            <span className="text-ink-2">{updatedAt(q.quotedAt).replace(/^./, (c) => c.toUpperCase())}</span>
           </span>
-        </Figure>
+        </span>
       </>
     )
   }
 
   return (
-    <div className="flex h-12 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-6">
-      <span className="order-[-2] flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-ink lg:order-none">
-        Mercado
-        <span className="flex h-[3px] w-full overflow-hidden rounded-full" aria-hidden>
-          <span className="w-1/2 bg-[#FCD116]" />
-          <span className="w-1/4 bg-[#003893]" />
-          <span className="w-1/4 bg-[#CE1126]" />
-        </span>
-      </span>
+    <div className="flex h-14 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-6">
       {body}
       {isOwner && !quote.isLoading && (
         // On phones the actions come first so they are not hidden at the end of the scrolling ribbon.
-        <span className="order-[-1] flex items-center gap-1.5 lg:order-none">
+        <span className="order-[-1] flex items-center gap-1.5 lg:order-none lg:ml-auto">
           <button
             type="button"
             onClick={() => refresh.mutate()}
@@ -227,18 +225,13 @@ function MarketRibbon() {
             <IconRefresh size={15} className={refresh.isPending ? 'animate-spin' : undefined} />
             {refresh.isPending ? 'Consultando…' : 'Actualizar'}
           </button>
-          <Link
-            to="/base#cotizacion-manual"
-            title="Registrar el precio a mano"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-[13px] font-semibold text-ink hover:border-emerald-ink hover:text-emerald-ink"
-          >
-            <IconPencil size={15} /> Editar manualmente
-          </Link>
         </span>
       )}
-      <span className={cx('ml-auto font-semibold', missing || expired ? 'text-warn' : 'text-ok')}>
-        {rates.isLoading || rates.error ? '' : missing ? '● Falta base' : expired ? '● Base vencida' : '● Base vigente'}
-      </span>
+      {!rates.isLoading && !rates.error && (missing || expired) && (
+        <Link to="/base" className="font-semibold text-warn underline-offset-2 hover:underline">
+          {missing ? '● Falta base' : '● Base vencida'}
+        </Link>
+      )}
     </div>
   )
 }
