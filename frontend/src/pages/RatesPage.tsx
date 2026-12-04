@@ -412,9 +412,13 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
               <span className="num font-semibold text-gold-ink">{money(topNew)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-ink-2">Variación frente a la vigente</span>
-              <span className={change == null || change === 0 ? 'num font-semibold' : change > 0 ? 'num font-semibold text-ok' : 'num font-semibold text-danger'}>
-                {change == null ? '—' : `${change > 0 ? '+' : ''}${money(change)}${topNow ? ` (${change > 0 ? '+' : ''}${number((change / topNow) * 100, 1)} %)` : ''}`}
+              <span className="text-ink-2">Frente a la vigente</span>
+              <span className="num text-right font-semibold">
+                {change == null
+                  ? '—'
+                  : change === 0
+                    ? 'Igual que la vigente'
+                    : `Pagarías ${money(Math.abs(change))} ${change > 0 ? 'más' : 'menos'} por gramo${topNow ? ` (${change > 0 ? '+' : '−'}${number((Math.abs(change) / topNow) * 100, 1)} %)` : ''}`}
               </span>
             </div>
           </div>
@@ -438,7 +442,7 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
                       <td className="py-2 font-bold">{row(r.karatId)?.code}</td>
                       <td className="num py-2 text-right text-ink-2">{money(now)}</td>
                       <td className="num py-2 text-right font-semibold text-gold-ink">{money(nu)}</td>
-                      <td className={d == null || d === 0 ? 'num py-2 text-right text-ink-3' : d > 0 ? 'num py-2 text-right text-ok' : 'num py-2 text-right text-danger'}>
+                      <td className={d == null || d === 0 ? 'num py-2 text-right text-ink-3' : 'num py-2 text-right text-ink-2'}>
                         {d == null ? '—' : `${d > 0 ? '+' : ''}${money(d)}`}
                       </td>
                     </tr>
