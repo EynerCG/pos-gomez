@@ -10,7 +10,7 @@ import type { CurrentRate, DocumentType, GoldType, Purchase, PurchaseBody, Selle
 import { useSession } from '../../app/session'
 import { useToast } from '../../app/toast'
 import { GOLD_TYPE_LABEL, grams, money, number, UNIT_LABEL } from '../../lib/format'
-import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, Select } from '../../ui/kit'
+import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, Segmented, Select } from '../../ui/kit'
 import ReceiptCard from './ReceiptCard'
 import { calcLine, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
 
@@ -23,28 +23,6 @@ const DOCUMENTS: { value: DocumentType; label: string }[] = [
   { value: 'PASSPORT', label: 'Pasaporte' },
   { value: 'NIT', label: 'NIT' },
 ]
-
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-line-strong bg-surface-2 p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cx(
-            'rounded-md px-3 h-8 text-sm font-semibold transition',
-            value === o.value ? 'bg-gold-soft text-gold-ink shadow-[inset_0_0_0_1px_var(--c-gold)]' : 'text-ink-2 hover:text-ink',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 function LineEditor({
   line,
