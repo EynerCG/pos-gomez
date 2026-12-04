@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /** JSON shapes of purchases, shifts and the vault. Weights in grams with 3 decimals, money with 2. */
 public final class PurchaseViews {
@@ -70,22 +71,42 @@ public final class PurchaseViews {
         }
     }
 
+    /**
+     * @param purchaseNumber number of the purchase paid or returned (WEB-000004); null for other movements
+     * @param sellerName     who sold that purchase; null for other movements
+     */
     public record CashMovementView(UUID id, CashMovement.Type type, BigDecimal amount, UUID reference, String note,
-                                   Instant createdAt) {
+                                   Instant createdAt, String purchaseNumber, String sellerName) {
         public static CashMovementView of(CashMovement m) {
-            return new CashMovementView(m.id(), m.type(), m.amount().amount(), m.reference(), m.note(), m.createdAt());
+            return of(m, null);
         }
+
+        public static CashMovementView of(CashMovement m, PurchaseRef ref) {
+            return new CashMovementView(m.id(), m.type(), m.amount().amount(), m.reference(), m.note(), m.createdAt(),
+                    ref == null ? null : ref.number(), ref == null ? null : ref.sellerName());
+        }
+    }
+
+    /** What the cash movements of a purchase show about it. */
+    public record PurchaseRef(String number, String sellerName) {
     }
 
     public record ShiftView(UUID id, UUID branchId, UUID stationId, Shift.Status status, BigDecimal openingCash,
                             Instant openedAt, BigDecimal expectedCash, BigDecimal countedCash, BigDecimal difference,
                             Instant closedAt, List<CashMovementView> movements) {
         public static ShiftView of(ShiftService.Summary s) {
+            return of(s, reference -> null);
+        }
+
+        /** @param purchases the purchase behind a movement's reference, or null when there is none */
+        public static ShiftView of(ShiftService.Summary s, Function<UUID, PurchaseRef> purchases) {
             Shift shift = s.shift();
             return new ShiftView(shift.id(), shift.branchId(), shift.stationId(), shift.status(),
                     shift.openingCash().amount(), shift.openedAt(), s.expectedCash().amount(),
                     shift.countedCash() == null ? null : shift.countedCash().amount(), shift.difference(),
-                    shift.closedAt(), s.movements().stream().map(CashMovementView::of).toList());
+                    shift.closedAt(), s.movements().stream()
+                    .map(m -> CashMovementView.of(m, m.reference() == null ? null : purchases.apply(m.reference())))
+                    .toList());
         }
     }
 

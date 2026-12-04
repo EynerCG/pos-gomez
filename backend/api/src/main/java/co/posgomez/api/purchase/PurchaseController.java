@@ -1,6 +1,7 @@
 package co.posgomez.api.purchase;
 
 import co.posgomez.application.ChangeLog;
+import co.posgomez.application.NotFoundException;
 import co.posgomez.application.OperatingPoint;
 import co.posgomez.application.cash.ShiftService;
 import co.posgomez.application.gold.GoldPorts;
@@ -169,7 +170,17 @@ class PurchaseController {
     @GetMapping("/shifts/current")
     @Transactional(readOnly = true)
     PurchaseViews.ShiftView current(Scope who, @RequestParam(required = false) UUID branchId) {
-        return PurchaseViews.ShiftView.of(shifts.current(who, branchId));
+        return PurchaseViews.ShiftView.of(shifts.current(who, branchId), reference -> purchaseRef(who, reference));
+    }
+
+    /** Number and seller of the purchase a cash movement pays or returns; null if the reference is not one. */
+    private PurchaseViews.PurchaseRef purchaseRef(Scope who, UUID reference) {
+        try {
+            PurchaseService.Receipt r = purchases.receipt(who, reference);
+            return new PurchaseViews.PurchaseRef(r.purchase().number(), r.seller().name());
+        } catch (NotFoundException e) {
+            return null;
+        }
     }
 
     @PostMapping("/shifts/current/movements")

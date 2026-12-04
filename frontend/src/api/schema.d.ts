@@ -1453,6 +1453,8 @@ export interface components {
             note?: string;
             /** Format: date-time */
             createdAt?: string;
+            purchaseNumber?: string;
+            sellerName?: string;
         };
         ShiftView: {
             /** Format: uuid */
