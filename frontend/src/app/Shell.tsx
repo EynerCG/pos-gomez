@@ -3,6 +3,10 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   IconBuildingBank,
   IconBuildingStore,
+  IconChevronsLeft,
+  IconChevronsRight,
+  IconDotsVertical,
+  IconKey,
   IconCashRegister,
   IconChartPie,
   IconCoins,
@@ -23,9 +27,9 @@ import { api } from '../api/client'
 import type { MarketCheck } from '../api/types'
 import { useToast } from './toast'
 import { useSession } from './session'
-import { gramsInPriceUnit, PRICE_UNITS, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
+import { gramsInPriceUnit, PRICE_UNITS, useCurrentShift, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
 import { dateTime, money, number } from '../lib/format'
-import { cx } from '../ui/kit'
+import { Button, cx, ErrorNote, Field, Input } from '../ui/kit'
 
 interface NavItem {
   to: string
@@ -45,10 +49,10 @@ const sections: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: 'Oro y precios',
+    title: 'Análisis y precios',
     items: [
       { to: '/tablero', label: 'Tablero', icon: <IconChartPie size={19} /> },
-      { to: '/base', label: 'Base', icon: <IconCoins size={19} /> },
+      { to: '/base', label: 'Base de compra', icon: <IconCoins size={19} /> },
       { to: '/reportes', label: 'Reportes', icon: <IconReportAnalytics size={19} /> },
     ],
   },
@@ -207,7 +211,7 @@ function MarketRibbon() {
 /** The owner always sees where they are working, including while loading, on failure and with no branches. */
 function BranchPicker({ onDone }: { onDone: () => void }) {
   const { isOwner, me, branches, branchesStatus, branchId, branchName, setBranchId } = useSession()
-  const label = <div className="text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">Sede</div>
+  const label = <div className="text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">Sede activa</div>
 
   if (!isOwner) {
     return (
@@ -266,18 +270,96 @@ function BranchPicker({ onDone }: { onDone: () => void }) {
   )
 }
 
+/** The signed-in person changes their own password: current one, new one twice. */
+function PasswordDialog({ onClose }: { onClose: () => void }) {
+  const notify = useToast()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const problem = next && next.length < 8 ? 'Mínimo 8 caracteres.' : again && again !== next ? 'No coincide con la nueva.' : null
+  const save = useMutation({
+    mutationFn: () => api('POST', '/api/auth/password', { body: { current, next } }),
+    onSuccess: () => {
+      notify('Contraseña cambiada')
+      onClose()
+    },
+  })
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-label="Cambiar contraseña"
+        className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (current && next && again && !problem) save.mutate()
+        }}
+      >
+        <h2 className="text-lg font-bold">Cambiar contraseña</h2>
+        <Field label="Contraseña actual">
+          <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
+        </Field>
+        <Field label="Nueva contraseña" error={next && next.length < 8 ? 'Mínimo 8 caracteres.' : null}>
+          <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        </Field>
+        <Field label="Repite la nueva" error={again && again !== next ? 'No coincide con la nueva.' : null}>
+          <Input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+        </Field>
+        <ErrorNote error={save.error} />
+        <div className="mt-1 grid grid-cols-2 gap-3">
+          <Button type="button" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" variant="primary" busy={save.isPending} disabled={!current || !next || !again || !!problem}>
+            Guardar
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function initials(name?: string | null) {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2)).toUpperCase()
+}
+
 export default function Shell() {
-  const { me, session, isOwner, signOut } = useSession()
+  const { me, session, isOwner, signOut, branchId } = useSession()
   const [theme, toggleTheme] = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [userMenu, setUserMenu] = useState(false)
+  const [password, setPassword] = useState(false)
+  // On a computer the sidebar can fold down to its icons; the choice is remembered.
+  const [folded, setFolded] = useState(() => localStorage.getItem('pos.sidebar') === 'folded')
+  const fold = (value: boolean) => {
+    localStorage.setItem('pos.sidebar', value ? 'folded' : 'open')
+    setFolded(value)
+    setUserMenu(false)
+  }
+  const shift = useCurrentShift(branchId)
   const location = useLocation()
   const user = session?.user
-  const role = me?.role === 'OWNER' ? 'Dueño · ve todas las sedes' : 'Administrador · trabaja en su sede'
+  const name = user?.name ?? user?.username
+  const role = me?.role === 'OWNER' ? 'Dueño' : 'Administrador'
+  // Folded only applies on large screens: the phone drawer always shows the labels.
+  const compact = folded && !menuOpen
 
-  useEffect(() => setMenuOpen(false), [location.pathname])
+  useEffect(() => {
+    setMenuOpen(false)
+    setUserMenu(false)
+  }, [location.pathname])
 
   return (
-    <div className="h-dvh overflow-hidden lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className={cx('h-dvh overflow-hidden lg:grid', folded ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[232px_minmax(0,1fr)]')}>
       <a
         href="#contenido"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-2 focus:font-semibold focus:text-ink"
@@ -294,39 +376,57 @@ export default function Shell() {
           menuOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex items-center gap-2.5 px-5 h-16">
-          <img src="/favicon.svg" alt="" className="size-8" />
-          <div className="leading-tight flex-1">
-            <div className="font-extrabold text-[15px] text-white">Gómez Oro</div>
+        <div className={cx('flex h-16 items-center gap-2.5', compact ? 'lg:justify-center lg:px-2 px-5' : 'px-5')}>
+          <img src="/favicon.svg" alt="" className={cx('size-8', compact && 'lg:hidden')} />
+          <div className={cx('flex-1 leading-tight', compact && 'lg:hidden')}>
+            <div className="text-[15px] font-extrabold text-white">Gómez Oro</div>
             <div className="text-[11px] text-nav-ink-2">Compraventa de oro</div>
           </div>
-          <button onClick={() => setMenuOpen(false)} className="lg:hidden grid place-items-center size-9 rounded-lg hover:bg-white/10" aria-label="Cerrar menú">
+          <button
+            onClick={() => fold(!folded)}
+            className="hidden size-8 place-items-center rounded-lg border border-white/15 hover:bg-white/10 lg:grid"
+            aria-label={folded ? 'Mostrar el menú' : 'Plegar el menú'}
+            title={folded ? 'Mostrar el menú' : 'Plegar el menú'}
+          >
+            {folded ? <IconChevronsRight size={17} /> : <IconChevronsLeft size={17} />}
+          </button>
+          <button onClick={() => setMenuOpen(false)} className="grid size-9 place-items-center rounded-lg hover:bg-white/10 lg:hidden" aria-label="Cerrar menú">
             <IconX size={20} />
           </button>
         </div>
 
-        <BranchPicker onDone={() => setMenuOpen(false)} />
+        <div className={cx(compact && 'lg:hidden')}>
+          <BranchPicker onDone={() => setMenuOpen(false)} />
+        </div>
 
-        <nav aria-label="Secciones" className="flex-1 overflow-y-auto px-3 py-2">
+        <nav aria-label="Secciones" className={cx('flex-1 overflow-y-auto py-2', compact ? 'px-3 lg:px-2' : 'px-3')}>
           {sections.map((section) => {
             const items = section.items.filter((i) => !i.ownerOnly || isOwner)
             if (!items.length) return null
             return (
               <div key={section.title} className="mb-4">
-                <div className="px-2 pb-1.5 text-[11px] uppercase tracking-wide text-nav-ink-2 font-semibold">{section.title}</div>
+                <div className={cx('px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-nav-ink-2', compact && 'lg:hidden')}>{section.title}</div>
                 {items.map((item) => (
                   <NavLink
                     key={item.to}
                     to={item.to}
+                    title={compact ? item.label : undefined}
                     className={({ isActive }) =>
                       cx(
-                        'flex items-center gap-3 rounded-lg px-3 h-10 text-sm font-semibold transition',
+                        'flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-semibold transition',
+                        compact && 'lg:justify-center lg:px-0',
                         isActive ? 'bg-nav-2 text-white shadow-[inset_3px_0_0_var(--c-gold)]' : 'hover:bg-white/5',
                       )
                     }
                   >
-                    {item.icon}
-                    {item.label}
+                    <span className="relative">
+                      {item.icon}
+                      {item.to === '/turno' && shift.data && compact && <span className="absolute -right-1 -top-1 hidden size-2 rounded-full bg-ok lg:block" />}
+                    </span>
+                    <span className={cx('flex-1', compact && 'lg:hidden')}>{item.label}</span>
+                    {item.to === '/turno' && shift.data && (
+                      <span className={cx('rounded-full bg-ok/20 px-2 py-0.5 text-[11px] font-semibold text-[#7ee2a8]', compact && 'lg:hidden')}>Abierto</span>
+                    )}
                   </NavLink>
                 ))}
               </div>
@@ -334,25 +434,54 @@ export default function Shell() {
           })}
         </nav>
 
-        <div className="border-t border-white/10 px-4 py-3">
-          <div className="text-sm font-semibold text-white truncate">{user?.name ?? user?.username}</div>
-          <div className="text-xs text-nav-ink-2">{me ? role : ''}</div>
-          <div className="mt-2 flex gap-1">
+        <div className="relative border-t border-white/10 px-3 py-3">
+          <div className={cx('flex items-center gap-2.5', compact && 'lg:justify-center')}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold/25 text-xs font-bold text-gold" title={compact ? `${name} · ${role}` : undefined}>
+              {initials(name)}
+            </span>
+            <div className={cx('min-w-0 flex-1 leading-tight', compact && 'lg:hidden')}>
+              <div className="truncate text-sm font-semibold text-white">{name}</div>
+              <div className="text-xs text-nav-ink-2">{me ? role : ''}</div>
+            </div>
+            <button
+              onClick={() => setUserMenu((v) => !v)}
+              className={cx('grid size-8 place-items-center rounded-lg hover:bg-white/10', compact && 'lg:hidden')}
+              aria-label="Opciones de la cuenta"
+              aria-expanded={userMenu}
+            >
+              <IconDotsVertical size={18} />
+            </button>
+          </div>
+          {userMenu && (
+            <div className="absolute bottom-full left-3 right-3 mb-1 rounded-xl border border-white/10 bg-nav-2 p-1 shadow-xl">
+              <button
+                onClick={() => {
+                  setUserMenu(false)
+                  setPassword(true)
+                }}
+                className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-sm hover:bg-white/10"
+              >
+                <IconKey size={17} /> Cambiar contraseña
+              </button>
+            </div>
+          )}
+          <div className={cx('mt-2 flex items-center gap-1 whitespace-nowrap text-sm', compact && 'lg:flex-col')}>
             <button
               onClick={toggleTheme}
-              className="grid place-items-center size-9 rounded-lg hover:bg-white/10"
-              title={theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
-              aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              className="flex h-9 items-center gap-2 rounded-lg px-2.5 hover:bg-white/10"
+              title={compact ? (theme === 'dark' ? 'Modo claro' : 'Modo oscuro') : undefined}
             >
               {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+              <span className={cx(compact && 'lg:hidden')}>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
             </button>
-            <button onClick={signOut} className="flex items-center gap-2 rounded-lg px-3 h-9 text-sm hover:bg-white/10">
-              <IconLogout size={18} /> Salir
+            <span className={cx('h-5 w-px bg-white/15', compact && 'lg:hidden')} aria-hidden />
+            <button onClick={signOut} className="flex h-9 items-center gap-2 rounded-lg px-2.5 hover:bg-white/10" title={compact ? 'Salir' : undefined}>
+              <IconLogout size={18} />
+              <span className={cx(compact && 'lg:hidden')}>Salir</span>
             </button>
           </div>
         </div>
       </aside>
-
       <div className="flex h-full min-h-0 min-w-0 flex-col">
         <header className="flex items-center gap-3 bg-nav px-3 h-14 text-white lg:hidden">
           <button onClick={() => setMenuOpen(true)} className="grid place-items-center size-10 rounded-lg hover:bg-white/10" aria-label="Abrir menú">
@@ -366,6 +495,7 @@ export default function Shell() {
           <Outlet />
         </main>
       </div>
+      {password && <PasswordDialog onClose={() => setPassword(false)} />}
     </div>
   )
 }
