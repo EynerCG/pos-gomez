@@ -1,6 +1,6 @@
 // Base: today's buy price per karat and unit, a calculator for any ley, the market reference and, for the owner,
 // calculating and applying a new base. The base never changes on its own: the owner applies it.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { IconCalculator, IconCheck, IconHistory, IconRefresh, IconSearch, IconX } from '@tabler/icons-react'
@@ -298,32 +298,53 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
     setTimeout(() => box.current?.querySelector<HTMLInputElement>(hash === '#cotizacion-manual' ? 'input[name=fino]' : 'input')?.focus({ preventScroll: true }), 50)
   }, [hash])
 
-  const register = useMutation({
-    mutationFn: () => api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { fineGramPrice: parseDecimal(price), source: 'Manual' } }),
-    onSuccess: () => {
-      notify('Cotización registrada')
-      setPrice('')
-      queries.invalidateQueries({ queryKey: ['quote-latest'] })
-      queries.invalidateQueries({ queryKey: ['analytics'] })
-    },
-  })
+  const manual = source === 'MANUAL'
+  const fine = manual && !priceProblem ? parseDecimal(price) : null
+  // A manual price far from the last quote is probably a typo (82 instead of 412.000).
+  const reference = quote?.fineGramPrice?.amount
+  const farFromQuote = fine != null && reference ? Math.abs(fine - reference) / reference > 0.3 : false
   const body = { quoteId: quote?.id, margin: marginValue ?? undefined }
   const preview = useQuery({
     queryKey: ['rates-preview', quote?.id, marginValue ?? null],
     queryFn: () => api<Rate[]>('POST', '/api/gold/rates/preview', { body }),
-    enabled: !!quote?.id && !marginProblem,
+    enabled: !!quote?.id && !marginProblem && !manual,
   })
+  // With a typed price the base is calculated here, like the server does, so it shows before registering anything.
+  const manualPreview = useMemo(() => {
+    if (fine == null || marginProblem) return []
+    const m = marginValue ?? settings.data?.buyMargin ?? 0
+    const rounding = settings.data?.rateRounding
+    const round = (v: number) => {
+      const multiple = rounding?.multiple ?? 0
+      if (!rounding || rounding.mode === 'NONE' || multiple <= 0) return Math.round(v * 100) / 100
+      const steps = v / multiple
+      return (rounding.mode === 'UP' ? Math.ceil(steps - 1e-9) : Math.floor(steps + 1e-9)) * multiple
+    }
+    return (rates.data ?? [])
+      .filter((r) => r.purityThousandths)
+      .map((r) => ({ karatId: r.karatId, pricePerGram: { rounded: round((fine * r.purityThousandths! * (1 - m / 100)) / 1000) } }) as Rate)
+  }, [fine, marginValue, marginProblem, settings.data, rates.data])
   const apply = useMutation({
-    mutationFn: () => api<Rate[]>('POST', '/api/gold/rates/auto-calculate', { body }),
+    mutationFn: async () => {
+      let quoteId = quote?.id
+      if (manual) {
+        const registered = await api<ReferenceQuote>('POST', '/api/gold/quotes', { body: { fineGramPrice: fine, source: 'Manual' } })
+        quoteId = registered.id
+      }
+      return api<Rate[]>('POST', '/api/gold/rates/auto-calculate', { body: { ...body, quoteId } })
+    },
     onSuccess: () => {
       notify('Base aplicada')
+      setPrice('')
       queries.invalidateQueries({ queryKey: ['rates'] })
+      queries.invalidateQueries({ queryKey: ['quote-latest'] })
+      queries.invalidateQueries({ queryKey: ['analytics'] })
     },
   })
   const row = (karatId?: string) => rates.data?.find((r) => r.karatId === karatId)
   // Margin the current base was calculated with, so a different default margin does not surprise the owner.
   const currentMargin = rates.data?.find((r) => r.rate?.margin != null)?.rate?.margin
-  const next = [...(preview.data ?? [])].sort((a, b) => (row(b.karatId)?.purityThousandths ?? 0) - (row(a.karatId)?.purityThousandths ?? 0))
+  const next = [...(manual ? manualPreview : (preview.data ?? []))].sort((a, b) => (row(b.karatId)?.purityThousandths ?? 0) - (row(a.karatId)?.purityThousandths ?? 0))
   const top = next[0]
   const topNow = row(top?.karatId)?.rate?.pricePerGram?.rounded
   const topNew = top?.pricePerGram?.rounded
@@ -348,25 +369,26 @@ function NewBase({ quote }: { quote?: ReferenceQuote | null }) {
             <span className="text-sm font-semibold text-ink-2">Fuente de cotización</span>
             <Segmented label="Fuente de cotización" value={source} onChange={setSource} options={[{ value: 'AUTO', label: 'Automática' }, { value: 'MANUAL', label: 'Manual' }]} />
           </div>
-          {source === 'MANUAL' && (
-            <form
-              className="flex items-start gap-2"
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (!priceProblem) register.mutate()
-              }}
-            >
-              <div className="flex-1">
-                <Input name="fino" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Gramo de oro fino (pesos)" aria-label="Gramo de oro fino (pesos)" className="num w-full" />
-                {price && priceProblem && <p className="mt-1 text-sm text-danger">{priceProblem}</p>}
+          {manual && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-ink-2">Gramo de oro fino</span>
+              <div className="relative w-44">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-2">$</span>
+                <Input
+                  name="fino"
+                  inputMode="decimal"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder={reference ? number(reference, 0) : '413.560'}
+                  aria-label="Gramo de oro fino (pesos)"
+                  className="num w-full pl-7 text-right"
+                />
               </div>
-              <Button type="submit" busy={register.isPending} disabled={!!priceProblem}>
-                Registrar
-              </Button>
-            </form>
+            </div>
           )}
-          <ErrorNote error={register.error ?? preview.error ?? apply.error} />
+          {manual && price && priceProblem && <p className="text-sm text-danger">{priceProblem}</p>}
+          {farFromQuote && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Revisa el valor: la última cotización fue {money(reference)} por gramo fino.</p>}
+          <ErrorNote error={preview.error ?? apply.error} />
           <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 px-4 py-3 text-sm">
             <div className="flex justify-between gap-3">
               <span className="text-ink-2">Nuevo gramo {row(top?.karatId)?.code ?? ''}</span>
