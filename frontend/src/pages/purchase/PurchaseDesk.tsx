@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { IconCashRegister, IconPlus, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
+import { IconAlertTriangle, IconCash, IconCashRegister, IconCircleCheckFilled, IconLock, IconMapPin, IconPlus, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
 import { api } from '../../api/client'
 import { useCurrentShift, useRates, useSettings } from '../../api/queries'
 import type { CurrentRate, DocumentType, GoldType, Purchase, PurchaseBody, Seller, WeightUnit } from '../../api/types'
@@ -131,16 +131,14 @@ function LineEditor({
             />
             <span className="text-ink-2 font-semibold">{UNIT_LABEL[line.unit]}</span>
           </div>
-          <div className="mt-2 min-h-5 text-sm text-ink-2">
-            {calc.error ? <span className="text-danger">{calc.error}</span> : breakdown && <>Neto: {breakdown}</>}
-          </div>
+          {calc.error && <div className="mt-2 text-sm text-danger">{calc.error}</div>}
         </div>
         <div className="grid grid-cols-2 gap-3 content-start">
           <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
-            <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
+            <Input inputMode="decimal" placeholder="0,000" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
           </Field>
           <Field label="Precio por gramo" hint={!rate?.rate ? 'Sin base' : line.price.trim() ? `Base ${money(calc.ratePrice)}` : undefined}>
-            <Input inputMode="decimal" placeholder={calc.ratePrice != null ? number(calc.ratePrice, 0) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
+            <Input inputMode="decimal" placeholder={calc.ratePrice != null ? money(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
           </Field>
           <div className="col-span-2">
             <Field label="Descripción">
@@ -149,6 +147,21 @@ function LineEditor({
           </div>
         </div>
       </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-xl bg-surface-2 px-1 py-3">
+        <div className="px-4" title={breakdown ?? undefined}>
+          <div className="text-xs text-ink-2">Peso neto</div>
+          <div className="num font-bold">{calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : '—'}</div>
+        </div>
+        <div className="px-4">
+          <div className="text-xs text-ink-2">Oro fino</div>
+          <div className="num font-bold text-gold-ink">{calc.fineGrams != null && calc.fineGrams > 0 ? grams(calc.fineGrams) : '—'}</div>
+        </div>
+        <div className="px-4">
+          <div className="text-xs text-ink-2">Subtotal</div>
+          <div className="num font-bold">{calc.value != null ? money(calc.value) : '—'}</div>
+        </div>
       </div>
     </div>
   )
@@ -205,8 +218,13 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
         <h2 className="font-bold flex items-center gap-2">
           <IconUserSearch size={19} className="text-emerald-ink" /> Vendedor
         </h2>
-        {found === 'yes' && <Badge tone="emerald">Cliente conocido</Badge>}
-        {found === 'no' && <Badge tone="gold">Cliente nuevo</Badge>}
+        {found === 'yes' && (
+          <Badge tone="emerald">
+            <IconCircleCheckFilled size={15} className="-ml-0.5 mr-1 inline align-[-3px] text-ok" />
+            Vendedor encontrado
+          </Badge>
+        )}
+        {found === 'no' && <Badge tone="gold">Vendedor nuevo</Badge>}
       </div>
       <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
         <Field label="Documento">
@@ -251,7 +269,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
   )
 }
 
-function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; rates: CurrentRate[]; onPay: () => void; paying: boolean; cash?: number }) {
+function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; rates: CurrentRate[]; onPay: () => void; paying: boolean; cash: number }) {
   const { data: settings } = useSettings()
   const calcs = draft.lines.map((l) => ({ line: l, calc: calcLine(l, rates, settings) }))
   const ready = calcs.filter((c) => c.calc.value != null)
@@ -259,48 +277,85 @@ function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; 
   const fine = ready.reduce((sum, c) => sum + (c.calc.fineGrams ?? 0), 0)
   const exact = ready.reduce((sum, c) => sum + (c.calc.value ?? 0), 0)
   const total = roundTotal(exact, settings)
+  const missing = total - cash
 
   return (
     <div className="lg:sticky lg:top-0 flex flex-col gap-4">
       <Card className="p-5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-ink-3 mb-3">Liquidación</div>
+        <h2 className="mb-3 text-lg font-bold">Liquidación</h2>
         <div className="flex flex-col gap-2 text-sm">
-          {calcs.map(({ line, calc }, i) => {
-            const code = calc.purity ?? '—'
-            return (
-              <div key={line.key} className="flex justify-between gap-3">
-                <span className="text-ink-2">
-                  {i + 1}. {code} · {calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}
-                </span>
-                <span className="num">{money(calc.value)}</span>
-              </div>
-            )
-          })}
+          {calcs.map(({ line, calc }, i) => (
+            <div key={line.key} className="flex justify-between gap-3">
+              <span>
+                {i + 1}. {calc.purity ?? '—'} · {calc.netGrams != null && calc.netGrams > 0 ? grams(calc.netGrams) : 'sin peso'}
+              </span>
+              <span className="num">{money(calc.value)}</span>
+            </div>
+          ))}
         </div>
         <div className="my-4 border-t border-line" />
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <div className="text-ink-3 text-xs">Peso neto</div>
-            <div className="num font-semibold">{grams(net)}</div>
+        <div className="grid grid-cols-2 divide-x divide-line text-sm">
+          <div className="pr-4">
+            <div className="text-ink-2 text-xs">Peso neto</div>
+            <div className="num font-bold">{grams(net)}</div>
           </div>
-          <div>
-            <div className="text-ink-3 text-xs">Oro fino</div>
-            <div className="num font-semibold text-gold-ink">{grams(fine)}</div>
+          <div className="pl-4">
+            <div className="text-ink-2 text-xs">Oro fino</div>
+            <div className="num font-bold text-gold-ink">{grams(fine)}</div>
           </div>
         </div>
-        <div className="mt-5 rounded-xl bg-nav p-4 text-nav-ink">
-          <div className="text-xs uppercase tracking-wide text-nav-ink-2 font-semibold">A pagar en efectivo</div>
+        <div className="mt-4 rounded-xl bg-nav p-4 text-nav-ink">
+          <div className="text-xs uppercase tracking-wide text-nav-ink-2 font-semibold">Total de la compra</div>
           <div className="num mt-1 text-[32px] font-semibold leading-none text-white">{money(total)}</div>
           {Math.abs(total - exact) >= 0.5 && <div className="num mt-1.5 text-xs text-nav-ink-2">Exacto {money(exact)}</div>}
         </div>
-        {cash != null && total > cash && (
-          <div className="mt-4 rounded-lg bg-warn-soft px-3 py-2 text-sm font-semibold text-warn" role="alert">
-            En caja hay {money(cash)}: faltan {money(total - cash)} para pagar esta compra.
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
+          <IconCash size={20} className="text-emerald-ink" /> Caja del turno
+        </h2>
+        <div className="flex flex-col gap-1.5 text-sm">
+          <div className="flex justify-between gap-3">
+            <span>Disponible actualmente</span>
+            <span className="num font-bold">{money(cash)}</span>
           </div>
+          <div className="flex justify-between gap-3">
+            <span>Esta compra</span>
+            <span className="num">− {money(total)}</span>
+          </div>
+        </div>
+        <div className="my-3 border-t border-line" />
+        {missing > 0 ? (
+          <>
+            <div className="flex justify-between gap-3 font-bold text-danger">
+              <span>Faltante para pagar</span>
+              <span className="num text-lg">{money(missing)}</span>
+            </div>
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-warn-soft px-3 py-2.5 text-sm text-warn" role="alert">
+              <IconAlertTriangle size={18} className="mt-px shrink-0" />
+              No hay efectivo suficiente para completar la compra.
+            </div>
+            <Link to="/turno" className="mt-4 flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-on-primary hover:bg-primary-hover">
+              Ir a Turno y caja
+            </Link>
+            <p className="mt-2 text-center text-xs text-ink-2">Registra una entrada de efectivo para continuar.</p>
+            <Button variant="secondary" className="mt-4 h-12 w-full text-base" disabled>
+              <IconLock size={17} /> Pagar y registrar
+            </Button>
+            <p className="mt-2 text-center text-xs text-ink-2">Se habilitará cuando la caja tenga saldo suficiente.</p>
+          </>
+        ) : (
+          <>
+            <div className="flex justify-between gap-3 font-bold">
+              <span>Queda en caja</span>
+              <span className="num text-lg">{money(-missing)}</span>
+            </div>
+            <Button variant="gold" className="mt-4 h-12 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length} title="Atajo: Ctrl + Enter">
+              Pagar y registrar
+            </Button>
+          </>
         )}
-        <Button variant="gold" className="mt-4 h-12 w-full text-base" busy={paying} onClick={onPay} disabled={!ready.length} title="Atajo: Ctrl + Enter">
-          Pagar y registrar
-        </Button>
       </Card>
     </div>
   )
@@ -424,20 +479,28 @@ export default function PurchaseDesk() {
 
   return (
     <div className="mx-auto max-w-[1280px]">
-      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Comprar oro</h1>
-          <p className="text-sm text-ink-2 mt-1">
-            {branchName ? `${branchName} · ` : ''}
-            {shift.data ? (
-              <>
-                Turno abierto · efectivo esperado <b className="num">{money(shift.data.expectedCash)}</b>
-              </>
-            ) : (
-              'Sin turno abierto'
-            )}
-          </p>
-        </div>
+      <h1 className="sr-only">Comprar oro</h1>
+      <div className="mb-4 inline-flex max-w-full flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-line bg-surface px-4 py-2 text-sm">
+        {branchName && (
+          <span className="flex items-center gap-1.5">
+            <IconMapPin size={17} className="text-ink-2" /> {branchName}
+          </span>
+        )}
+        <span className="flex items-center gap-1.5">
+          <span className={cx('size-2 rounded-full', shift.data ? 'bg-ok' : 'bg-ink-3')} />
+          {shift.data ? 'Turno abierto' : 'Sin turno abierto'}
+        </span>
+        {shift.data && (
+          <>
+            <span className="flex items-center gap-2">
+              <IconCash size={17} className="text-ink-2" /> Caja disponible
+              <span className="num rounded-lg border border-ok/30 bg-ok-soft px-2.5 py-0.5 text-base font-bold text-ok">{money(shift.data.expectedCash)}</span>
+            </span>
+            <Link to="/turno" className="font-semibold text-emerald-ink underline underline-offset-2 hover:text-primary">
+              Ver movimientos
+            </Link>
+          </>
+        )}
       </div>
 
       {!shift.data ? (
@@ -459,13 +522,13 @@ export default function PurchaseDesk() {
         </Card>
       ) : (
         <>
-          <div className="flex items-end gap-1 border-b border-line mb-5 overflow-x-auto overflow-y-hidden">
+          <div className="mb-4 flex items-center gap-2 overflow-x-auto">
             {drafts.map((d, i) => (
               <div
                 key={d.id}
                 className={cx(
-                  'group flex items-center gap-2 rounded-t-xl border border-b-0 px-4 h-10 text-sm font-semibold cursor-pointer whitespace-nowrap',
-                  d.id === draft.id ? 'bg-surface border-line text-ink -mb-px' : 'border-transparent text-ink-2 hover:text-ink',
+                  'group flex items-center gap-2 rounded-xl border px-4 h-10 text-sm font-semibold cursor-pointer whitespace-nowrap',
+                  d.id === draft.id ? 'bg-surface border-line text-ink shadow-sm' : 'border-transparent text-ink-2 hover:text-ink',
                 )}
                 onClick={() => setActiveId(d.id)}
               >
@@ -484,7 +547,7 @@ export default function PurchaseDesk() {
                 </button>
               </div>
             ))}
-            <button type="button" onClick={openTab} className="mb-1 ml-1 grid place-items-center size-8 rounded-lg text-emerald-ink hover:bg-emerald-soft" aria-label="Nueva compra">
+            <button type="button" onClick={openTab} className="grid place-items-center size-9 rounded-lg text-emerald-ink hover:bg-emerald-soft" aria-label="Nueva compra" title="Nueva compra">
               <IconPlus size={18} />
             </button>
           </div>
@@ -511,13 +574,13 @@ export default function PurchaseDesk() {
                   type="button"
                   onClick={addLine}
                   title="Atajo: F2"
-                  className="flex h-12 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-sm font-semibold text-ink-2 hover:border-gold hover:text-gold-ink"
+                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-gold/60 bg-surface text-sm font-semibold text-ink hover:border-gold hover:bg-gold/5"
                 >
                   <IconPlus size={18} /> Agregar otra línea
                 </button>
                 <ErrorNote error={pay.error} />
               </div>
-              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} paying={pay.isPending} cash={shift.data?.expectedCash ?? undefined} />
+              <Summary draft={draft} rates={activeRates} onPay={() => payRef.current()} paying={pay.isPending} cash={shift.data?.expectedCash ?? 0} />
             </div>
           )}
         </>
