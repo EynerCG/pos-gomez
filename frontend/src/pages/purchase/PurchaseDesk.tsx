@@ -12,7 +12,7 @@ import { useToast } from '../../app/toast'
 import { GOLD_TYPE_LABEL, grams, money, number, UNIT_LABEL } from '../../lib/format'
 import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, Segmented, Select } from '../../ui/kit'
 import ReceiptCard from './ReceiptCard'
-import { calcLine, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
+import { calcLine, lineKarat, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
 
 const UNITS: WeightUnit[] = ['GRAM', 'CASTELLANO', 'TOMIN', 'REAL', 'GRAIN']
 const GOLD_TYPES: GoldType[] = ['LOOSE', 'SMELTED']
@@ -43,7 +43,8 @@ function LineEditor({
 }) {
   const { data: settings } = useSettings()
   const calc = calcLine(line, rates, settings)
-  const rate = rates.find((r) => r.karatId === line.karatId)
+  const k = lineKarat(line, rates)
+  const rate = rates.find((r) => r.karatId === k.karatId)
   const breakdown = useMemo(() => {
     if (calc.netGrams == null || calc.netGrams <= 0) return null
     const castellano = settings?.weights?.castellanoGrams ?? 4.6
@@ -71,24 +72,44 @@ function LineEditor({
         )}
       </div>
 
-      <div className="text-xs font-semibold uppercase tracking-wide text-ink-3 mb-2">Ley</div>
-      <div className="flex flex-wrap gap-2 mb-5">
-        {rates.map((r) => (
-          <button
-            key={r.karatId}
-            type="button"
-            onClick={() => onChange({ karatId: r.karatId!, price: '' })}
-            className={cx(
-              'rounded-xl border px-3.5 py-2 text-left transition',
-              line.karatId === r.karatId ? 'border-primary bg-primary text-on-primary' : 'border-line-strong bg-surface hover:border-gold',
-            )}
-          >
-            <div className="text-sm font-bold">{r.code}</div>
-            <div className={cx('num text-xs', line.karatId === r.karatId ? 'opacity-85' : 'text-ink-2')}>
-              {r.rate ? money(r.rate.pricePerGram?.rounded) : 'sin base'}
-            </div>
-          </button>
-        ))}
+      <div className="text-xs font-semibold uppercase tracking-wide text-ink-3 mb-2">Pureza</div>
+      <div className="flex flex-wrap items-stretch gap-2 mb-5">
+        {rates.map((r) => {
+          const on = !k.custom && k.karatId === r.karatId
+          return (
+            <button
+              key={r.karatId}
+              type="button"
+              title={r.code}
+              onClick={() => onChange({ karatId: r.karatId!, purity: '', price: '' })}
+              className={cx(
+                'rounded-xl border px-3.5 py-2 text-left transition',
+                on ? 'border-primary bg-primary text-on-primary' : 'border-line-strong bg-surface hover:border-gold',
+              )}
+            >
+              <div className="num text-sm font-bold">{r.purityThousandths}</div>
+              <div className={cx('num text-xs', on ? 'opacity-85' : 'text-ink-2')}>
+                {r.rate ? money(r.rate.pricePerGram?.rounded) : 'sin base'}
+              </div>
+            </button>
+          )
+        })}
+        <label
+          className={cx(
+            'flex flex-col justify-center rounded-xl border px-3.5 py-2 transition focus-within:border-gold',
+            k.invalid ? 'border-danger' : k.custom ? 'border-primary ring-2 ring-primary/20' : 'border-dashed border-line-strong',
+          )}
+        >
+          <input
+            inputMode="decimal"
+            placeholder="Otra pureza"
+            value={line.purity}
+            onChange={(e) => onChange({ purity: e.target.value, price: '' })}
+            className="num w-24 bg-transparent text-sm font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3"
+            aria-label="Otra pureza"
+          />
+          <span className="num text-xs text-ink-2">{k.custom && !k.invalid && calc.ratePrice != null ? money(calc.ratePrice) : ' '}</span>
+        </label>
       </div>
 
       <div className="@container">
@@ -245,7 +266,7 @@ function Summary({ draft, rates, onPay, paying, cash }: { draft: PurchaseDraft; 
         <div className="text-xs font-semibold uppercase tracking-wide text-ink-3 mb-3">Liquidación</div>
         <div className="flex flex-col gap-2 text-sm">
           {calcs.map(({ line, calc }, i) => {
-            const code = rates.find((r) => r.karatId === line.karatId)?.code ?? '—'
+            const code = calc.purity ?? '—'
             return (
               <div key={line.key} className="flex justify-between gap-3">
                 <span className="text-ink-2">
@@ -341,7 +362,10 @@ export default function PurchaseDesk() {
         lines: draft.lines
           .filter((l) => l.weight.trim())
           .map((l) => ({
-            karatId: l.karatId,
+            ...(() => {
+              const k = lineKarat(l, rates.data)
+              return { karatId: k.karatId, purityThousandths: k.custom && k.purity != null ? k.purity : undefined }
+            })(),
             goldType: l.goldType,
             weightUnit: l.unit,
             grossWeight: Number(l.weight.replace(',', '.')),

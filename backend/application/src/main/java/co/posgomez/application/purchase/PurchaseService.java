@@ -13,6 +13,8 @@ import co.posgomez.domain.cash.Shift;
 import co.posgomez.domain.common.BusinessRuleException;
 import co.posgomez.domain.common.Grams;
 import co.posgomez.domain.common.Money;
+import co.posgomez.domain.gold.PurityPricing;
+import co.posgomez.domain.common.Purity;
 import co.posgomez.domain.gold.BuyRate;
 import co.posgomez.domain.gold.Karat;
 import co.posgomez.domain.gold.Settings;
@@ -90,9 +92,18 @@ public class PurchaseService {
      * @param weightUnit      grams when null; castellanos, tomines, reales or troy ounces are converted to grams with
      *                        the equivalences in the settings
      */
+    /**
+     * @param purityThousandths purity of this gold when it is not exactly the karat's (for example 850 from an
+     *                          assay); null = the karat's purity. Its price comes from the base by purity.
+     */
     public record LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
                            BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces,
-                           WeightUnit weightUnit) {
+                           WeightUnit weightUnit, Integer purityThousandths) {
+
+        public LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
+                        BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces, WeightUnit weightUnit) {
+            this(description, karatId, grossWeight, deductionWeight, pricePerGram, goldType, pieces, weightUnit, null);
+        }
 
         public LineData(String description, UUID karatId, BigDecimal grossGrams, BigDecimal deductionGrams,
                         BigDecimal pricePerGram) {
@@ -208,14 +219,33 @@ public class PurchaseService {
             if (rate.age(now).compareTo(current.maxRateAge()) > 0) {
                 rateExpired = true;
             }
-            Money agreed = data.pricePerGram() == null ? rate.price() : Money.cop(data.pricePerGram());
+            Purity purity = karat.purity();
+            String code = karat.code();
+            Money ratePrice = rate.price();
+            if (data.purityThousandths() != null && data.purityThousandths() != karat.purity().thousandths()) {
+                // A purity between karats (an assay, 20K): priced from the whole base, recorded as its number.
+                purity = new Purity(data.purityThousandths());
+                code = String.valueOf(purity.thousandths());
+                List<PurityPricing.Point> base = new ArrayList<>();
+                for (Karat k : karats.all()) {
+                    Optional<BuyRate> r = k.active() ? rates.current(k.id()) : Optional.empty();
+                    if (r.isPresent()) {
+                        base.add(new PurityPricing.Point(k.purity(), r.get().price()));
+                        if (r.get().age(now).compareTo(current.maxRateAge()) > 0) {
+                            rateExpired = true;
+                        }
+                    }
+                }
+                ratePrice = current.rateRounding().apply(PurityPricing.priceFor(purity, base));
+            }
+            Money agreed = data.pricePerGram() == null ? ratePrice : Money.cop(data.pricePerGram());
             WeightUnit unit = data.weightUnit() == null ? WeightUnit.GRAM : data.weightUnit();
             WeightEquivalences weights = current.weights();
             Grams gross = weights.toGrams(data.grossWeight(), unit);
             BigDecimal deduction = data.deductionWeight() == null ? null
                     : weights.toGrams(data.deductionWeight(), unit).value();
             PurchaseLine line = PurchaseLine.create(data.description(), data.goldType(), data.pieces(), karat.id(),
-                    karat.code(), karat.purity(), gross, deduction, rate.price(), agreed, unit, weights.gramsPer(unit));
+                    code, purity, gross, deduction, ratePrice, agreed, unit, weights.gramsPer(unit));
             requireAdjustmentAllowed(who, line, current);
             lines.add(line);
         }

@@ -12,46 +12,14 @@ import { useToast } from '../app/toast'
 import { amountError, dateTime, money, number, parseDecimal } from '../lib/format'
 import { Badge, Button, Card, CardHeader, ErrorNote, Input, Loading, PageHeader, Segmented, Select } from '../ui/kit'
 
+import { priceFor, purityOf } from '../lib/purity'
+
 type RateRow = NonNullable<ReturnType<typeof useRates>['data']>[number]
 
 /**
  * Reads what the owner typed: a code ("18K"), karats ("20" or "20K"), thousandths ("875") or a fraction ("0,875").
  * Returns the purity in thousandths, or null when it is not a number.
  */
-function purityOf(text: string): number | null {
-  const t = text.trim().toUpperCase().replace(/\s/g, '')
-  if (!t) return null
-  const karats = /^(\d+(?:[.,]\d+)?)K$/.exec(t)
-  if (karats) return (parseFloat(karats[1].replace(',', '.')) * 1000) / 24
-  const n = parseDecimal(t)
-  if (n == null || n <= 0) return null
-  if (n <= 1) return n * 1000
-  if (n <= 24) return (n * 1000) / 24
-  return n <= 1000 ? n : null
-}
-
-/**
- * Price per gram for any purity from the base table: between two karats it follows the straight line between
- * their prices, outside them it keeps the price per fine gram of the nearest one. Exact on the karats themselves.
- */
-function priceFor(purity: number, rows: RateRow[]) {
-  const priced = rows
-    .filter((r) => r.rate?.pricePerGram?.rounded != null && r.purityThousandths)
-    .map((r) => ({ code: r.code, purity: r.purityThousandths!, price: r.rate!.pricePerGram!.rounded! }))
-    .sort((a, b) => a.purity - b.purity)
-  if (!priced.length) return null
-  const exact = priced.find((r) => Math.abs(r.purity - purity) < 0.5)
-  if (exact) return { price: exact.price, from: exact.code }
-  const above = priced.find((r) => r.purity > purity)
-  const below = [...priced].reverse().find((r) => r.purity < purity)
-  if (above && below) {
-    const t = (purity - below.purity) / (above.purity - below.purity)
-    return { price: below.price + t * (above.price - below.price), from: `entre ${below.code} y ${above.code}` }
-  }
-  const near = (above ?? below)!
-  return { price: (near.price / near.purity) * purity, from: `proporcional a ${near.code}` }
-}
-
 type Filter = 'ALL' | 'CURRENT' | 'EXPIRED' | 'MISSING'
 const FILTERS: Record<Filter, string> = { ALL: 'Todas las leyes', CURRENT: 'Vigentes', EXPIRED: 'Vencidas', MISSING: 'Sin base' }
 

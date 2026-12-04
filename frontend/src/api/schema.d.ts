@@ -1503,6 +1503,8 @@ export interface components {
             pieces?: number;
             /** @enum {string} */
             weightUnit?: "GRAM" | "CASTELLANO" | "TOMIN" | "REAL" | "GRAIN" | "TROY_OUNCE";
+            /** Format: int32 */
+            purityThousandths?: number;
         };
         PurchaseBody: {
             /** Format: uuid */

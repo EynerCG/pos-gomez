@@ -109,7 +109,8 @@ class PurchaseController {
                 Boolean.TRUE.equals(body.seller().dataConsent()));
         List<PurchaseService.LineData> lines = body.lines().stream()
                 .map(l -> new PurchaseService.LineData(l.description(), l.karatId(), l.grossWeight(),
-                        l.deductionWeight(), l.pricePerGram(), l.goldType(), l.pieces(), l.weightUnit()))
+                        l.deductionWeight(), l.pricePerGram(), l.goldType(), l.pieces(), l.weightUnit(),
+                        l.purityThousandths()))
                 .toList();
         return PurchaseViews.PurchaseView.of(purchases.register(who,
                 new PurchaseService.Request(body.idempotencyKey(), body.branchId(), seller, lines)));
@@ -232,12 +233,13 @@ class PurchaseController {
      * @param grossWeight     weight on the scale in {@code weightUnit} (also accepted as {@code grossGrams})
      * @param deductionWeight stones or impurities in {@code weightUnit} (also accepted as {@code deductionGrams})
      * @param weightUnit      GRAM (default), CASTELLANO, TOMIN, REAL, GRAIN or TROY_OUNCE
+     * @param purityThousandths exact purity when it is not the karat's (for example 850); priced from the base
      */
     record LineBody(String description, @NotNull UUID karatId,
                     @NotNull @Positive @JsonAlias("grossGrams") BigDecimal grossWeight,
                     @PositiveOrZero @JsonAlias("deductionGrams") BigDecimal deductionWeight,
                     @Positive BigDecimal pricePerGram, PurchaseLine.GoldType goldType, @Positive Integer pieces,
-                    WeightUnit weightUnit) {
+                    WeightUnit weightUnit, @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(1000) Integer purityThousandths) {
     }
 
     record SellerUpdateBody(@NotBlank String name, String phone) {

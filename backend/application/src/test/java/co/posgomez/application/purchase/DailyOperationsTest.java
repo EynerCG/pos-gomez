@@ -93,6 +93,20 @@ class DailyOperationsTest {
     }
 
     @Test
+    void aPurityBetweenKaratsIsPricedFromTheBaseAndKeptExact() {
+        Karat k14 = rateService.createKarat(owner, "14K", "Oro 14 kilates", 585, 3);
+        rateService.setManual(owner, k14.id(), Money.cop("205600"), null);
+        Purchase p = buy(new PurchaseService.LineData(null, k18.id(), new BigDecimal("2"), null, null,
+                PurchaseLine.GoldType.LOOSE, null, null, 650));
+        PurchaseLine line = p.lines().getFirst();
+        assertThat(line.karatCode()).isEqualTo("650");
+        assertThat(line.purity().thousandths()).isEqualTo(650);
+        // 205,600 + 65/165 × 58,100 = 228,487.88, rounded down to the hundred.
+        assertThat(line.ratePricePerGram().amount()).isEqualByComparingTo("228400");
+        assertThat(line.pricePerGram()).isEqualTo(line.ratePricePerGram());
+    }
+
+    @Test
     void looseGoldIsTheDefaultAndJewelryCarriesPieces() {
         Purchase loose = buy(new PurchaseService.LineData(null, k18.id(), new BigDecimal("8"), null, null));
         assertThat(loose.lines().getFirst().goldType()).isEqualTo(PurchaseLine.GoldType.LOOSE);
