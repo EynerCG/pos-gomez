@@ -79,7 +79,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
         <div className="mx-5 mb-4 rounded-xl border border-gold/50 bg-surface-2 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <div className="num font-bold">
-              {number(purity, 1)} milésimas · {number((purity * 24) / 1000, 1)}K
+              Ley {number(purity, Number.isInteger(purity) ? 0 : 1)} · {number((purity * 24) / 1000, 1)}K
               <span className="ml-2 font-sans text-xs font-normal text-ink-3">{result.from}</span>
             </div>
             <div className="flex items-center gap-2 text-sm">
