@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { IconPrinter, IconPlus } from '@tabler/icons-react'
 import { api } from '../../api/client'
 import type { Receipt } from '../../api/types'
-import { dateTime, GOLD_TYPE_LABEL, grams, money, UNIT_LABEL, number } from '../../lib/format'
+import { dateTime, GOLD_TYPE_LABEL, grams, money, number, unitFor } from '../../lib/format'
 import { Button, ErrorNote, Loading } from '../../ui/kit'
 
 export default function ReceiptCard({ purchaseId, onNew }: { purchaseId: string; onNew: () => void }) {
@@ -39,16 +39,15 @@ export default function ReceiptCard({ purchaseId, onNew }: { purchaseId: string;
           <div key={line.id} className="mb-2.5">
             <div className="font-bold">
               {line.karatCode} · {GOLD_TYPE_LABEL[line.goldType ?? 'LOOSE']}
-              {line.pieces ? ` · ${line.pieces} pz` : ''}
-            </div>
+                          </div>
             {line.weightUnit && line.weightUnit !== 'GRAM' && (
               <div>
-                Pesado: {number(line.grossInUnit, 3)} {UNIT_LABEL[line.weightUnit]}
+                Pesado: {number(line.grossInUnit, 3)} {unitFor(line.grossInUnit, line.weightUnit)}
               </div>
             )}
             <div className="flex justify-between">
               <span>Bruto {grams(line.grossGrams)}</span>
-              <span>Desc. {grams(line.deductionGrams)}</span>
+              {!!line.deductionGrams && <span>Desc. {grams(line.deductionGrams)}</span>}
             </div>
             <div className="flex justify-between">
               <span>Neto {grams(line.netGrams)}</span>

@@ -10,6 +10,9 @@ import { useToast } from '../app/toast'
 import { amountError, dateTime, money, parsePesos, time } from '../lib/format'
 import { Badge, Button, Card, CardHeader, cx, Empty, ErrorNote, Field, Input, Loading, PageHeader, Stat } from '../ui/kit'
 
+/** Movements of a purchase carry its internal id as reference: it means nothing to the cashier. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i
+
 const MOVEMENT_LABEL: Record<MovementType, string> = {
   PURCHASE_PAYMENT: 'Pago de compra',
   PURCHASE_VOID_RETURN: 'Devolución por anulación',
@@ -42,7 +45,7 @@ function OpenShift({ branchId }: { branchId?: string }) {
           if (!error && branchId) open.mutate()
         }}
       >
-        <Field label="Base de caja (pesos)" error={(tried || cash) && error ? error : null} hint={!error && cash ? money(parsePesos(cash)) : undefined}>
+        <Field label="Efectivo inicial (pesos)" error={(tried || cash) && error ? error : null} hint={!error && cash ? money(parsePesos(cash)) : undefined}>
           <Input autoFocus inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value)} placeholder="5.000.000" className="num text-lg h-12" />
         </Field>
         <ErrorNote error={open.error} />
@@ -182,8 +185,8 @@ export default function ShiftPage() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
           <div className="flex flex-col gap-5">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Base" value={money(s.openingCash)} hint={`Abierto ${dateTime(s.openedAt)}`} />
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3">
+              <Stat label="Efectivo inicial" value={money(s.openingCash)} hint={`Abierto ${dateTime(s.openedAt)}`} />
               <Stat label="Efectivo esperado" value={money(s.expectedCash)} tone="gold" />
               <Stat label="Movimientos" value={s.movements?.length ?? 0} />
             </div>
@@ -201,7 +204,7 @@ export default function ShiftPage() {
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold">{MOVEMENT_LABEL[m.type!]}</div>
                           <div className="text-ink-3 text-xs truncate">
-                            {time(m.createdAt)} {m.reference ? `· ${m.reference}` : ''} {m.note ? `· ${m.note}` : ''}
+                            {time(m.createdAt)} {m.reference && !UUID.test(m.reference) ? `· ${m.reference}` : ''} {m.note ? `· ${m.note}` : ''}
                           </div>
                         </div>
                         <span className={cx('num font-semibold', out ? 'text-danger' : 'text-ok')}>

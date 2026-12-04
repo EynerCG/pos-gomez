@@ -370,7 +370,8 @@ export function Delta({
   if (now == null || before == null) return null
   const tail = vs ? <span className="font-normal text-ink-3">{vs}</span> : null
   if (before === 0) {
-    return <span className={cx('text-xs text-ink-3', className)}>{now === 0 ? 'Sin cambio' : 'Sin datos en el periodo anterior'}</span>
+    // Nothing to compare with: say nothing rather than "no data".
+    return null
   }
   const change = ((now - before) / Math.abs(before)) * 100
   const flat = Math.abs(change) < 0.5

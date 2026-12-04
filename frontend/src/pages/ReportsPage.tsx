@@ -72,7 +72,7 @@ export default function ReportsPage() {
                     <tr>
                       <th className="px-5 py-2.5 font-semibold">Ley</th>
                       <th className="px-5 py-2.5 font-semibold">Tipo</th>
-                      <th className="px-5 py-2.5 font-semibold text-right">Líneas</th>
+                      <th className="px-5 py-2.5 font-semibold text-right">Compras</th>
                       <th className="px-5 py-2.5 font-semibold text-right">Neto</th>
                       <th className="px-5 py-2.5 font-semibold text-right">Fino</th>
                       <th className="px-5 py-2.5 font-semibold text-right">Valor</th>

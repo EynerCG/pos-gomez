@@ -52,7 +52,7 @@ function LineEditor({
     const rest = calc.netGrams - c * castellano
     const t = Math.floor(rest / tomin + 1e-9)
     const g = rest - t * tomin
-    const units = [c ? `${c} castellano${c > 1 ? 's' : ''}` : '', t ? `${t} tomín${t > 1 ? 'es' : ''}` : ''].filter(Boolean).join(' ')
+    const units = [c ? `${c} castellano${c > 1 ? 's' : ''}` : '', t ? (t > 1 ? `${t} tomines` : '1 tomín') : ''].filter(Boolean).join(' ')
     const grams = g >= 0.0005 ? `${number(g, 3)} g` : ''
     return [units, grams].filter(Boolean).join(' + ')
   }, [calc.netGrams, settings])
@@ -131,7 +131,25 @@ function LineEditor({
   )
 }
 
-function SellerPanel({ draft, update }: { draft: PurchaseDraft; update: (patch: Partial<PurchaseDraft['seller']>) => void }) {
+/** Colombian mobile: 10 digits starting with 3 (spaces and dashes allowed). Empty is fine: the phone is optional. */
+function phoneProblem(phone: string) {
+  const digits = phone.replace(/[\s-]/g, '')
+  if (!digits) return null
+  return /^3\d{9}$/.test(digits) ? null : 'Debe tener 10 dígitos y empezar por 3.'
+}
+
+/** "maria  PEREZ" → "Maria Perez", keeping short connectors in lower case ("de", "del", "la"). */
+function properName(name: string) {
+  return name
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .split(' ')
+    .map((w, i) => (i > 0 && ['de', 'del', 'la', 'las', 'los', 'y'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ')
+}
+
+function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (patch: Partial<PurchaseDraft['seller']>) => void; tried: boolean }) {
   const [looking, setLooking] = useState(false)
   const [found, setFound] = useState<'yes' | 'no' | null>(draft.seller.sellerId ? 'yes' : null)
   const s = draft.seller
@@ -177,7 +195,7 @@ function SellerPanel({ draft, update }: { draft: PurchaseDraft; update: (patch: 
             ))}
           </Select>
         </Field>
-        <Field label="Número" hint={looking ? 'Buscando…' : 'Al salir del campo se busca el cliente.'}>
+        <Field label="Número" hint={looking ? 'Buscando…' : undefined}>
           <Input
             inputMode="numeric"
             value={s.documentNumber}
@@ -191,9 +209,9 @@ function SellerPanel({ draft, update }: { draft: PurchaseDraft; update: (patch: 
           />
         </Field>
         <Field label="Nombre completo">
-          <Input value={s.name} onChange={(e) => update({ name: e.target.value })} disabled={!!s.sellerId} />
+          <Input value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
         </Field>
-        <Field label="Celular">
+        <Field label="Celular" error={!s.sellerId && (tried || s.phone.replace(/\D/g, '').length >= 10) ? phoneProblem(s.phone) : null}>
           <Input inputMode="tel" value={s.phone} onChange={(e) => update({ phone: e.target.value })} className="num" disabled={!!s.sellerId} />
         </Field>
       </div>
@@ -203,6 +221,7 @@ function SellerPanel({ draft, update }: { draft: PurchaseDraft; update: (patch: 
           El vendedor autoriza el tratamiento de sus datos personales (Ley 1581 de 2012).
         </label>
       )}
+      {!s.sellerId && tried && !s.dataConsent && <p className="mt-1.5 text-sm font-semibold text-danger">Marca la autorización para poder pagar.</p>}
     </Card>
   )
 }
@@ -309,7 +328,7 @@ export default function PurchaseDesk() {
         branchId,
         seller: s.sellerId
           ? { sellerId: s.sellerId }
-          : { documentType: s.documentType, documentNumber: s.documentNumber.trim(), name: s.name.trim(), phone: s.phone.trim() || undefined, dataConsent: s.dataConsent },
+          : { documentType: s.documentType, documentNumber: s.documentNumber.trim(), name: properName(s.name), phone: s.phone.replace(/[\s-]/g, '') || undefined, dataConsent: s.dataConsent },
         lines: draft.lines
           .filter((l) => l.weight.trim())
           .map((l) => ({
@@ -334,9 +353,18 @@ export default function PurchaseDesk() {
     },
   })
 
+  // After a payment attempt the seller panel shows what is missing next to each field.
+  const [tried, setTried] = useState(false)
+  useEffect(() => setTried(false), [draft.id])
   const payRef = useRef(() => pay.mutate())
   payRef.current = () => {
-    if (!draft.purchaseId && !pay.isPending) pay.mutate()
+    if (draft.purchaseId || pay.isPending) return
+    const s = draft.seller
+    if (!s.sellerId && (!s.dataConsent || phoneProblem(s.phone))) {
+      setTried(true)
+      return
+    }
+    pay.mutate()
   }
   const addRef = useRef(addLine)
   addRef.current = addLine
@@ -433,7 +461,7 @@ export default function PurchaseDesk() {
           ) : (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
               <div className="flex flex-col gap-4">
-                <SellerPanel draft={draft} update={(patch) => change((d) => ({ ...d, seller: { ...d.seller, ...patch } }))} />
+                <SellerPanel draft={draft} tried={tried} update={(patch) => change((d) => ({ ...d, seller: { ...d.seller, ...patch } }))} />
                 {draft.lines.map((line, i) => (
                   <LineEditor
                     key={line.key}

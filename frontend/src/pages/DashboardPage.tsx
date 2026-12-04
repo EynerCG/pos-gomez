@@ -129,7 +129,7 @@ function alertsOf(a: Analytics, tolerance?: number): Alert[] {
   if (c.expiredRatePurchases > 0)
     out.push({ tone: 'warn', title: 'Compras con base vencida', text: `${count(c.expiredRatePurchases, 'compra se hizo', 'compras se hicieron')} con una base más vieja de lo permitido.`, to: '/base' })
   if (c.adjustedLines > 0 && (c.averageAdjustmentPercent ?? 0) >= 2)
-    out.push({ tone: 'info', title: 'Precios negociados', text: `${count(c.adjustedLines, 'pieza se pagó', 'piezas se pagaron')} distinto a la base, en promedio ${number(c.averageAdjustmentPercent)} %.` })
+    out.push({ tone: 'info', title: 'Precios negociados', text: `${count(c.adjustedLines, 'compra se pagó', 'compras se pagaron')} distinto a la base, en promedio ${number(c.averageAdjustmentPercent)} %.` })
   if (!out.length && c.purchases > 0) out.push({ tone: 'ok', title: 'Todo en orden', text: 'Margen, merma, bóveda y caja están dentro de lo esperado.' })
   return out
 }
@@ -463,7 +463,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
           value={grams(c.fineGrams)}
           delta={vsPrevious(c.fineGrams, p.fineGrams)}
           hint={`Neto: ${grams(c.netGrams)}`}
-          info="Gramos de oro puro: el peso neto de cada pieza por su ley."
+          info="Gramos de oro puro: el peso neto de cada compra por su ley."
         />
         <Kpi
           label="Margen frente al mercado"
@@ -499,7 +499,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
             hint={
               single
                 ? 'Elige un periodo más largo para ver la tendencia.'
-                : `Compras en ${activeDays} de ${count(a.daily.length, 'día', 'días')}${activeDays < a.daily.length ? `; los días sin barra no tuvieron compras` : ''}.`
+                : `Compras en ${activeDays} de ${count(a.daily.length, 'día', 'días')}.`
             }
           />
           <div className="px-3 pb-4">
@@ -575,7 +575,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
                   )}
                   detail={(k) => (
                     <span className="num">
-                      {count(k.lines, 'pieza', 'piezas')} · {money(k.paidPerNetGram)}/g neto
+                      {count(k.lines, 'compra', 'compras')} · {money(k.paidPerNetGram)}/g neto
                       {k.marginPercent != null && (
                         <>
                           {' · margen '}
@@ -756,7 +756,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
                     {v.bucket.startsWith('Más') && v.items > 0 && <IconLock size={14} className="text-warn" />}
                   </span>
                 )}
-                valueLabel={(v) => `${grams(v.fineGrams)} · ${v.items} pzs`}
+                valueLabel={(v) => `${grams(v.fineGrams)} · ${count(v.items, 'compra', 'compras')}`}
               />
             ) : (
               <p className="text-sm text-ink-2">La bóveda está vacía.</p>

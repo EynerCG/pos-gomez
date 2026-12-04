@@ -88,7 +88,7 @@ function BuildLot({ branchId }: { branchId?: string }) {
                   <th className="px-5 py-2.5 w-10">
                     <input
                       type="checkbox"
-                      aria-label="Marcar todas las piezas"
+                      aria-label="Marcar todas"
                       checked={allPicked}
                       onChange={() => setPicked(allPicked ? new Set() : new Set(list.map((i) => i.line?.id ?? '').filter(Boolean)))}
                       className="size-4 accent-[var(--c-primary)]"
@@ -136,7 +136,7 @@ function BuildLot({ branchId }: { branchId?: string }) {
             <div className="text-sm">
               <div className="text-ink-3 text-xs">Seleccionado</div>
               <div className="num font-semibold">
-                {chosen.length} pieza{chosen.length === 1 ? '' : 's'} · {grams(totals.net)} · fino {grams(totals.fine)} · {money(totals.cost)}
+                {chosen.length} compra{chosen.length === 1 ? '' : 's'} · {grams(totals.net)} · fino {grams(totals.fine)} · {money(totals.cost)}
               </div>
             </div>
             <div className="flex-1 min-w-48">
@@ -354,7 +354,7 @@ function CancelLot({ lot }: { lot: Lot }) {
   const cancel = useMutation({
     mutationFn: () => api<Lot>('POST', `/api/smelting/lots/${lot.id}/cancel`, { body: { reason: reason.trim() } }),
     onSuccess: () => {
-      notify('Lote anulado: las piezas volvieron a la bóveda')
+      notify('Lote anulado: el oro volvió a la bóveda')
       refresh()
     },
   })
@@ -368,7 +368,7 @@ function CancelLot({ lot }: { lot: Lot }) {
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-danger/30 bg-danger-soft/40 p-3">
       <Field label="Motivo de la anulación">
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Se armó con piezas equivocadas" autoFocus />
+        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Se armó con oro equivocado" autoFocus />
       </Field>
       <ErrorNote error={cancel.error} />
       <div className="flex gap-2">

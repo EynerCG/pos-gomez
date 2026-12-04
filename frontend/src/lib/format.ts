@@ -31,6 +31,17 @@ export const UNIT_LABEL: Record<WeightUnit, string> = {
   TROY_OUNCE: 'onza troy',
 }
 
+/** Unit name for a quantity: "1 castellano", "2,5 castellanos". */
+export const UNIT_PLURAL: Record<WeightUnit, string> = {
+  GRAM: 'g',
+  CASTELLANO: 'castellanos',
+  TOMIN: 'tomines',
+  REAL: 'reales',
+  GRAIN: 'granos',
+  TROY_OUNCE: 'onzas troy',
+}
+export const unitFor = (quantity: number | undefined | null, unit: WeightUnit) => (quantity === 1 ? UNIT_LABEL[unit] : UNIT_PLURAL[unit])
+
 export const GOLD_TYPE_LABEL = { LOOSE: 'Oro suelto', SMELTED: 'Oro fundido' } as const
 
 /** Parses what a person types: "12,35" or "12.35". */
