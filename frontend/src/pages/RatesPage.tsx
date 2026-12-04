@@ -66,7 +66,7 @@ function CurrentPrices({ onHistory }: { onHistory: () => void }) {
           <IconSearch size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por ley o kilataje" className="w-full pl-9" />
         </label>
-        <Select aria-label="Mostrar" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="w-44">
+        <Select aria-label="Mostrar" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="w-auto shrink-0">
           {(Object.keys(FILTERS) as Filter[]).map((f) => (
             <option key={f} value={f}>
               {FILTERS[f]}
