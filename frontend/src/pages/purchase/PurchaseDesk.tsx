@@ -63,7 +63,7 @@ function LineEditor({
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2">
           <span className="grid place-items-center size-7 rounded-lg bg-emerald-soft text-emerald-ink text-sm font-bold">{index + 1}</span>
-          <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Pureza</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-3">Ley</span>
         </div>
         <div className="flex items-center gap-1">
           <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
@@ -103,11 +103,11 @@ function LineEditor({
         >
           <input
             inputMode="decimal"
-            placeholder="Otra pureza"
+            placeholder="Otra ley"
             value={line.purity}
             onChange={(e) => onChange({ purity: e.target.value, price: '' })}
             className="num w-24 bg-transparent text-sm font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3"
-            aria-label="Otra pureza"
+            aria-label="Otra ley"
           />
           <span className="num text-xs text-ink-2">{k.custom && !k.invalid && calc.ratePrice != null ? money(calc.ratePrice) : ' '}</span>
         </label>

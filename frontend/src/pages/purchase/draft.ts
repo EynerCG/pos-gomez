@@ -104,7 +104,7 @@ export function calcLine(line: LineDraft, rates: CurrentRate[] | undefined, sett
   const deductionGrams = round(deduction * perUnit, 3)
   const netGrams = grossGrams == null ? null : round(grossGrams - deductionGrams, 3)
   let error: string | undefined
-  if (k.invalid) error = 'Escriba la pureza en milésimas (850), en fracción (0,850) o en kilates (20K).'
+  if (k.invalid) error = 'Escriba la ley en milésimas (850), en fracción (0,850) o en kilates (20K).'
   else if (netGrams != null && netGrams <= 0) error = 'El descuento no puede ser igual o mayor que el peso.'
   const fineGrams = netGrams == null || k.purity == null ? null : round((netGrams * k.purity) / 1000, 3)
   const value = netGrams == null || price == null || error ? null : round(netGrams * price, 2)
