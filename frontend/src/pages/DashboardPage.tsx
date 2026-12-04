@@ -746,7 +746,7 @@ function Body({ a, alerts, showBranches, summary }: { a: Analytics; alerts: Aler
               <Metric label="Oro fino" value={grams(vaultFine)} tone="gold" />
               <Metric label="Capital quieto" value={money(vaultCost)} />
             </div>
-            {a.inProcess.lots > 0 && (
+            {(a.inProcess?.lots ?? 0) > 0 && (
               <div className="mb-4 rounded-xl bg-surface-2 px-4 py-3 text-sm">
                 <div className="flex justify-between gap-3">
                   <span className="text-ink-2">
