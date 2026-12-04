@@ -123,8 +123,11 @@ function LineEditor({
             ))}
           </Select>
         </Field>
-        <Field label={`Descuento (${UNIT_LABEL[line.unit]})`}>
-          <Input inputMode="decimal" placeholder="0,000" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num" />
+        <Field label="Descuento" hint={calc.deductionGrams > 0 ? `${grams(calc.deductionGrams)} menos` : undefined}>
+          <span className="relative block">
+            <Input inputMode="decimal" placeholder="0" value={line.deduction} onChange={(e) => onChange({ deduction: e.target.value })} className="num pr-8" />
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">%</span>
+          </span>
         </Field>
         <Field label="Precio por gramo" hint={line.price.trim() && calc.ratePrice != null ? `Base ${money(calc.ratePrice)}` : undefined}>
           <Input inputMode="decimal" placeholder={calc.ratePrice != null ? money(calc.ratePrice) : ''} value={line.price} onChange={(e) => onChange({ price: e.target.value })} className="num" />
@@ -298,7 +301,7 @@ function Summary({
           {one ? (
             <>
               <Row label="Peso bruto" value={grams(one.grossGrams)} />
-              <Row label="Descuento" value={grams(one.deductionGrams)} />
+              <Row label={`Descuento${one.discountPercent ? ` (${number(one.discountPercent, 2)} %)` : ''}`} value={grams(one.deductionGrams)} />
               <div className="my-1 border-t border-line" />
               <Row label="Peso neto" value={grams(one.netGrams)} strong />
               <Row label="Ley del oro" value={one.purity != null ? `${one.purity} ‰` : '—'} strong />
@@ -436,7 +439,7 @@ export default function PurchaseDesk() {
             goldType: l.goldType,
             weightUnit: l.unit,
             grossWeight: Number(l.weight.replace(',', '.')),
-            deductionWeight: l.deduction.trim() ? Number(l.deduction.replace(',', '.')) : undefined,
+            deductionPercent: l.deduction.trim() ? Number(l.deduction.replace(',', '.')) : undefined,
             pricePerGram: l.price.trim() ? Number(l.price.replace(',', '.')) : undefined,
             pieces: undefined,
             description: l.description.trim() || undefined,

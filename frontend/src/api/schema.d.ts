@@ -1498,6 +1498,8 @@ export interface components {
             karatId: string;
             grossWeight: number;
             deductionWeight?: number;
+            /** @description Discount as a percentage of the gross weight; replaces deductionWeight */
+            deductionPercent?: number;
             pricePerGram?: number;
             /** @enum {string} */
             goldType?: "LOOSE" | "SMELTED";

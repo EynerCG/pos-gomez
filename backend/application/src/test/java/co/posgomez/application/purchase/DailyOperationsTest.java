@@ -107,6 +107,15 @@ class DailyOperationsTest {
     }
 
     @Test
+    void aDiscountInPercentIsTakenFromTheGrossWeight() {
+        Purchase p = buy(new PurchaseService.LineData(null, k18.id(), new BigDecimal("20"), null, null,
+                PurchaseLine.GoldType.LOOSE, null, null, null, new BigDecimal("2.5")));
+        PurchaseLine line = p.lines().getFirst();
+        assertThat(line.deductionGrams()).isEqualByComparingTo("0.500");
+        assertThat(line.netGrams().value()).isEqualByComparingTo("19.500");
+    }
+
+    @Test
     void looseGoldIsTheDefaultAndJewelryCarriesPieces() {
         Purchase loose = buy(new PurchaseService.LineData(null, k18.id(), new BigDecimal("8"), null, null));
         assertThat(loose.lines().getFirst().goldType()).isEqualTo(PurchaseLine.GoldType.LOOSE);

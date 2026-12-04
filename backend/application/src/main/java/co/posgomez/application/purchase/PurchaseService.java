@@ -28,6 +28,7 @@ import co.posgomez.domain.security.Permission;
 import co.posgomez.domain.security.Scope;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -40,6 +41,8 @@ import java.util.UUID;
  * shift, ledger inflow and receipt. Voiding is only for the owner and reverses the cash and the ledger.
  */
 public class PurchaseService {
+
+    private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
 
     private final PurchasePorts.SellerRepository sellers;
     private final PurchasePorts.PurchaseRepository purchases;
@@ -95,10 +98,19 @@ public class PurchaseService {
     /**
      * @param purityThousandths purity of this gold when it is not exactly the karat's (for example 850 from an
      *                          assay); null = the karat's purity. Its price comes from the base by purity.
+     * @param deductionPercent  discount as a percentage of the gross weight (0 to less than 100); when given it
+     *                          replaces {@code deductionWeight}
      */
     public record LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
                            BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces,
-                           WeightUnit weightUnit, Integer purityThousandths) {
+                           WeightUnit weightUnit, Integer purityThousandths, BigDecimal deductionPercent) {
+
+        public LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
+                        BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces, WeightUnit weightUnit,
+                        Integer purityThousandths) {
+            this(description, karatId, grossWeight, deductionWeight, pricePerGram, goldType, pieces, weightUnit,
+                    purityThousandths, null);
+        }
 
         public LineData(String description, UUID karatId, BigDecimal grossWeight, BigDecimal deductionWeight,
                         BigDecimal pricePerGram, PurchaseLine.GoldType goldType, Integer pieces, WeightUnit weightUnit) {
@@ -242,8 +254,17 @@ public class PurchaseService {
             WeightUnit unit = data.weightUnit() == null ? WeightUnit.GRAM : data.weightUnit();
             WeightEquivalences weights = current.weights();
             Grams gross = weights.toGrams(data.grossWeight(), unit);
-            BigDecimal deduction = data.deductionWeight() == null ? null
-                    : weights.toGrams(data.deductionWeight(), unit).value();
+            BigDecimal deduction;
+            if (data.deductionPercent() != null) {
+                BigDecimal percent = data.deductionPercent();
+                if (percent.signum() < 0 || percent.compareTo(ONE_HUNDRED) >= 0) {
+                    throw new BusinessRuleException("El descuento debe ser un porcentaje entre 0 y menos de 100");
+                }
+                deduction = gross.value().multiply(percent).divide(ONE_HUNDRED, 3, RoundingMode.HALF_UP);
+            } else {
+                deduction = data.deductionWeight() == null ? null
+                        : weights.toGrams(data.deductionWeight(), unit).value();
+            }
             PurchaseLine line = PurchaseLine.create(data.description(), data.goldType(), data.pieces(), karat.id(),
                     code, purity, gross, deduction, ratePrice, agreed, unit, weights.gramsPer(unit));
             requireAdjustmentAllowed(who, line, current);
