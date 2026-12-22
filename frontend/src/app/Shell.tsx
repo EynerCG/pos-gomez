@@ -384,7 +384,7 @@ export default function Shell() {
   }, [location.pathname])
 
   return (
-    <div className={cx('h-dvh overflow-hidden lg:grid', folded ? 'lg:grid-cols-[60px_minmax(0,1fr)]' : 'lg:grid-cols-[204px_minmax(0,1fr)] 2xl:grid-cols-[232px_minmax(0,1fr)]')}>
+    <div className={cx('h-dvh overflow-hidden lg:grid lg:grid-rows-[minmax(0,1fr)]', folded ? 'lg:grid-cols-[60px_minmax(0,1fr)]' : 'lg:grid-cols-[204px_minmax(0,1fr)] 2xl:grid-cols-[232px_minmax(0,1fr)]')}>
       <a
         href={`${location.pathname}${location.search}#contenido`}
         onClick={(e) => {
@@ -453,9 +453,9 @@ export default function Shell() {
                       {item.icon}
                       {item.to === '/turno' && shift.data && compact && <span className="absolute -right-1 -top-1 hidden size-2 rounded-full bg-ok lg:block" />}
                     </span>
-                    <span className={cx('flex-1', compact && 'lg:hidden')}>{item.label}</span>
+                    <span className={cx('flex-1 whitespace-nowrap', compact && 'lg:hidden')}>{item.label}</span>
                     {item.to === '/turno' && shift.data && (
-                      <span className={cx('rounded-full bg-ok/20 px-2 py-0.5 text-[11px] font-semibold text-[#7ee2a8]', compact && 'lg:hidden')}>Abierto</span>
+                      <span className={cx('rounded-full bg-ok/20 px-1.5 py-0.5 text-[11px] font-semibold text-[#7ee2a8]', compact && 'lg:hidden')}>Abierto</span>
                     )}
                   </NavLink>
                 ))}
