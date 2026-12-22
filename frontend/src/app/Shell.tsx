@@ -216,7 +216,7 @@ function MarketRibbon() {
   }
 
   return (
-    <div className="flex h-14 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-6">
+    <div className="flex h-14 shrink-0 items-center gap-4 overflow-x-auto whitespace-nowrap border-b border-line bg-surface-2 px-4 text-[13px] lg:px-5">
       {body}
       {isOwner && !quote.isLoading && (
         // On phones the actions come first so they are not hidden at the end of the scrolling ribbon.
@@ -384,7 +384,7 @@ export default function Shell() {
   }, [location.pathname])
 
   return (
-    <div className={cx('h-dvh overflow-hidden lg:grid', folded ? 'lg:grid-cols-[72px_minmax(0,1fr)]' : 'lg:grid-cols-[232px_minmax(0,1fr)]')}>
+    <div className={cx('h-dvh overflow-hidden lg:grid', folded ? 'lg:grid-cols-[60px_minmax(0,1fr)]' : 'lg:grid-cols-[204px_minmax(0,1fr)] 2xl:grid-cols-[232px_minmax(0,1fr)]')}>
       <a
         href={`${location.pathname}${location.search}#contenido`}
         onClick={(e) => {
@@ -406,10 +406,10 @@ export default function Shell() {
           menuOpen ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className={cx('flex h-16 items-center gap-2.5', compact ? 'lg:justify-center lg:px-2 px-5' : 'px-5')}>
+        <div className={cx('flex h-16 items-center gap-2.5', compact ? 'lg:justify-center lg:px-2 px-5' : 'pl-4 pr-3')}>
           <img src="/favicon.svg" alt="" className={cx('size-8', compact && 'lg:hidden')} />
-          <div className={cx('flex-1 leading-tight', compact && 'lg:hidden')}>
-            <div className="text-[15px] font-extrabold text-white">{brand}</div>
+          <div className={cx('min-w-0 flex-1 leading-tight', compact && 'lg:hidden')}>
+            <div className="truncate text-[15px] font-extrabold text-white" title={brand}>{brand}</div>
             <div className="text-[11px] text-nav-ink-2">Compraventa de oro</div>
           </div>
           <button
@@ -434,7 +434,7 @@ export default function Shell() {
             const items = section.items.filter((i) => (!i.ownerOnly || isOwner) && (!i.cloudOnly || !STATION))
             if (!items.length) return null
             return (
-              <div key={section.title} className="mb-4">
+              <div key={section.title} className="mb-3">
                 <div className={cx('px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-nav-ink-2', compact && 'lg:hidden')}>{section.title}</div>
                 {items.map((item) => (
                   <NavLink
@@ -464,26 +464,30 @@ export default function Shell() {
           })}
         </nav>
 
-        <div className="relative border-t border-white/10 px-3 py-3">
-          <div className={cx('flex items-center gap-2.5', compact && 'lg:justify-center')}>
+        <div className="relative border-t border-white/10 px-3 py-2.5">
+          <div className={cx('flex items-center gap-1', compact && 'lg:flex-col')}>
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold/25 text-xs font-bold text-gold" title={compact ? `${name} · ${role}` : undefined}>
               {initials(name)}
             </span>
-            <div className={cx('min-w-0 flex-1 leading-tight', compact && 'lg:hidden')}>
+            <div className={cx('ml-1.5 min-w-0 flex-1 leading-tight', compact && 'lg:hidden')}>
               <div className="truncate text-sm font-semibold text-white">{name}</div>
               <div className="text-xs text-nav-ink-2">{me ? role : ''}</div>
             </div>
             <button
               onClick={() => setUserMenu((v) => !v)}
-              className={cx('grid size-8 place-items-center rounded-lg hover:bg-white/10', compact && 'lg:hidden')}
+              className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10"
               aria-label="Opciones de la cuenta"
+              title="Opciones de la cuenta"
               aria-expanded={userMenu}
             >
               <IconDotsVertical size={18} />
             </button>
+            <button onClick={signOut} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10" aria-label="Salir" title="Salir">
+              <IconLogout size={18} />
+            </button>
           </div>
           {userMenu && (
-            <div className="absolute bottom-full left-3 right-3 mb-1 rounded-xl border border-white/10 bg-nav-2 p-1 shadow-xl">
+            <div className={cx('absolute z-50 rounded-xl border border-white/10 bg-nav-2 p-1 shadow-xl', compact ? 'bottom-2 left-full ml-1 w-52' : 'bottom-full left-3 right-3 mb-1')}>
               <button
                 onClick={() => {
                   setUserMenu(false)
@@ -493,23 +497,11 @@ export default function Shell() {
               >
                 <IconKey size={17} /> Cambiar contraseña
               </button>
+              <button onClick={toggleTheme} className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-sm hover:bg-white/10">
+                {theme === 'dark' ? <IconSun size={17} /> : <IconMoon size={17} />} {theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              </button>
             </div>
           )}
-          <div className={cx('mt-2 flex items-center gap-1 whitespace-nowrap text-sm', compact && 'lg:flex-col')}>
-            <button
-              onClick={toggleTheme}
-              className="flex h-9 items-center gap-2 rounded-lg px-2.5 hover:bg-white/10"
-              title={compact ? (theme === 'dark' ? 'Modo claro' : 'Modo oscuro') : undefined}
-            >
-              {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
-              <span className={cx(compact && 'lg:hidden')}>{theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}</span>
-            </button>
-            <span className={cx('h-5 w-px bg-white/15', compact && 'lg:hidden')} aria-hidden />
-            <button onClick={signOut} className="flex h-9 items-center gap-2 rounded-lg px-2.5 hover:bg-white/10" title={compact ? 'Salir' : undefined}>
-              <IconLogout size={18} />
-              <span className={cx(compact && 'lg:hidden')}>Salir</span>
-            </button>
-          </div>
         </div>
       </aside>
       <div className="flex h-full min-h-0 min-w-0 flex-col">
@@ -521,7 +513,7 @@ export default function Shell() {
           <span className="font-extrabold">{brand}</span>
         </header>
         <MarketRibbon />
-        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-4 outline-none">
+        <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-5 lg:py-3.5 outline-none">
           <Outlet />
         </main>
       </div>

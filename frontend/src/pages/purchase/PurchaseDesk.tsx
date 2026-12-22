@@ -74,56 +74,48 @@ function LineEditor({
 
   return (
     <Card className="@container p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold">
-          <IconCoins size={21} className="text-gold-ink" /> Detalle del oro{index > 0 || canRemove ? ` ${index + 1}` : ''}
+          <IconCoins size={20} className="text-gold-ink" /> Detalle del oro{index > 0 || canRemove ? ` ${index + 1}` : ''}
         </h2>
-        {canRemove && (
-          <Button variant="ghost" className="h-8 px-2" onClick={onRemove} aria-label="Quitar línea">
-            <IconTrash size={17} />
-          </Button>
-        )}
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-3">
-            <span className="text-sm font-semibold text-ink-2">Ley del oro</span>
-            <span className="relative">
-              <input
-                inputMode="decimal"
-                placeholder="750"
-                value={line.purity}
-                onChange={(e) => {
-                  onChange({ purity: e.target.value, price: '', priceReason: '' })
-                  setEditing(false)
-                }}
-                className={cx(
-                  'num h-11 w-32 rounded-lg border-2 bg-surface-2 px-3 text-lg font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
-                  k.invalid ? 'border-danger' : 'border-gold/70',
-                )}
-                aria-label="Ley del oro"
-                aria-invalid={k.invalid || undefined}
-                aria-describedby={errorOf('purity') ? errorId('purity') : undefined}
-              />
-            </span>
-          </label>
-          {k.purity != null && !k.invalid && <span className="num text-sm text-ink-2">{number((k.purity * 24) / 1000, 1)}K</span>}
+        <div className="flex items-center gap-2">
+          <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
+          {canRemove && (
+            <Button variant="ghost" className="h-8 px-2" onClick={onRemove} aria-label="Quitar línea">
+              <IconTrash size={17} />
+            </Button>
+          )}
         </div>
-        <Segmented label="Tipo de oro" value={line.goldType} onChange={(goldType) => onChange({ goldType })} options={GOLD_TYPES.map((g) => ({ value: g, label: GOLD_TYPE_LABEL[g] }))} />
       </div>
-      {errorOf('purity') && (
-        <p id={errorId('purity')} className="-mt-1 mb-3 text-sm font-semibold text-danger">
-          {errorOf('purity')}
-        </p>
-      )}
 
-      <div className="grid gap-3 @md:grid-cols-2 @md:items-start @2xl:grid-cols-[minmax(0,1.5fr)_130px_minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid grid-cols-2 items-start gap-3 @xl:grid-cols-[88px_minmax(0,1.35fr)_108px_84px_minmax(0,1.15fr)]">
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="flex items-baseline justify-between gap-1 font-semibold text-ink-2">
+            Ley
+            {k.purity != null && !k.invalid && <span className="num text-xs font-normal">{number((k.purity * 24) / 1000, 1)}K</span>}
+          </span>
+          <input
+            inputMode="decimal"
+            placeholder="750"
+            value={line.purity}
+            onChange={(e) => {
+              onChange({ purity: e.target.value, price: '', priceReason: '' })
+              setEditing(false)
+            }}
+            className={cx(
+              'num h-12 w-full rounded-lg border-2 bg-surface-2 px-3 text-xl font-bold text-ink outline-none placeholder:font-normal placeholder:text-ink-3/60 focus:border-gold focus:ring-4 focus:ring-gold/15',
+              k.invalid ? 'border-danger' : 'border-gold/70',
+            )}
+            aria-label="Ley del oro"
+            aria-invalid={k.invalid || undefined}
+            aria-describedby={errorOf('purity') ? errorId('purity') : undefined}
+          />
+        </label>
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-semibold text-ink-2">Peso bruto</span>
           <span
             className={cx(
-              'flex items-baseline gap-2 rounded-lg border-2 bg-surface-2 px-3 focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/15',
+              'flex h-12 items-center gap-2 rounded-lg border-2 bg-surface-2 px-3 focus-within:border-gold focus-within:ring-4 focus-within:ring-gold/15',
               errorOf('weight') ? 'border-danger' : 'border-gold/70',
             )}
           >
@@ -133,7 +125,7 @@ function LineEditor({
               placeholder="0,000"
               value={line.weight}
               onChange={(e) => onChange({ weight: e.target.value })}
-              className="num h-11 w-full bg-transparent text-2xl font-semibold text-ink outline-none focus-visible:outline-none placeholder:text-ink-3/50"
+              className="num w-full min-w-0 bg-transparent text-2xl font-semibold text-ink outline-none focus-visible:outline-none placeholder:text-ink-3/50"
               aria-label="Peso bruto"
               aria-invalid={!!errorOf('weight') || undefined}
               aria-describedby={errorOf('weight') ? errorId('weight') : undefined}
@@ -147,7 +139,7 @@ function LineEditor({
           )}
         </label>
         <Field label="Unidad">
-          <Select value={line.unit} onChange={(e) => onChange({ unit: e.target.value as WeightUnit })}>
+          <Select className="h-12 w-full" value={line.unit} onChange={(e) => onChange({ unit: e.target.value as WeightUnit })}>
             {UNITS.map((u) => (
               <option key={u} value={u}>
                 {UNIT_NAME[u]}
@@ -163,11 +155,11 @@ function LineEditor({
               placeholder="0"
               value={line.deduction}
               onChange={(e) => onChange({ deduction: e.target.value })}
-              className="num h-11 w-full pr-8"
+              className="num h-12 w-full pr-7"
               aria-invalid={!!errorOf('deduction') || undefined}
               aria-describedby={errorId('deduction')}
             />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ink-2">%</span>
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-2">%</span>
           </span>
           {errorOf('deduction') ? (
             <span id={errorId('deduction')} className="text-xs font-semibold text-danger">
@@ -182,12 +174,9 @@ function LineEditor({
             )
           )}
         </label>
-        <div className="flex flex-col gap-1.5 text-sm">
-          <span className="flex items-center justify-between gap-2">
-            <span id={errorId('price-label')} className="font-semibold text-ink-2">
-              Precio por gramo
-            </span>
-            {calc.ratePrice != null && (calc.manual ? <Badge tone="warn">Precio manual</Badge> : <Badge tone="emerald">Base activa</Badge>)}
+        <div className="col-span-2 flex flex-col gap-1.5 text-sm @xl:col-span-1">
+          <span id={errorId('price-label')} className="font-semibold text-ink-2">
+            Precio por gramo
           </span>
           {editing ? (
             <Input
@@ -195,13 +184,13 @@ function LineEditor({
               inputMode="decimal"
               value={line.price}
               onChange={(e) => onChange({ price: e.target.value })}
-              className="num h-11"
+              className="num h-12"
               aria-labelledby={errorId('price-label')}
               aria-invalid={!!errorOf('price') || undefined}
               aria-describedby={errorId('price')}
             />
           ) : (
-            <span className="flex h-11 items-center justify-between rounded-lg border border-line bg-surface-2 pl-3">
+            <span className="flex h-12 items-center justify-between rounded-lg border border-line bg-surface-2 pl-3">
               <span className="num text-base font-semibold text-gold-ink" aria-live="polite" aria-labelledby={errorId('price-label')}>
                 {calc.ratePrice != null ? money(calc.ratePrice) : k.invalid || k.purity == null ? '—' : 'Sin base'}
               </span>
@@ -233,14 +222,19 @@ function LineEditor({
           )}
         </div>
       </div>
+      {errorOf('purity') && (
+        <p id={errorId('purity')} className="mt-2 text-xs font-semibold text-danger">
+          {errorOf('purity')}
+        </p>
+      )}
       {editing && (
-        <div className="mt-3 grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-start">
+        <div className="mt-3 grid gap-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-start">
           <Field label={calc.manual ? 'Motivo del precio manual (obligatorio)' : 'Motivo del precio manual'} error={errorOf('reason')} hint={!calc.manual ? 'Solo se pide si el precio es distinto al de la base.' : undefined}>
             <Input value={line.priceReason} maxLength={200} onChange={(e) => onChange({ priceReason: e.target.value })} placeholder="Ej.: cliente frecuente, oro de mina con prueba" className="h-11" />
           </Field>
           <Button
             variant="ghost"
-            className="h-11 @2xl:mt-6"
+            className="h-11 @xl:mt-6"
             icon={<IconArrowBackUp size={17} />}
             onClick={() => {
               onChange({ price: '', priceReason: '' })
@@ -315,7 +309,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
     <Card className="@container p-4">
       <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-bold flex items-center gap-2">
-          <IconUserSearch size={21} className="text-emerald-ink" /> Datos del vendedor
+          <IconUserSearch size={20} className="text-emerald-ink" /> Datos del vendedor
         </h2>
         {found === 'yes' && (
           <Badge tone="emerald">
@@ -325,10 +319,9 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
         )}
         {found === 'no' && <Badge tone="gold">Vendedor nuevo</Badge>}
       </div>
-      <div className="grid gap-3 @3xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-      <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] items-start gap-3 @xl:grid-cols-[112px_minmax(0,0.85fr)_minmax(0,1.5fr)_minmax(0,0.85fr)]">
         <Field label="Documento">
-          <Select value={s.documentType} onChange={(e) => otherDocument({ documentType: e.target.value as DocumentType })} onBlur={lookUp}>
+          <Select className="w-full" value={s.documentType} onChange={(e) => otherDocument({ documentType: e.target.value as DocumentType })} onBlur={lookUp}>
             {DOCUMENTS.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}
@@ -343,21 +336,18 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
             onChange={(e) => otherDocument({ documentNumber: e.target.value })}
             onBlur={lookUp}
             onKeyDown={(e) => e.key === 'Enter' && lookUp()}
-            className="num"
+            className="num w-full"
           />
         </Field>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
         <Field label="Nombre completo" error={errors.name ?? (!s.sellerId && /\d/.test(s.name) ? 'El nombre solo puede tener letras, sin números.' : null)}>
-          <Input value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
+          <Input className="w-full" value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
         </Field>
         <Field label="Celular" error={!s.sellerId && (tried || s.phone.replace(/\D/g, '').length >= 10) ? phoneProblem(s.phone) : null}>
-          <Input inputMode="tel" value={s.phone} onChange={(e) => update({ phone: e.target.value })} className="num" disabled={!!s.sellerId} />
+          <Input inputMode="tel" value={s.phone} onChange={(e) => update({ phone: e.target.value })} className="num w-full" disabled={!!s.sellerId} />
         </Field>
       </div>
-      </div>
       {!s.sellerId && (
-        <label className="mt-3 flex items-start gap-2.5 text-sm text-ink-2">
+        <label className="mt-2.5 flex items-start gap-2.5 text-[13px] text-ink-2">
           <input type="checkbox" checked={s.dataConsent} onChange={(e) => update({ dataConsent: e.target.checked })} className="mt-0.5 size-4 accent-[var(--c-primary)]" />
           El vendedor autoriza el tratamiento de sus datos personales (Ley 1581 de 2012).
         </label>
@@ -407,8 +397,8 @@ function Summary({
   return (
     <div className="lg:sticky lg:top-0 flex flex-col gap-3">
       <Card className="p-4">
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <IconReceipt size={21} className="text-emerald-ink" /> Liquidación
+        <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
+          <IconReceipt size={20} className="text-emerald-ink" /> Liquidación
         </h2>
         <div className="flex flex-col gap-1.5 text-sm">
           {one ? (
@@ -513,7 +503,7 @@ function DeskSkeleton() {
         Preparando la compra…
       </span>
       <Skeleton className="h-16 w-full rounded-2xl" />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-40 w-full rounded-2xl" />
           <Skeleton className="h-64 w-full rounded-2xl" />
@@ -845,7 +835,7 @@ export default function PurchaseDesk() {
           {draft.purchaseId ? (
             <ReceiptCard purchaseId={draft.purchaseId} onNew={() => closeTab(draft.id)} />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_340px] items-start">
               <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
                 {pending && draft.base && <NewerBaseNotice draft={draft} base={draft.base} rates={pricing} current={activeRates} onUpdate={acceptNewBase} onKeep={keepPrices} />}
                 <SellerPanel key={draft.id} draft={draft} tried={tried} update={(patch) => change((d) => ({ ...d, seller: { ...d.seller, ...patch } }))} />

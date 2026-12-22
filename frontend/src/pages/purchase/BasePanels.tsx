@@ -75,37 +75,31 @@ export function ActiveBaseCard({ canSetBase, onPrices, onNewBase }: { canSetBase
   const status = !base ? 'Sin base' : base.missing ? 'Falta precio en alguna ley' : base.expired ? 'Vencida' : 'Vigente'
   return (
     <section aria-label="Base de compra activa" className="rounded-2xl border border-line bg-surface">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2 text-sm font-bold text-ink">
             <span aria-hidden className={cx('size-2.5 rounded-full', status === 'Vigente' ? 'bg-ok' : 'bg-warn')} />
             Base de compra activa
             <span className="sr-only">: {status}</span>
             {status !== 'Vigente' && <Badge tone="warn">{status}</Badge>}
+            {/* An expired base already asks for a new one: the newer quote adds nothing. */}
+            {newer && status === 'Vigente' && quote.data && (
+              <span role="status" title={`Cotización de ${when(quote.data.quotedAt)}`}>
+                <Badge tone="warn">Hay cotización más reciente</Badge>
+              </span>
+            )}
           </div>
           {base && (
-            <div className="mt-0.5 flex flex-col items-start gap-1 text-xs text-ink-2">
-              <span>
-                {base.source}
-                {base.margin != null && <> · Margen {number(base.margin, 1)} %</>} · {when(base.stamp)}
-              </span>
-              {newer && quote.data && (
-                <span role="status" className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn" title={`Cotización de ${when(quote.data.quotedAt)}`}>
-                  <IconAlertTriangle size={13} aria-hidden /> Cotización más reciente
-                  {canSetBase && (
-                    <button type="button" onClick={onNewBase} className="ml-1 underline underline-offset-2 before:absolute before:-inset-3 relative">
-                      Revisar
-                    </button>
-                  )}
-                </span>
-              )}
+            <div className="text-xs text-ink-2">
+              {base.source}
+              {base.margin != null && <> · Margen {number(base.margin, 1)} %</>} · {when(base.stamp)}
             </div>
           )}
         </div>
         {base && (
-          <dl className="flex gap-5">
+          <dl className="flex flex-wrap gap-x-5 gap-y-1">
             {['18K', '22K', '24K'].map((code) => (
-              <div key={code}>
+              <div key={code} className="flex items-baseline gap-1.5">
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">{code}</dt>
                 <dd className="num font-semibold text-gold-ink">{money(priceOf(rates.data, code))}</dd>
               </div>
@@ -113,11 +107,11 @@ export function ActiveBaseCard({ canSetBase, onPrices, onNewBase }: { canSetBase
           </dl>
         )}
         <div className={cx('grid w-full gap-2 sm:ml-auto sm:flex sm:w-auto', canSetBase && 'grid-cols-2')}>
-          <Button className="h-11" icon={<IconList size={17} />} onClick={onPrices} disabled={!base}>
+          <Button className="max-lg:h-11" icon={<IconList size={17} />} onClick={onPrices} disabled={!base}>
             Ver precios
           </Button>
           {canSetBase && (
-            <Button className="h-11 px-3" variant="primary" icon={<IconCalculator size={17} />} onClick={onNewBase}>
+            <Button className="px-3 max-lg:h-11" variant="primary" icon={<IconCalculator size={17} />} onClick={onNewBase}>
               <span className="sm:hidden">Nueva base</span>
               <span className="max-sm:hidden">Calcular nueva base</span>
             </Button>
