@@ -98,6 +98,19 @@
   --color-danger-soft: var(--c-danger-soft);
 }
 
+/*
+ * Compact density for ordinary laptops: Windows usually scales them to 125-150 %, which leaves about 1280x560
+ * for the page. Paddings, gaps and control heights shrink together (they all derive from --spacing); the text of
+ * labels and data keeps its size. Touch screens keep the large targets.
+ */
+@media (min-width: 64rem) and (max-width: 99.99rem) and (pointer: fine), (min-width: 64rem) and (max-height: 50rem) and (pointer: fine) {
+  :root {
+    --spacing: 0.21rem;
+    --text-lg: 1rem;
+    --text-2xl: 1.3rem;
+  }
+}
+
 html,
 body,
 #root {

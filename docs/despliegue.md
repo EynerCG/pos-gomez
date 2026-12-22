@@ -42,7 +42,7 @@ No hace falta activar nada más en Supabase: el sistema no usa su API automátic
 
 - Render crea el servicio al sincronizar el blueprint con `main`. Si no aparece, entra al blueprint en el panel y dale **Manual Sync**.
 - Las llamadas a `/api` pasan por la dirección del sitio y Render las envía al servidor. Por eso no se define `VITE_API_URL`.
-- Si el sitio queda con otra dirección (nombre ocupado o dominio propio), agrégala a `POS_CORS_ORIGINS`: sin eso el servidor responde 403 al entrar.
+- Si el sitio queda con otra dirección (nombre ocupado o dominio propio), el ingreso funciona igual, porque `/api` pasa por el mismo sitio. `POS_CORS_ORIGINS` solo hace falta para llamar al servidor directamente desde otra dirección.
 - Las cabeceras de seguridad y las rutas están en `render.yaml`.
 
 ## Probar la API con Swagger

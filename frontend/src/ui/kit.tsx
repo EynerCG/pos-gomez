@@ -195,10 +195,10 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="text-sm text-ink-2 mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-sm text-ink-2 mt-0.5">{subtitle}</p>}
       </div>
       {actions && <div className="flex gap-2">{actions}</div>}
     </div>
