@@ -27,10 +27,51 @@ services:
       - key: POS_OWNER_PASSWORD
         sync: false
       - key: POS_CORS_ORIGINS
-        value: http://tauri.localhost,tauri://localhost
+        # The web site calls /api through its own address, but the browser still sends its origin.
+        value: https://pos-gomez-web.onrender.com,http://tauri.localhost,tauri://localhost
       # Swagger UI on while the system is being tested (every endpoint still needs a session).
       # Set "false" before real clients use it.
       - key: POS_SWAGGER
         value: "true"
       - key: POS_GOLDAPI_KEY
         sync: false
+
+  # The web app: static files on Render's CDN (free, never sleeps).
+  - type: web
+    name: pos-gomez-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Name shown before signing in; afterwards the company name of Ajustes.
+      - key: VITE_APP_NAME
+        value: Gómez Oro
+    routes:
+      # Order matters: the API first, then every other path is a screen of the app.
+      - type: rewrite
+        source: /api/*
+        destination: https://pos-gomez-server.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      # Only the app's own scripts run and data only travels to this site: injected code could not send the session.
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
