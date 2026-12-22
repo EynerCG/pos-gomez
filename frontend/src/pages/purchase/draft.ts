@@ -1,9 +1,8 @@
 // A purchase being filled in one tab, and the live calculation shown before paying. The server recalculates
 // everything when the purchase is registered; this is only the preview the cashier sees while weighing.
-import type { CurrentRate, DocumentType, GoldType, Settings, WeightUnit } from '../../api/types'
+import type { CurrentRate, DocumentType, GoldType, PurchaseBody, Settings, WeightUnit } from '../../api/types'
 import { gramsPerUnit } from '../../api/queries'
-import { parseAmount } from '../../lib/format'
-import { parseDecimal } from '../../lib/format'
+import { parseDecimal, parseMeasure } from '../../lib/format'
 import { priceFor, purityOf } from '../../lib/purity'
 import type { BaseSnapshot } from './base'
 
@@ -117,20 +116,21 @@ export function calcLine(line: LineDraft, rates: CurrentRate[] | undefined, sett
   const k = lineKarat(line, rates)
   const rate = rates?.find((r) => r.karatId === k.karatId)
   const perUnit = gramsPerUnit(settings)[line.unit]
-  const weight = parseAmount(line.weight)
-  const discountPercent = parseAmount(line.deduction) ?? 0
+  const weight = parseMeasure(line.weight)
+  const discountPercent = parseMeasure(line.deduction) ?? 0
   const interpolated = k.custom && k.purity != null ? priceFor(k.purity, rates ?? []) : null
   const ratePrice = k.invalid ? null : interpolated ? roundRate(interpolated.price, settings) : (rate?.rate?.pricePerGram?.rounded ?? null)
-  const price = parseAmount(line.price) ?? ratePrice
   // Validate first and calculate only what is valid: an error never shows negative or impossible weights.
   const discountTyped = line.deduction.trim() !== ''
-  const typedPrice = parseAmount(line.price)
+  const typedPrice = parseDecimal(line.price)
+  // An unreadable price is an error, never a silent return to the price of the base.
+  const price = line.price.trim() ? typedPrice : ratePrice
   const manual = line.price.trim() !== '' && typedPrice != null && typedPrice !== ratePrice
   const errors: Partial<Record<LineField, string>> = {}
   if (k.invalid) errors.purity = purityProblem(line.purity)
   if (line.weight.trim() && weight == null) errors.weight = 'Escribe el peso solo con números.'
   else if (weight != null && weight <= 0) errors.weight = 'El peso debe ser mayor que 0.'
-  if (discountTyped && parseAmount(line.deduction) == null) errors.deduction = 'Escribe el descuento solo con números.'
+  if (discountTyped && parseMeasure(line.deduction) == null) errors.deduction = 'Escribe el descuento solo con números.'
   else if (discountPercent < 0 || discountPercent >= 100) errors.deduction = 'El descuento debe ser un porcentaje entre 0 y menos de 100.'
   if (line.price.trim() && (typedPrice == null || typedPrice <= 0)) errors.price = 'El precio por gramo debe ser un número mayor que 0.'
   const invalid = Object.keys(errors).length > 0
@@ -174,22 +174,121 @@ export function roundTotal(exact: number, settings: Settings | undefined) {
   return (rounding.mode === 'UP' ? Math.ceil(steps - 1e-9) : Math.floor(steps + 1e-9)) * multiple
 }
 
-const STORAGE_KEY = 'pos.purchase-drafts'
+/** Colombian mobile: 10 digits starting with 3 (spaces and dashes allowed). Empty is fine: the phone is optional. */
+export function phoneProblem(phone: string) {
+  const digits = phone.replace(/[\s-]/g, '')
+  if (!digits) return null
+  return /^3\d{9}$/.test(digits) ? null : 'Debe tener 10 dígitos y empezar por 3.'
+}
 
-export function loadDrafts(): PurchaseDraft[] {
+/** "maria  PEREZ" → "Maria Perez", keeping short connectors in lower case ("de", "del", "la"). */
+export function properName(name: string) {
+  return name
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .split(' ')
+    .map((w, i) => (i > 0 && ['de', 'del', 'la', 'las', 'los', 'y'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ')
+}
+
+export type SellerField = 'documentNumber' | 'name' | 'phone' | 'dataConsent'
+
+/** What is missing or wrong in the seller, by field. A seller already registered needs nothing else. */
+export function sellerErrors(s: SellerDraft): Partial<Record<SellerField, string>> {
+  if (s.sellerId) return {}
+  const errors: Partial<Record<SellerField, string>> = {}
+  if (!/^[A-Za-z0-9]{3,20}$/.test(s.documentNumber.replace(/[.\s-]/g, ''))) errors.documentNumber = 'Escribe el número de documento.'
+  if (!s.name.trim()) errors.name = 'Escribe el nombre del vendedor.'
+  else if (/\d/.test(s.name)) errors.name = 'El nombre solo puede tener letras, sin números.'
+  const phone = phoneProblem(s.phone)
+  if (phone) errors.phone = phone
+  if (!s.dataConsent) errors.dataConsent = 'Marca la autorización para poder pagar.'
+  return errors
+}
+
+/** A line nobody has touched is ignored; any other must be complete to pay. */
+const started = (l: LineDraft) => [l.purity, l.weight, l.deduction, l.price].some((v) => v.trim() !== '')
+
+/**
+ * The amounts of a purchase and why it cannot be paid yet. The button, Ctrl + Enter and the request all use this,
+ * so what is sent is always what the total on screen adds up.
+ */
+export function checkPurchase(draft: PurchaseDraft, rates: CurrentRate[] | undefined, settings: Settings | undefined, cash: number) {
+  const lines = draft.lines.filter(started).map((line) => ({ line, calc: calcLine(line, rates, settings) }))
+  const ready = lines.filter((l) => l.calc.value != null)
+  const exact = ready.reduce((sum, l) => sum + l.calc.value!, 0)
+  const total = roundTotal(exact, settings)
+  const missingCash = Math.max(0, total - cash)
+  const bad = lines.find((l) => l.calc.value == null || l.calc.error)
+  const where = bad && lines.length > 1 ? ` (línea ${draft.lines.indexOf(bad.line) + 1})` : ''
+  let problem: string | null = null
+  if (!lines.length) problem = 'Escribe la ley y el peso del oro'
+  else if (bad)
+    problem =
+      (bad.calc.error?.replace(/\.$/, '') ??
+        (!bad.line.purity.trim() ? 'Escribe la ley del oro' : !bad.line.weight.trim() ? 'Escribe el peso' : 'Esta ley no tiene precio en la base')) + where
+  else if (missingCash > 0) problem = 'Se habilita cuando la caja tenga saldo suficiente'
+  return { lines, ready, exact, total, missingCash, problem }
+}
+
+/** The request to register the purchase. Only for a draft without problems in {@link checkPurchase}. */
+export function purchaseBody(draft: PurchaseDraft, branchId: string | undefined, rates: CurrentRate[] | undefined): PurchaseBody {
+  const s = draft.seller
+  return {
+    idempotencyKey: draft.id,
+    branchId,
+    seller: s.sellerId
+      ? { sellerId: s.sellerId }
+      : {
+          documentType: s.documentType,
+          documentNumber: s.documentNumber.replace(/[.\s-]/g, ''),
+          name: properName(s.name),
+          phone: s.phone.replace(/[\s-]/g, '') || undefined,
+          dataConsent: s.dataConsent,
+        },
+    lines: draft.lines.filter(started).map((l) => {
+      const k = lineKarat(l, rates)
+      return {
+        karatId: k.karatId,
+        purityThousandths: k.custom && k.purity != null ? k.purity : undefined,
+        goldType: l.goldType,
+        weightUnit: l.unit,
+        grossWeight: parseMeasure(l.weight)!,
+        deductionPercent: parseMeasure(l.deduction) ?? undefined,
+        pricePerGram: parseDecimal(l.price) ?? undefined,
+        priceReason: l.price.trim() && l.priceReason.trim() ? l.priceReason.trim() : undefined,
+        description: l.description.trim() || undefined,
+      }
+    }),
+  }
+}
+
+// Drafts carry personal data of the seller: each user has their own, and signing out deletes them.
+const STORAGE_KEY = 'pos.purchase-drafts'
+const keyOf = (userId: string | undefined) => `${STORAGE_KEY}.${userId ?? ''}`
+
+export function loadDrafts(userId: string | undefined): PurchaseDraft[] {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = sessionStorage.getItem(keyOf(userId))
     const drafts = raw ? (JSON.parse(raw) as PurchaseDraft[]) : []
     // Drafts saved before the gold types changed may carry a type that no longer exists.
-    for (const d of drafts) for (const l of d.lines ?? []) if (l.goldType !== 'SMELTED') l.goldType = 'LOOSE'
-    for (const d of drafts) for (const l of d.lines ?? []) l.purity ??= ''
-    for (const d of drafts) for (const l of d.lines ?? []) l.priceReason ??= ''
+    for (const l of drafts.flatMap((d) => d.lines ?? [])) {
+      if (l.goldType !== 'SMELTED') l.goldType = 'LOOSE'
+      l.purity ??= ''
+      l.priceReason ??= ''
+    }
     return drafts.length ? drafts : [newDraft()]
   } catch {
     return [newDraft()]
   }
 }
 
-export function saveDrafts(drafts: PurchaseDraft[]) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(drafts))
+export function saveDrafts(userId: string | undefined, drafts: PurchaseDraft[]) {
+  sessionStorage.setItem(keyOf(userId), JSON.stringify(drafts))
+}
+
+/** Every user's drafts in this tab, also those saved by older versions without a user. */
+export function clearDrafts() {
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith(STORAGE_KEY)) sessionStorage.removeItem(key)
 }

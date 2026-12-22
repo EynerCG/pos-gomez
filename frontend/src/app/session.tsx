@@ -5,10 +5,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, login as apiLogin, logout as apiLogout, readSession } from '../api/client'
 import type { Branch, LoginResponse, Me } from '../api/types'
+import { clearDrafts } from '../pages/purchase/draft'
 
 interface SessionValue {
   session: LoginResponse | null
   me: Me | undefined
+  /** Why the signed-in user could not be loaded, with a way to try again. */
+  meStatus: { error: unknown; retry: () => void }
   isOwner: boolean
   branches: Branch[]
   /** State of the owner's branch list: a failure is shown, never mistaken for "no branches". */
@@ -30,8 +33,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sync = () => setSession(readSession())
+    // "storage" tells this tab that another one signed in or out.
     window.addEventListener('pos-session', sync)
-    return () => window.removeEventListener('pos-session', sync)
+    window.addEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('pos-session', sync)
+      window.removeEventListener('storage', sync)
+    }
   }, [])
 
   const me = useQuery({
@@ -59,6 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       me: me.data,
+      meStatus: { error: me.data ? null : me.error, retry: () => void me.refetch() },
       isOwner,
       branches: active,
       branchesStatus: { loading: branches.isLoading, error: branches.error, retry: () => void branches.refetch() },
@@ -74,11 +83,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         await apiLogout()
+        clearDrafts()
         queries.clear()
       },
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session, me.data, isOwner, branches.data, branches.isLoading, branches.error, branchId, branchName],
+    // oxlint-disable-next-line react/exhaustive-deps
+    [session, me.data, me.error, isOwner, branches.data, branches.isLoading, branches.error, branchId, branchName],
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }

@@ -7,8 +7,19 @@ import { useSession } from './session'
 import { Button, Card, Empty, ErrorNote, Loading } from '../ui/kit'
 
 export default function BranchGate({ children }: { children: ReactNode }) {
-  const { isOwner, me, branchId, branchesStatus } = useSession()
+  const { isOwner, me, meStatus, branchId, branchesStatus } = useSession()
   if (branchId) return <>{children}</>
+  if (!me && meStatus.error)
+    return (
+      <Card className="mx-auto max-w-lg">
+        <Empty icon={<IconBuildingStore size={24} />} title="No se pudieron cargar tus datos">
+          <ErrorNote error={meStatus.error} />
+          <div className="mt-3">
+            <Button onClick={meStatus.retry}>Reintentar</Button>
+          </div>
+        </Empty>
+      </Card>
+    )
   if (!me || (isOwner && branchesStatus.loading)) return <Loading label="Cargando sedes…" />
 
   let body: ReactNode

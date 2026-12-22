@@ -5,6 +5,9 @@ import type { LoginResponse } from './types'
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 
+/** Built for a station (npm run dev:caja): its local server has no branches, users, stations or audit log. */
+export const STATION = import.meta.env.MODE === 'caja'
+
 const SESSION_KEY = 'pos.session'
 
 export class ApiError extends Error {

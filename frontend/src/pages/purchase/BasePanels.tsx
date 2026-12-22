@@ -9,7 +9,7 @@ import { useLatestQuote, useMarket, useRates, useSettings } from '../../api/quer
 import type { Rate, ReferenceQuote } from '../../api/types'
 import { useRefreshMarket } from '../../app/market'
 import { useToast } from '../../app/toast'
-import { dateTime, money, number, parseDecimal } from '../../lib/format'
+import { dateTime, money, number, parseDecimal, parseMeasure } from '../../lib/format'
 import { priceFor, purityOf } from '../../lib/purity'
 import { ConfirmDialog, Drawer, Skeleton } from '../../ui/Drawer'
 import { Badge, Button, cx, ErrorNote, Input, Segmented, Select } from '../../ui/kit'
@@ -343,7 +343,7 @@ export function NewBaseDrawer({ open, onClose }: { open: boolean; onClose: () =>
   const base = activeBase(rates.data)
   // "Automática" uses the last automatic quote, not a manual one registered after it.
   const quote: ReferenceQuote | null = latest.data && latest.data.source !== 'Manual' ? latest.data : (market.data?.quote ?? null)
-  const marginValue = margin.trim() ? parseDecimal(margin) : (base?.margin ?? settings.data?.buyMargin ?? null)
+  const marginValue = margin.trim() ? parseMeasure(margin) : (base?.margin ?? settings.data?.buyMargin ?? null)
   const marginProblem = margin.trim() && (marginValue == null || marginValue < 0 || marginValue >= 100) ? 'Escribe un porcentaje entre 0 y menos de 100, por ejemplo 9,5.' : null
   const manual = source === 'MANUAL'
   const fine = manual ? parseDecimal(price) : null

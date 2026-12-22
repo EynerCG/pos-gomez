@@ -139,6 +139,35 @@ export function ConfirmDialog({
   )
 }
 
+/** Centered dialog with a form or a list inside. */
+export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const box = useModal(true, onClose)
+  const titleId = useId()
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={cx('relative flex max-h-[85vh] w-full flex-col rounded-2xl border border-line bg-surface text-ink shadow-xl outline-none', wide ? 'max-w-2xl' : 'max-w-md')}
+      >
+        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+          <h2 id={titleId} className="text-lg font-bold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="-mr-2 grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink">
+            <IconX size={18} />
+          </button>
+        </div>
+        <div className="overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 /** Grey block shown while something loads, sized like what will replace it. */
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden="true" className={cx('animate-pulse rounded-lg bg-line/70', className)} />

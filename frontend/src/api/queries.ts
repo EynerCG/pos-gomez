@@ -1,13 +1,13 @@
 // Shared reads, cached by React Query so every screen sees the same rates, settings and shift.
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api, ApiError } from './client'
 import type { CurrentRate, MarketCheck, ReferenceQuote, Settings, Shift } from './types'
 
 export const useRates = () =>
   useQuery({ queryKey: ['rates'], queryFn: () => api<CurrentRate[]>('GET', '/api/gold/rates'), staleTime: 60_000 })
 
-export const useSettings = () =>
-  useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('GET', '/api/settings'), staleTime: 5 * 60_000 })
+export const settingsQuery = queryOptions({ queryKey: ['settings'], queryFn: () => api<Settings>('GET', '/api/settings'), staleTime: 5 * 60_000 })
+export const useSettings = () => useQuery(settingsQuery)
 
 export const useLatestQuote = () =>
   useQuery({

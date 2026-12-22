@@ -3,6 +3,12 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   IconBuildingBank,
   IconBuildingStore,
+  IconDeviceDesktop,
+  IconHistory,
+  IconReceipt,
+  IconSettings,
+  IconUsers,
+  IconUserSearch,
   IconChevronsLeft,
   IconChevronsRight,
   IconDotsVertical,
@@ -23,11 +29,14 @@ import {
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { useBrand } from './brand'
 import { useToast } from './toast'
 import { useRefreshMarket } from './market'
 import { useSession } from './session'
+import { STATION } from '../api/client'
 import { gramsInPriceUnit, PRICE_UNITS, useCurrentShift, useLatestQuote, useRates, useSettings, type PriceUnit } from '../api/queries'
 import { dateTime, money, number, time } from '../lib/format'
+import { Dialog } from '../ui/Drawer'
 import { Button, cx, ErrorNote, Field, Input } from '../ui/kit'
 
 interface NavItem {
@@ -35,6 +44,8 @@ interface NavItem {
   label: string
   icon: ReactNode
   ownerOnly?: boolean
+  /** The station's server does not have it. */
+  cloudOnly?: boolean
 }
 
 const sections: { title: string; items: NavItem[] }[] = [
@@ -42,9 +53,11 @@ const sections: { title: string; items: NavItem[] }[] = [
     title: 'Operación',
     items: [
       { to: '/comprar', label: 'Comprar oro', icon: <IconScale size={19} /> },
+      { to: '/compras', label: 'Compras', icon: <IconReceipt size={19} /> },
       { to: '/turno', label: 'Turno y caja', icon: <IconCashRegister size={19} /> },
       { to: '/boveda', label: 'Bóveda', icon: <IconBuildingBank size={19} /> },
       { to: '/fundicion', label: 'Fundición', icon: <IconFlame size={19} /> },
+      { to: '/vendedores', label: 'Vendedores', icon: <IconUserSearch size={19} /> },
     ],
   },
   {
@@ -56,7 +69,13 @@ const sections: { title: string; items: NavItem[] }[] = [
   },
   {
     title: 'Administración',
-    items: [{ to: '/sedes', label: 'Sedes', icon: <IconBuildingStore size={19} />, ownerOnly: true }],
+    items: [
+      { to: '/sedes', label: 'Sedes', icon: <IconBuildingStore size={19} />, ownerOnly: true, cloudOnly: true },
+      { to: '/usuarios', label: 'Usuarios', icon: <IconUsers size={19} />, ownerOnly: true, cloudOnly: true },
+      { to: '/cajas', label: 'Cajas', icon: <IconDeviceDesktop size={19} />, ownerOnly: true, cloudOnly: true },
+      { to: '/ajustes', label: 'Ajustes', icon: <IconSettings size={19} />, ownerOnly: true },
+      { to: '/auditoria', label: 'Auditoría', icon: <IconHistory size={19} />, ownerOnly: true, cloudOnly: true },
+    ],
   },
 ]
 
@@ -299,27 +318,17 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
       onClose()
     },
   })
-  useEffect(() => {
-    const close = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
-  }, [onClose])
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onClose}>
+    <Dialog title="Cambiar contraseña" onClose={onClose}>
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-label="Cambiar contraseña"
-        className="flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-line bg-surface p-5 text-ink shadow-xl"
-        onClick={(e) => e.stopPropagation()}
+        className="flex flex-col gap-3 px-5 pb-5"
         onSubmit={(e) => {
           e.preventDefault()
           if (current && next && again && !problem) save.mutate()
         }}
       >
-        <h2 className="text-lg font-bold">Cambiar contraseña</h2>
         <Field label="Contraseña actual">
-          <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
+          <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} data-autofocus />
         </Field>
         <Field label="Nueva contraseña" error={next && next.length < 8 ? 'Mínimo 8 caracteres.' : null}>
           <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
@@ -337,7 +346,7 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
       </form>
-    </div>
+    </Dialog>
   )
 }
 
@@ -349,6 +358,7 @@ function initials(name?: string | null) {
 
 export default function Shell() {
   const { me, session, isOwner, signOut, branchId } = useSession()
+  const brand = useBrand()
   const [theme, toggleTheme] = useTheme()
   const [menuOpen, setMenuOpen] = useState(false)
   const [userMenu, setUserMenu] = useState(false)
@@ -399,7 +409,7 @@ export default function Shell() {
         <div className={cx('flex h-16 items-center gap-2.5', compact ? 'lg:justify-center lg:px-2 px-5' : 'px-5')}>
           <img src="/favicon.svg" alt="" className={cx('size-8', compact && 'lg:hidden')} />
           <div className={cx('flex-1 leading-tight', compact && 'lg:hidden')}>
-            <div className="text-[15px] font-extrabold text-white">Gómez Oro</div>
+            <div className="text-[15px] font-extrabold text-white">{brand}</div>
             <div className="text-[11px] text-nav-ink-2">Compraventa de oro</div>
           </div>
           <button
@@ -421,7 +431,7 @@ export default function Shell() {
 
         <nav aria-label="Secciones" className={cx('flex-1 overflow-y-auto py-2', compact ? 'px-3 lg:px-2' : 'px-3')}>
           {sections.map((section) => {
-            const items = section.items.filter((i) => !i.ownerOnly || isOwner)
+            const items = section.items.filter((i) => (!i.ownerOnly || isOwner) && (!i.cloudOnly || !STATION))
             if (!items.length) return null
             return (
               <div key={section.title} className="mb-4">
@@ -508,7 +518,7 @@ export default function Shell() {
             <IconMenu2 size={22} />
           </button>
           <img src="/favicon.svg" alt="" className="size-7" />
-          <span className="font-extrabold">Gómez Oro</span>
+          <span className="font-extrabold">{brand}</span>
         </header>
         <MarketRibbon />
         <main id="contenido" tabIndex={-1} className="flex-1 overflow-y-auto px-4 py-5 lg:px-6 lg:py-4 outline-none">

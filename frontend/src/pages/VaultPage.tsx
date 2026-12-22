@@ -40,7 +40,7 @@ export default function VaultPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Oro fino" value={grams(totalFine)} tone="gold" />
             <Stat label="Peso neto" value={grams(totalNet)} />
-            {(balances.data ?? []).filter((b) => (b.grams ?? 0) > 0).slice(0, 2).map((b) => (
+            {(balances.data ?? []).filter((b) => (b.grams ?? 0) > 0).map((b) => (
               <Stat key={b.karatId} label={`Ley ${code(b.karatId)}`} value={grams(b.grams)} hint={`${grams(b.fineGrams)} fino`} />
             ))}
           </div>

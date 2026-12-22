@@ -8,7 +8,7 @@ const decimal = (digits: number) =>
 
 export const money = (value?: number | null) => (value == null ? '—' : pesos.format(value))
 export const moneyExact = (value?: number | null) => (value == null ? '—' : pesosExact.format(value))
-export const grams = (value?: number | null) => (value == null ? '—' : `${decimal(3).format(value)} g`)
+export const grams = (value?: number | null, digits = 3) => (value == null ? '—' : `${decimal(digits).format(value)} g`)
 export const number = (value?: number | null, digits = 2) => (value == null ? '—' : decimal(digits).format(value))
 
 const zone = 'America/Bogota'
@@ -54,19 +54,34 @@ export const unitFor = (quantity: number | undefined | null, unit: WeightUnit) =
 
 export const GOLD_TYPE_LABEL = { LOOSE: 'Oro suelto', SMELTED: 'Oro fundido' } as const
 
-/** Parses what a person types: "12,35" or "12.35". */
+/** Text with both separators: the last one is the decimal and the other must group thousands. Null when it does not. */
+function bothSeparators(clean: string): string | null {
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(clean)) return clean.replace(/\./g, '').replace(',', '.')
+  if (/^-?\d{1,3}(,\d{3})+\.\d+$/.test(clean)) return clean.replace(/,/g, '')
+  return null
+}
+
+function toNumber(clean: string | null): number | null {
+  return clean != null && /^-?\d+(\.\d+)?$/.test(clean) ? Number(clean) : null
+}
+
 /**
- * Reads a decimal written the Colombian way or the plain way: "3.651,93", "3651,93", "3651.93" or "5.000.000".
- * Null when the text is not a number.
+ * Reads an amount of money or a price the Colombian way or the plain way: "3.651,93", "3651,93", "3651.93",
+ * "385.000" (thousands) or "5.000.000". Null when the text is not a number. For weights and percentages use
+ * {@link parseMeasure}: there "12.350" is twelve and a bit, not twelve thousand.
  */
 export function parseDecimal(text: string): number | null {
-  let clean = text.trim().replace(/[\s$]/g, '')
-  if (!clean) return null
-  if (clean.includes(',') && clean.includes('.')) clean = clean.replace(/\./g, '').replace(',', '.')
-  else if (clean.includes(',')) clean = clean.replace(',', '.')
-  else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) clean = clean.replace(/\./g, '')
-  if (!/^-?\d+(\.\d+)?$/.test(clean)) return null
-  return Number(clean)
+  const clean = text.trim().replace(/[\s$]/g, '')
+  if (clean.includes(',') && clean.includes('.')) return toNumber(bothSeparators(clean))
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(clean)) return toNumber(clean.replace(/\./g, ''))
+  return toNumber(clean.replace(',', '.'))
+}
+
+/** Weights and percentages, as a scale shows them: one dot or comma is always the decimal ("12.350" = "12,350"). */
+export function parseMeasure(text: string): number | null {
+  const clean = text.trim().replace(/\s/g, '')
+  if (clean.includes(',') && clean.includes('.')) return toNumber(bothSeparators(clean))
+  return toNumber(clean.replace(',', '.'))
 }
 
 /** Whole pesos: "5000000", "5.000.000" or "$ 5.000.000". Null when it is not a whole number. */
@@ -77,18 +92,12 @@ export function parsePesos(text: string): number | null {
 }
 
 /** Error message for an amount field, or null when it is fine. */
-export function amountError(text: string, kind: 'pesos' | 'decimal', options: { allowZero?: boolean; label?: string } = {}) {
+export function amountError(text: string, kind: 'pesos' | 'decimal' | 'measure', options: { allowZero?: boolean; label?: string } = {}) {
   if (!text.trim()) return 'Escribe un valor.'
-  const value = kind === 'pesos' ? parsePesos(text) : parseDecimal(text)
-  if (value == null) return kind === 'pesos' ? 'Escribe solo pesos enteros, por ejemplo 5.000.000.' : 'Escribe un número, por ejemplo 3.651,93.'
+  const value = { pesos: parsePesos, decimal: parseDecimal, measure: parseMeasure }[kind](text)
+  if (value == null)
+    return { pesos: 'Escribe solo pesos enteros, por ejemplo 5.000.000.', decimal: 'Escribe un número, por ejemplo 3.651,93.', measure: 'Escribe un número, por ejemplo 12,35.' }[kind]
   if (value < 0) return 'No puede ser negativo.'
   if (value === 0 && !options.allowZero) return 'Debe ser mayor que cero.'
   return null
-}
-
-export function parseAmount(text: string): number | null {
-  const clean = text.trim().replace(/\s/g, '').replace(',', '.')
-  if (!clean) return null
-  const value = Number(clean)
-  return Number.isFinite(value) ? value : null
 }

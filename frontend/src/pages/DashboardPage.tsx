@@ -211,9 +211,9 @@ function Kpi({
         <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-ink-3">
           {label}
           {info && (
-            <span tabIndex={0} title={info} aria-label={`Cómo se calcula: ${info}`} className="cursor-help rounded text-ink-3 hover:text-ink">
+            <button type="button" title={info} aria-label={`Cómo se calcula: ${info}`} className="cursor-help rounded text-ink-3 hover:text-ink">
               <IconInfoCircle size={14} />
-            </span>
+            </button>
           )}
         </span>
         <span className="text-ink-3">{icon}</span>

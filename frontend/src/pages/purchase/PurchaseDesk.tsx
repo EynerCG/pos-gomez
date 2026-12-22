@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { IconAlertTriangle, IconArrowBackUp, IconCashRegister, IconCircleCheckFilled, IconCoins, IconLock, IconPencil, IconPlus, IconReceipt, IconRefresh, IconScale, IconTrash, IconUserSearch, IconX } from '@tabler/icons-react'
 import { api } from '../../api/client'
 import { useCurrentShift, useRates, useSettings } from '../../api/queries'
-import type { CurrentRate, DocumentType, GoldType, Purchase, PurchaseBody, Seller, WeightUnit } from '../../api/types'
+import type { CurrentRate, DocumentType, GoldType, Purchase, Seller, WeightUnit } from '../../api/types'
 import { useSession } from '../../app/session'
 import { useToast } from '../../app/toast'
 import { dateTime, GOLD_TYPE_LABEL, grams, money, number, UNIT_LABEL, UNIT_NAME } from '../../lib/format'
@@ -15,7 +15,7 @@ import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Segmented, Sel
 import { ratesOf, snapshotOf, type BaseSnapshot } from './base'
 import { ActiveBaseCard, NewBaseDrawer, PricesDrawer } from './BasePanels'
 import ReceiptCard from './ReceiptCard'
-import { calcLine, lineKarat, loadDrafts, newDraft, newLine, roundTotal, saveDrafts, type LineDraft, type PurchaseDraft } from './draft'
+import { calcLine, checkPurchase, lineKarat, loadDrafts, newDraft, newLine, phoneProblem, properName, purchaseBody, roundTotal, saveDrafts, sellerErrors, type LineDraft, type PurchaseDraft } from './draft'
 
 const UNITS: WeightUnit[] = ['GRAM', 'CASTELLANO', 'TOMIN', 'REAL', 'GRAIN']
 const GOLD_TYPES: GoldType[] = ['LOOSE', 'SMELTED']
@@ -272,37 +272,31 @@ function LineEditor({
   )
 }
 
-/** Colombian mobile: 10 digits starting with 3 (spaces and dashes allowed). Empty is fine: the phone is optional. */
-function phoneProblem(phone: string) {
-  const digits = phone.replace(/[\s-]/g, '')
-  if (!digits) return null
-  return /^3\d{9}$/.test(digits) ? null : 'Debe tener 10 dígitos y empezar por 3.'
-}
-
-/** "maria  PEREZ" → "Maria Perez", keeping short connectors in lower case ("de", "del", "la"). */
-function properName(name: string) {
-  return name
-    .trim()
-    .replace(/\s+/g, ' ')
-    .toLowerCase()
-    .split(' ')
-    .map((w, i) => (i > 0 && ['de', 'del', 'la', 'las', 'los', 'y'].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
-    .join(' ')
-}
-
 function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (patch: Partial<PurchaseDraft['seller']>) => void; tried: boolean }) {
   const [looking, setLooking] = useState(false)
   const [found, setFound] = useState<'yes' | 'no' | null>(draft.seller.sellerId ? 'yes' : null)
   const s = draft.seller
+  const errors = tried ? sellerErrors(s) : {}
+  const latest = useRef('')
+  latest.current = `${s.documentType} ${s.documentNumber}`
+
+  /** Another document is another person: nothing of the seller found before stays, least of all their consent. */
+  const otherDocument = (patch: Partial<PurchaseDraft['seller']>) => {
+    update({ ...patch, sellerId: undefined, ...(s.sellerId ? { name: '', phone: '', dataConsent: false } : {}) })
+    setFound(null)
+  }
 
   async function lookUp() {
-    if (s.documentNumber.trim().length < 4) return
+    if (s.sellerId || s.documentNumber.trim().length < 4) return
+    const asked = latest.current
     setLooking(true)
     try {
       const seller = await api<Seller | null>('GET', '/api/sellers', {
         query: { documentType: s.documentType, documentNumber: s.documentNumber.trim() },
         missingIsNull: true,
       })
+      // The document changed while the server answered: this seller is no longer the one on screen.
+      if (asked !== latest.current) return
       if (seller) {
         update({ sellerId: seller.id, name: seller.name ?? '', phone: seller.phone ?? '', dataConsent: true })
         setFound('yes')
@@ -334,7 +328,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
       <div className="grid gap-3 @3xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
       <div className="grid gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
         <Field label="Documento">
-          <Select value={s.documentType} onChange={(e) => update({ documentType: e.target.value as DocumentType, sellerId: undefined })}>
+          <Select value={s.documentType} onChange={(e) => otherDocument({ documentType: e.target.value as DocumentType })} onBlur={lookUp}>
             {DOCUMENTS.map((d) => (
               <option key={d.value} value={d.value}>
                 {d.label}
@@ -342,14 +336,11 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
             ))}
           </Select>
         </Field>
-        <Field label="Número" hint={looking ? 'Buscando…' : undefined}>
+        <Field label="Número" error={errors.documentNumber} hint={looking ? 'Buscando…' : undefined}>
           <Input
             inputMode="numeric"
             value={s.documentNumber}
-            onChange={(e) => {
-              update({ documentNumber: e.target.value, sellerId: undefined })
-              setFound(null)
-            }}
+            onChange={(e) => otherDocument({ documentNumber: e.target.value })}
             onBlur={lookUp}
             onKeyDown={(e) => e.key === 'Enter' && lookUp()}
             className="num"
@@ -357,7 +348,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
         </Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_170px]">
-        <Field label="Nombre completo" error={!s.sellerId && /\d/.test(s.name) ? 'El nombre solo puede tener letras, sin números.' : null}>
+        <Field label="Nombre completo" error={errors.name ?? (!s.sellerId && /\d/.test(s.name) ? 'El nombre solo puede tener letras, sin números.' : null)}>
           <Input value={s.name} onChange={(e) => update({ name: e.target.value })} onBlur={() => s.name.trim() && update({ name: properName(s.name) })} disabled={!!s.sellerId} />
         </Field>
         <Field label="Celular" error={!s.sellerId && (tried || s.phone.replace(/\D/g, '').length >= 10) ? phoneProblem(s.phone) : null}>
@@ -371,7 +362,7 @@ function SellerPanel({ draft, update, tried }: { draft: PurchaseDraft; update: (
           El vendedor autoriza el tratamiento de sus datos personales (Ley 1581 de 2012).
         </label>
       )}
-      {!s.sellerId && tried && !s.dataConsent && <p className="mt-1.5 text-sm font-semibold text-danger">Marca la autorización para poder pagar.</p>}
+      {errors.dataConsent && <p className="mt-1.5 text-sm font-semibold text-danger">{errors.dataConsent}</p>}
     </Card>
   )
 }
@@ -405,20 +396,12 @@ function Summary({
 }) {
   const { data: settings } = useSettings()
   const calcs = draft.lines.map((l) => ({ line: l, calc: calcLine(l, rates, settings) }))
-  const ready = calcs.filter((c) => c.calc.value != null)
-  const sum = (pick: (c: (typeof calcs)[number]) => number | null | undefined) => ready.reduce((total, c) => total + (pick(c) ?? 0), 0)
-  const exact = sum((c) => c.calc.value)
-  const total = roundTotal(exact, settings)
+  const { ready, exact, total, problem } = checkPurchase(draft, rates, settings, cash)
+  const sum = (pick: (c: (typeof calcs)[number]) => number | null | undefined) => ready.reduce((acc, c) => acc + (pick(c) ?? 0), 0)
   const missing = total - cash
   const reasonMissing = calcs.some((c) => !!c.calc.errors.reason)
-  const blocked = pending || reasonMissing || !ready.length || calcs.some((c) => c.line.weight.trim() && c.calc.value == null)
-  const why = pending
-    ? 'Primero decide si actualizas la compra a la base nueva o conservas los precios'
-    : reasonMissing
-      ? 'Escribe el motivo del precio manual'
-      : missing > 0
-        ? 'Se habilita cuando la caja tenga saldo suficiente'
-        : 'Atajo: Ctrl + Enter'
+  const blocked = pending || !!problem
+  const why = pending ? 'Primero decide si actualizas la compra a la base nueva o conservas los precios' : (problem ?? 'Atajo: Ctrl + Enter')
   const one = calcs.length === 1 ? calcs[0].calc : null
 
   return (
@@ -506,7 +489,7 @@ function Summary({
           className="h-12 text-base"
           busy={paying}
           onClick={onPay}
-          disabled={blocked || missing > 0}
+          disabled={blocked}
           title={why}
           aria-describedby={pending || reasonMissing ? 'pagar-motivo' : undefined}
         >
@@ -654,7 +637,8 @@ function NewerBaseNotice({
 }
 
 export default function PurchaseDesk() {
-  const { branchId, isOwner } = useSession()
+  const { branchId, isOwner, session } = useSession()
+  const userId = session?.user?.id
   const [params, setParams] = useSearchParams()
   const panel = params.get('panel')
   const openPanel = (name: 'precios' | 'nueva-base') => setParams({ panel: name })
@@ -664,7 +648,7 @@ export default function PurchaseDesk() {
   const shift = useCurrentShift(branchId)
   const queries = useQueryClient()
   const notify = useToast()
-  const [drafts, setDrafts] = useState<PurchaseDraft[]>(loadDrafts)
+  const [drafts, setDrafts] = useState<PurchaseDraft[]>(() => loadDrafts(userId))
   const [activeId, setActiveId] = useState(() => drafts[0].id)
   const [focusLine, setFocusLine] = useState<string | null>(null)
   const draft = drafts.find((d) => d.id === activeId) ?? drafts[0]
@@ -701,7 +685,7 @@ export default function PurchaseDesk() {
     }))
   }
 
-  useEffect(() => saveDrafts(drafts), [drafts])
+  useEffect(() => saveDrafts(userId, drafts), [userId, drafts])
   // First load: lines without a karat get the first one with a rate.
   useEffect(() => {
     if (!defaultKarat) return
@@ -731,55 +715,39 @@ export default function PurchaseDesk() {
     })
   }
 
+  // Paying belongs to a draft, not to the screen: the cashier can move to another tab while the server answers.
+  const [paying, setPaying] = useState<string[]>([])
+  const [payErrors, setPayErrors] = useState<Record<string, unknown>>({})
   const pay = useMutation({
-    mutationFn: () => {
-      const s = draft.seller
-      const body: PurchaseBody = {
-        idempotencyKey: draft.id,
-        branchId,
-        seller: s.sellerId
-          ? { sellerId: s.sellerId }
-          : { documentType: s.documentType, documentNumber: s.documentNumber.trim(), name: properName(s.name), phone: s.phone.replace(/[\s-]/g, '') || undefined, dataConsent: s.dataConsent },
-        lines: draft.lines
-          .filter((l) => l.weight.trim())
-          .map((l) => ({
-            ...(() => {
-              const k = lineKarat(l, rates.data)
-              return { karatId: k.karatId, purityThousandths: k.custom && k.purity != null ? k.purity : undefined }
-            })(),
-            goldType: l.goldType,
-            weightUnit: l.unit,
-            grossWeight: Number(l.weight.replace(',', '.')),
-            deductionPercent: l.deduction.trim() ? Number(l.deduction.replace(',', '.')) : undefined,
-            pricePerGram: l.price.trim() ? Number(l.price.replace(',', '.')) : undefined,
-            priceReason: l.price.trim() && l.priceReason.trim() ? l.priceReason.trim() : undefined,
-            pieces: undefined,
-            description: l.description.trim() || undefined,
-          })),
-      }
-      return api<Purchase>('POST', '/api/purchases', { body })
+    mutationFn: (paid: PurchaseDraft) => api<Purchase>('POST', '/api/purchases', { body: purchaseBody(paid, branchId, activeRates) }),
+    onMutate: (paid) => {
+      setPaying((list) => [...list, paid.id])
+      setPayErrors((all) => ({ ...all, [paid.id]: undefined }))
     },
-    onSuccess: (purchase) => {
-      change((d) => ({ ...d, purchaseId: purchase.id }))
+    onSuccess: (purchase, paid) => {
+      setDrafts((list) => list.map((d) => (d.id === paid.id ? { ...d, purchaseId: purchase.id } : d)))
       notify(`Compra ${purchase.number} registrada`)
-      queries.invalidateQueries({ queryKey: ['shift'] })
-      queries.invalidateQueries({ queryKey: ['dashboard'] })
-      queries.invalidateQueries({ queryKey: ['vault'] })
+      for (const key of ['shift', 'dashboard', 'vault', 'vault-items', 'purchases']) queries.invalidateQueries({ queryKey: [key] })
     },
+    onError: (error, paid) => setPayErrors((all) => ({ ...all, [paid.id]: error })),
+    onSettled: (_data, _error, paid) => setPaying((list) => list.filter((id) => id !== paid.id)),
   })
+  const busy = paying.includes(draft.id)
 
   // After a payment attempt the seller panel shows what is missing next to each field.
   const [tried, setTried] = useState(false)
   useEffect(() => setTried(false), [draft.id])
-  const payRef = useRef(() => pay.mutate())
+  const cash = shift.data?.expectedCash ?? 0
+  const payRef = useRef(() => {})
   payRef.current = () => {
-    if (draft.purchaseId || pay.isPending) return
-    const s = draft.seller
-    if (!s.sellerId && (!s.dataConsent || phoneProblem(s.phone))) {
+    // The shortcut follows the same rules as the button, and does nothing behind an open dialog.
+    if (draft.purchaseId || busy || pending || !shift.data || document.querySelector('[aria-modal="true"]')) return
+    if (checkPurchase(draft, pricing, settings.data, cash).problem) return
+    if (Object.keys(sellerErrors(draft.seller)).length) {
       setTried(true)
       return
     }
-    pay.mutate()
+    pay.mutate(draft)
   }
   const addRef = useRef(addLine)
   addRef.current = addLine
@@ -797,7 +765,6 @@ export default function PurchaseDesk() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  useEffect(() => pay.reset(), [activeId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (rates.isLoading || shift.isLoading || settings.isLoading) return <DeskSkeleton />
   if (rates.error) return <QueryProblem what="la base de compra" error={rates.error} onRetry={() => rates.refetch()} />
@@ -824,20 +791,19 @@ export default function PurchaseDesk() {
             <div
               key={d.id}
               className={cx(
-                'group flex items-center gap-2 rounded-xl border px-4 h-9 text-sm font-semibold cursor-pointer whitespace-nowrap',
+                'flex h-9 items-center rounded-xl border pr-3 text-sm font-semibold whitespace-nowrap',
                 d.id === draft.id ? 'bg-surface border-line text-ink shadow-sm' : 'border-transparent text-ink-2 hover:text-ink',
               )}
-              onClick={() => setActiveId(d.id)}
             >
-              {d.purchaseId && <span className="size-2 rounded-full bg-ok" />}
-              {tabTitle(d, i)}
+              <button type="button" aria-current={d.id === draft.id || undefined} onClick={() => setActiveId(d.id)} className="flex h-full items-center gap-2 pl-4 pr-2">
+                {d.purchaseId && <span className="size-2 rounded-full bg-ok" />}
+                {tabTitle(d, i)}
+              </button>
               <button
                 type="button"
-                aria-label="Cerrar compra"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  closeTab(d.id)
-                }}
+                aria-label={`Cerrar ${tabTitle(d, i)}`}
+                disabled={paying.includes(d.id)}
+                onClick={() => closeTab(d.id)}
                 className="grid place-items-center size-5 rounded text-ink-3 hover:bg-surface-2 hover:text-ink"
               >
                 <IconX size={14} />
@@ -880,9 +846,9 @@ export default function PurchaseDesk() {
             <ReceiptCard purchaseId={draft.purchaseId} onNew={() => closeTab(draft.id)} />
           ) : (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-              <div className="flex flex-col gap-3">
+              <fieldset disabled={busy} className="flex min-w-0 flex-col gap-3">
                 {pending && draft.base && <NewerBaseNotice draft={draft} base={draft.base} rates={pricing} current={activeRates} onUpdate={acceptNewBase} onKeep={keepPrices} />}
-                <SellerPanel draft={draft} tried={tried} update={(patch) => change((d) => ({ ...d, seller: { ...d.seller, ...patch } }))} />
+                <SellerPanel key={draft.id} draft={draft} tried={tried} update={(patch) => change((d) => ({ ...d, seller: { ...d.seller, ...patch } }))} />
                 {draft.lines.map((line, i) => (
                   <LineEditor
                     key={line.key}
@@ -904,9 +870,9 @@ export default function PurchaseDesk() {
                 >
                   <IconPlus size={18} /> Agregar otra línea
                 </button>
-                <ErrorNote error={pay.error} />
-              </div>
-              <Summary draft={draft} rates={pricing} pending={pending} onPay={() => payRef.current()} onSave={openTab} paying={pay.isPending} cash={shift.data?.expectedCash ?? 0} />
+                <ErrorNote error={payErrors[draft.id]} />
+              </fieldset>
+              <Summary draft={draft} rates={pricing} pending={pending} onPay={() => payRef.current()} onSave={openTab} paying={busy} cash={cash} />
             </div>
           )}
         </>

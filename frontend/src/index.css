@@ -158,4 +158,10 @@ input[type="number"] {
     color: #000;
     background: #fff;
   }
+
+  .print-area.print-a4 {
+    width: 100%;
+    max-width: none;
+    font-size: 11pt;
+  }
 }

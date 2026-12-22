@@ -63,3 +63,22 @@ export interface MarketCheck {
 
 export type Lot = Schemas['LotView']
 export type VaultItem = Schemas['VaultItemView']
+
+export type User = Schemas['UserView']
+export type Station = Schemas['StationView']
+export type RegisteredStation = Schemas['RegisteredStation']
+export type AuditEntry = Schemas['AuditEntry']
+export type Karat = Schemas['Karat']
+/** Next receipt and lot numbers of the place where the user works. */
+export type Numbering = Schemas['Status']
+
+/** GET /api/monitoring (cloud only): what needs a look. */
+export interface Monitoring {
+  attention: boolean
+  startedAt: string
+  uptimeMinutes: number
+  errorsLastDay: number
+  staleAfterHours: number
+  stations: { id: string; name: string; lastSyncAt: string | null; hoursWithoutSync: number | null; stale: boolean }[]
+  expiredRates: string[]
+}
