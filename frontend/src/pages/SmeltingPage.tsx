@@ -9,7 +9,7 @@ import { useLatestQuote, useRates } from '../api/queries'
 import type { Lot, Receipt, VaultItem } from '../api/types'
 import { useSession } from '../app/session'
 import { useToast } from '../app/toast'
-import { amountError, dateTime, GOLD_TYPE_LABEL, grams, money, number, parseDecimal, parsePesos } from '../lib/format'
+import { amountError, dateTime, GOLD_TYPE_LABEL, grams, money, number, parseDecimal, parseMeasure, parsePesos } from '../lib/format'
 import { Badge, Button, Card, CardHeader, cx, Empty, ErrorNote, Field, Input, Loading, PageHeader, Stat } from '../ui/kit'
 
 type Status = NonNullable<Lot['status']>
@@ -182,8 +182,8 @@ function GrainForm({ lot, correcting }: { lot: Lot; correcting?: boolean }) {
   const [checked, setChecked] = useState(false)
   const notify = useToast()
   const refresh = useRefreshSmelting()
-  const problem = amountError(grain, 'decimal')
-  const value = problem ? null : parseDecimal(grain)
+  const problem = amountError(grain, 'measure')
+  const value = problem ? null : parseMeasure(grain)
   const loss = value != null && lot.inputGrams ? ((lot.inputGrams - value) / lot.inputGrams) * 100 : null
   const high = loss != null && loss > SUSPICIOUS_LOSS
   const save = useMutation({
@@ -305,8 +305,8 @@ function SellForm({ lot }: { lot: Lot }) {
   const notify = useToast()
   const refresh = useRefreshSmelting()
 
-  const fineValue = fine.trim() ? parseDecimal(fine) : (lot.fineGrams ?? null)
-  const fineProblem = fine.trim() ? amountError(fine, 'decimal') : null
+  const fineValue = fine.trim() ? parseMeasure(fine) : (lot.fineGrams ?? null)
+  const fineProblem = fine.trim() ? amountError(fine, 'measure') : null
   const priceProblem = amountError(price, 'pesos')
   const dedProblem = deductions.trim() ? amountError(deductions, 'pesos', { allowZero: true }) : null
   const buyerProblem = buyer.trim() ? null : 'Escribe a quién se vende.'

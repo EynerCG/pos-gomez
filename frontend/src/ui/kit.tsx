@@ -1,5 +1,5 @@
 // Small building blocks with the "esmeralda y oro" identity.
-import { cloneElement, isValidElement, useEffect, useId, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useState } from 'react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from 'react'
 import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
 
@@ -52,15 +52,17 @@ export function CardHeader({ title, hint, action }: { title: ReactNode; hint?: R
   )
 }
 
+/** The error or hint of a Field reaches its Input or Select also when something wraps it (an icon, a "$"). */
+const FieldAria = createContext<{ 'aria-invalid'?: boolean; 'aria-describedby'?: string }>({})
+
 export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode }) {
   const id = useId()
-  const control = isValidElement<{ 'aria-invalid'?: boolean; 'aria-describedby'?: string }>(children)
-    ? cloneElement(children, { 'aria-invalid': error ? true : undefined, 'aria-describedby': error || hint ? id : undefined })
-    : children
+  const described = !!(error || hint)
+  const aria = useMemo(() => ({ 'aria-invalid': error ? true : undefined, 'aria-describedby': described ? id : undefined }), [error, described, id])
   return (
     <label className="flex flex-col gap-1.5 text-sm">
       <span className="font-semibold text-ink-2">{label}</span>
-      {control}
+      <FieldAria value={aria}>{children}</FieldAria>
       {error ? (
         <span id={id} className="text-danger text-xs font-semibold">
           {error}
@@ -82,12 +84,12 @@ const inputStyle =
   'aria-[invalid=true]:border-danger aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger/15'
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
-  return <input {...rest} className={cx(inputStyle, className)} />
+  return <input {...useContext(FieldAria)} {...rest} className={cx(inputStyle, className)} />
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...rest} className={cx(inputStyle, 'pr-8', className)}>
+    <select {...useContext(FieldAria)} {...rest} className={cx(inputStyle, 'pr-8', className)}>
       {children}
     </select>
   )

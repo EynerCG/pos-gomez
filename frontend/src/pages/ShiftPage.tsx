@@ -1,6 +1,6 @@
 // Shift and cash: open with the day's float, see where the cash stands and every movement with its running
 // balance, record cash in and out, and close with the count.
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   IconCashRegister,
@@ -13,7 +13,6 @@ import {
   IconSearch,
   IconShieldCheck,
   IconUser,
-  IconX,
 } from '@tabler/icons-react'
 import { api } from '../api/client'
 import { useCurrentShift } from '../api/queries'
@@ -32,6 +31,7 @@ function openedSince(iso?: string) {
   if (day(at) === day(new Date(now.getTime() - 86_400_000))) return `ayer, ${time(iso)}`
   return dateTime(iso)
 }
+import { ConfirmDialog, Dialog } from '../ui/Drawer'
 import { Badge, Button, Card, cx, Empty, ErrorNote, Field, Input, Loading, PageHeader, Select } from '../ui/kit'
 
 type Movement = NonNullable<Shift['movements']>[number]
@@ -54,28 +54,6 @@ const isIn = (m: Movement) => m.type === 'CASH_IN' || m.type === 'PURCHASE_VOID_
 const zone = 'America/Bogota'
 const dayAndTime = (iso?: string) =>
   iso ? `${new Date(iso).toLocaleDateString('es-CO', { timeZone: zone, day: 'numeric', month: 'short' }).replace('.', '')} · ${time(iso)}` : '—'
-
-function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cx('flex max-h-[85vh] w-full flex-col rounded-2xl border border-line bg-surface shadow-xl', wide ? 'max-w-2xl' : 'max-w-md')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <Button variant="ghost" className="h-8 px-2" onClick={onClose} aria-label="Cerrar">
-            <IconX size={18} />
-          </Button>
-        </div>
-        <div className="overflow-y-auto">{children}</div>
-      </div>
-    </div>
-  )
-}
 
 function OpenShift({ branchId }: { branchId?: string }) {
   const [cash, setCash] = useState('')
@@ -401,6 +379,7 @@ function CloseShift({ shift, branchId, onDone }: { shift: Shift; branchId?: stri
   const queries = useQueryClient()
   const notify = useToast()
   const [tried, setTried] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const problem = amountError(counted, 'pesos', { allowZero: true })
   const value = problem ? null : parsePesos(counted)
   const difference = value == null ? null : value - (shift.expectedCash ?? 0)
@@ -420,7 +399,7 @@ function CloseShift({ shift, branchId, onDone }: { shift: Shift; branchId?: stri
       onSubmit={(e) => {
         e.preventDefault()
         setTried(true)
-        if (!problem) close.mutate()
+        if (!problem) setConfirming(true)
       }}
     >
       <div className="flex justify-between text-sm">
@@ -428,17 +407,40 @@ function CloseShift({ shift, branchId, onDone }: { shift: Shift; branchId?: stri
         <span className="num font-bold">{money(shift.expectedCash)}</span>
       </div>
       <Field label="Efectivo contado" error={(tried || counted) && problem ? problem : null}>
-        <Input autoFocus inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value)} className="num" placeholder="0" />
+        <Input data-autofocus inputMode="numeric" value={counted} onChange={(e) => setCounted(e.target.value)} className="num" placeholder="0" />
       </Field>
       {difference != null && (
         <div className={cx('rounded-lg px-3 py-2 text-sm font-semibold', difference === 0 ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn')}>
           {difference === 0 ? 'La caja cuadra' : `${difference > 0 ? 'Sobran' : 'Faltan'} ${money(Math.abs(difference))}`}
         </div>
       )}
-      <ErrorNote error={close.error} />
-      <Button type="submit" variant="primary" icon={<IconLock size={17} />} busy={close.isPending}>
+      <Button type="submit" variant="primary" icon={<IconLock size={17} />}>
         Cerrar turno
       </Button>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => !close.isPending && setConfirming(false)}
+        title="¿Cerrar el turno?"
+        actions={
+          <>
+            <Button type="button" className="h-11" onClick={() => setConfirming(false)} disabled={close.isPending} data-autofocus>
+              Volver
+            </Button>
+            <Button type="button" className="h-11" variant="primary" busy={close.isPending} onClick={() => close.mutate()}>
+              Sí, cerrar turno
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Contaste <b className="num text-ink">{money(value)}</b>
+          {difference === 0 ? ' y la caja cuadra.' : <> y {(difference ?? 0) > 0 ? 'sobran' : 'faltan'} <b className="num text-ink">{money(Math.abs(difference ?? 0))}</b>.</>}
+        </p>
+        <p className="mt-2">Un turno cerrado no se puede volver a abrir. Para seguir comprando hay que abrir otro.</p>
+        <div className="mt-3">
+          <ErrorNote error={close.error} />
+        </div>
+      </ConfirmDialog>
     </form>
   )
 }

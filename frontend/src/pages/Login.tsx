@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { IconEye, IconEyeOff, IconLock, IconUser } from '@tabler/icons-react'
+import { useBrand } from '../app/brand'
 import { useSession } from '../app/session'
 import { Button, ErrorNote, Field, Input } from '../ui/kit'
 
 export default function Login() {
   const { signIn } = useSession()
+  const brand = useBrand()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,7 +32,7 @@ export default function Login() {
         <div className="flex items-center gap-3">
           <img src="/favicon.svg" alt="" className="size-11" />
           <div>
-            <div className="text-xl font-extrabold text-white">Gómez Oro</div>
+            <div className="text-xl font-extrabold text-white">{brand}</div>
             <div className="text-sm text-nav-ink-2">Compraventa de oro</div>
           </div>
         </div>

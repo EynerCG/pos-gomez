@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { calcLine, newLine, purityProblem, type LineDraft } from './draft'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { calcLine, checkPurchase, clearDrafts, loadDrafts, newDraft, newLine, purchaseBody, purityProblem, saveDrafts, sellerErrors, type LineDraft } from './draft'
 import { RATES, SETTINGS } from './testRates'
 
 const line = (patch: Partial<LineDraft>) => ({ ...newLine('k-18K'), ...patch })
@@ -57,5 +57,67 @@ describe('calcLine', () => {
     expect(manual.value).toBe(3000000)
 
     expect(calcLine(line({ purity: '750', weight: '10', price: '300000', priceReason: 'Cliente frecuente' }), RATES, SETTINGS).errors).toEqual({})
+  })
+})
+
+describe('checkPurchase and purchaseBody', () => {
+  const draft = (...lines: Partial<LineDraft>[]) => ({ ...newDraft(), lines: lines.map(line) })
+  const good = { purity: '750', weight: '10' }
+
+  it('reads "385.000" as thousands in the preview and in the request', () => {
+    const d = draft({ ...good, price: '385.000', priceReason: 'Cliente frecuente' })
+    expect(checkPurchase(d, RATES, SETTINGS, 1e9).total).toBe(3850000)
+    expect(purchaseBody(d, 'b', RATES).lines[0].pricePerGram).toBe(385000)
+  })
+
+  it('reads "12.350" grams as twelve and a bit in both', () => {
+    const d = draft({ ...good, weight: '12.350' })
+    expect(checkPurchase(d, RATES, SETTINGS, 1e9).ready[0].calc.netGrams).toBe(12.35)
+    expect(purchaseBody(d, 'b', RATES).lines[0].grossWeight).toBe(12.35)
+  })
+
+  it('does not fall back to the base when the price cannot be read', () => {
+    const d = draft({ ...good, price: '38x' })
+    expect(calcLine(d.lines[0], RATES, SETTINGS).value).toBeNull()
+    expect(checkPurchase(d, RATES, SETTINGS, 1e9).problem).toMatch(/precio por gramo/)
+  })
+
+  it('blocks the payment when any started line is not in the total', () => {
+    expect(checkPurchase(draft(good, { ...good, deduction: '150' }), RATES, SETTINGS, 1e9).problem).toMatch(/descuento.*línea 2/)
+    expect(checkPurchase(draft(good, { purity: '750' }), RATES, SETTINGS, 1e9).problem).toBe('Escribe el peso (línea 2)')
+    expect(checkPurchase(draft({}), RATES, SETTINGS, 1e9).problem).toMatch(/ley y el peso/)
+  })
+
+  it('ignores untouched lines, also in the request', () => {
+    const d = draft(good, {})
+    expect(checkPurchase(d, RATES, SETTINGS, 1e9).problem).toBeNull()
+    expect(purchaseBody(d, 'b', RATES).lines).toHaveLength(1)
+  })
+
+  it('needs enough cash', () => {
+    expect(checkPurchase(draft(good), RATES, SETTINGS, 1000).missingCash).toBe(2928000)
+    expect(checkPurchase(draft(good), RATES, SETTINGS, 1000).problem).toMatch(/saldo suficiente/)
+  })
+
+  it('asks a new seller for document, name and consent, and a known one for nothing', () => {
+    const { seller } = newDraft()
+    expect(Object.keys(sellerErrors(seller)).sort()).toEqual(['dataConsent', 'documentNumber', 'name'])
+    expect(sellerErrors({ ...seller, sellerId: 's-1' })).toEqual({})
+    expect(sellerErrors({ ...seller, documentNumber: '1.020.300', name: 'Ana', dataConsent: true })).toEqual({})
+  })
+})
+
+describe('stored drafts', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('are only seen by the user who wrote them and disappear on sign out', () => {
+    const d = newDraft()
+    d.seller.name = 'Ana'
+    saveDrafts('u-1', [d])
+    expect(loadDrafts('u-1')[0].seller.name).toBe('Ana')
+    expect(loadDrafts('u-2')[0].seller.name).toBe('')
+    sessionStorage.setItem('pos.purchase-drafts', '[]')
+    clearDrafts()
+    expect(sessionStorage.length).toBe(0)
   })
 })
